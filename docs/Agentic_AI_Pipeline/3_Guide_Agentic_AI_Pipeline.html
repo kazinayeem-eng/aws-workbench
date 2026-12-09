@@ -442,9 +442,15 @@ $ uv init --bare --no-workspace --name agentic-pipeline-assurance</pre>
       <p class="subexpect">expect <code>Pinned `.python-version` to `3.13`</code>, then <code>ls -a</code> to show <code>.python-version</code> and a short <code>pyproject.toml</code> containing <code>requires-python = "&gt;=3.13"</code></p>
       <div class="why"><span class="kicker">Why <code>--no-workspace</code> and <code>--bare</code></span><p>The repo root has its own <code>pyproject.toml</code>, for the platform’s tools. Without <code>--no-workspace</code>, uv quietly turns the repo into a workspace with this project as a member: your agent libraries would land in the platform’s lockfile and be installed in every CI run. <code>--bare</code> writes only <code>pyproject.toml</code> — no sample code and no layout of its own — so your <code>src/</code> folders stay as you made them.</p></div>
       <p class="substep"><strong>5. Add the dependencies:</strong></p>
-      <p>The <code>cryptography</code> 49.0.0 and 50.0.2 releases do not publish a prebuilt Intel macOS wheel. On an Intel Mac, uv may have to build them from source, which requires Rust and OpenSSL. So first add this to <code>pyproject.toml</code>; it lets the resolver pick a pre-49 release that has a compatible wheel:</p>
-      <pre>[tool.uv]
+      <p>One setting depends on which kind of Mac you have, so check first:</p>
+      <pre>$ uname -m</pre>
+      <p class="subexpect"><code>x86_64</code> is an Intel Mac; <code>arm64</code> is Apple Silicon (M1 or later)</p>
+      <div class="callout warn"><span class="kicker">Intel Mac only</span><p style="margin-top:6px">No <code>cryptography</code> release from 49.0.0 on (checked up to 51.0.1) publishes a prebuilt Intel macOS wheel, so uv would have to build it from source, which needs Rust and OpenSSL. So before adding the dependencies, add this to <code>pyproject.toml</code>; it makes the resolver pick a pre-49 release, which has a wheel your Mac can use:</p>
+        <pre>[tool.uv]
 constraint-dependencies = ["cryptography&lt;49"]</pre>
+        <p>The pin is recorded in <code>uv.lock</code>, so CI and the Phase 8 Lambda bundle get the old release too. Fixed releases are 49 or later, so Dependabot raises <code>cryptography</code> alerts it cannot fix, and its security update for <code>projects/apa</code> fails with <code>dependency_file_not_resolvable</code>. Either dismiss each alert under <strong>Security → Dependabot</strong> as <em>Risk is tolerable</em>, with a comment naming this pin, or set up a source build (Rust and OpenSSL; <code>cryptography</code>’s installation docs list the steps), delete the two lines and run <code>uv lock --upgrade-package cryptography &amp;&amp; uv sync</code>.</p></div>
+      <div class="callout ok" style="margin-top:10px"><span class="kicker">Apple Silicon Mac</span><p style="margin-top:6px">Skip the pin. Every current <code>cryptography</code> release has an Apple Silicon wheel, so uv takes the latest, and Dependabot can apply security fixes as usual.</p></div>
+      <p>Then, on either Mac:</p>
       <pre>$ uv add boto3 strands-agents fastmcp "psycopg[binary]" pydantic
 $ uv add --dev pytest</pre>
       <p class="subexpect">uv records them in <code>pyproject.toml</code> and writes <code>uv.lock</code>. (Later phases add <code>faker</code>, <code>strands-agents[a2a]</code> and <code>strands-agents[otel]</code> when they need them.)</p>
@@ -456,6 +462,11 @@ $ uv add --dev pytest</pre>
       <div class="callout warn"><span class="kicker">Seeing a VIRTUAL_ENV warning?</span><p style="margin-top:6px">If <code>uv</code> prints <code>VIRTUAL_ENV=… does not match the project environment path .venv and will be ignored</code>, the repo-root venv is still active in your shell. It is harmless: <code>uv</code> ignores it and uses <code>projects/apa/.venv</code>. To switch your shell to the project venv and silence the warning, run this from <code>projects/apa</code>:</p>
         <pre>$ deactivate
 $ source .venv/bin/activate</pre></div>
+      <p class="substep"><strong>8. Let Dependabot update the project’s packages:</strong></p>
+      <p>The repo’s <code>.github/dependabot.yml</code> watches only the root <code>uv.lock</code>. Security updates reach <code>projects/apa</code> anyway, but the weekly version updates do not until you list it. In the <code>uv</code> entry, replace <code>directory: /</code> with:</p>
+      <pre>    directories:
+      - /
+      - /projects/apa</pre>
       <div class="why"><span class="kicker">Why a skeleton, and why a branch</span><p>Every later phase adds files into folders that already exist; reorganising mid-project breaks imports. The branch is not ceremony: <code>main</code> refuses direct pushes, so a branch + PR is the only way anything lands — which is exactly the protection you built.</p></div>
       <div class="expect"><span class="kicker">You should see</span><p><code>uv run python -c "import boto3, strands; print('ok')"</code> prints <code>ok</code>.</p></div>
     </div>

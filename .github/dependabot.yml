@@ -5,6 +5,8 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: uv
-    directory: /
+    directories:
+      - /
+      - /projects/apa
     schedule:
       interval: weekly
