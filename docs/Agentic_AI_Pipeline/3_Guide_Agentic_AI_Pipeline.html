@@ -595,8 +595,8 @@ $ git push -u origin feature/apa-skeleton</pre>
                   - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-*'</pre>
       <p class="subexpect">every statement is scoped to names starting <code>kazi-&lt;env&gt;-</code>, except the one read-only action AWS allows only on <code>*</code></p>
       <p class="substep"><strong>2. Check it, then ship it on its own:</strong></p>
-      <pre>$ uv run cfn-lint bootstrap/workload/pipeline-identity.yml</pre>
-      <p>No output means it passed. Commit, push, open the pull request and merge it. It changes <code>bootstrap/</code>, so its previews check every project, and merging deploys nothing.</p>
+      <pre>$ uv run cfn-lint ../../bootstrap/workload/pipeline-identity.yml</pre>
+      <p>Run it from <code>projects/apa</code>. No output means it passed. Commit, push, open the pull request and merge it. It changes <code>bootstrap/</code>, so its previews check every project, and merging deploys nothing.</p>
       <p class="substep"><strong>3. Deploy it by hand in dev and prod:</strong></p>
       <p>Run the deploy loop from the widening procedure near the top of this guide.</p>
       <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>

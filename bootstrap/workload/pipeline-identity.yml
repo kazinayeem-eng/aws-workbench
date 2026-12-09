@@ -138,6 +138,24 @@ Resources:
                 Effect: Allow
                 Action: 's3:*'
                 Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-*'
+              - Sid: FunctionsForThisEnvironment
+                Effect: Allow
+                Action: 'lambda:*'
+                Resource: !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-*'
+              - Sid: LambdaLogGroupsForThisEnvironment
+                Effect: Allow
+                Action: 'logs:*'
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${OrgPrefix}-${Environment}-*'
+              - Sid: DescribeLogGroupsOnlyWorksOnStar
+                Effect: Allow
+                Action: 'logs:DescribeLogGroups'
+                Resource: '*'
+              - Sid: StepFunctionsForThisEnvironment
+                Effect: Allow
+                Action: 'states:*'
+                Resource:
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${OrgPrefix}-${Environment}-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-*'
               - Sid: CreateRolesOnlyWithTheBoundary
                 Effect: Allow
                 Action:
