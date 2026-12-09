@@ -1,0 +1,23 @@
+[project]
+name = "agentic-pipeline-assurance"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "boto3>=1.44.21",
+    "fastmcp>=4.2.7",
+    "psycopg[binary]>=3.3.10",
+    "pydantic>=2.14.4",
+    "strands-agents>=1.69.0",
+]
+
+[tool.uv]
+constraint-dependencies = ["cryptography<49"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
