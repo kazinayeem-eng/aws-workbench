@@ -453,6 +453,9 @@ $ uv add --dev pytest</pre>
       <p class="substep"><strong>7. Build the environment:</strong></p>
       <pre>$ uv sync</pre>
       <p class="subexpect"><code>uv sync</code> finishes with no errors and creates <code>.venv/</code>. Run Python <em>modules</em> from here as <code>uv run python -m src.pipeline.ingest</code> — never <code>python src/…/file.py</code>, which cannot import the other <code>src</code> packages</p>
+      <div class="callout warn"><span class="kicker">Seeing a VIRTUAL_ENV warning?</span><p style="margin-top:6px">If <code>uv</code> prints <code>VIRTUAL_ENV=… does not match the project environment path .venv and will be ignored</code>, the repo-root venv is still active in your shell. It is harmless: <code>uv</code> ignores it and uses <code>projects/apa/.venv</code>. To switch your shell to the project venv and silence the warning, run this from <code>projects/apa</code>:</p>
+        <pre>$ deactivate
+$ source .venv/bin/activate</pre></div>
       <div class="why"><span class="kicker">Why a skeleton, and why a branch</span><p>Every later phase adds files into folders that already exist; reorganising mid-project breaks imports. The branch is not ceremony: <code>main</code> refuses direct pushes, so a branch + PR is the only way anything lands — which is exactly the protection you built.</p></div>
       <div class="expect"><span class="kicker">You should see</span><p><code>uv run python -c "import boto3, strands; print('ok')"</code> prints <code>ok</code>.</p></div>
     </div>
@@ -482,7 +485,7 @@ EOF</pre>
 $ docker compose exec postgres psql -U apa -d assurance -c "CREATE EXTENSION IF NOT EXISTS vector;"</pre>
       <p class="subexpect">expect <code>CREATE EXTENSION</code>. (The image <em>contains</em> pgvector, but nothing turns it on until you run this.)</p>
       <p class="substep"><strong>3. Check it answers:</strong></p>
-      <pre>$ docker compose exec postgres psql -U apa -d assurance -c "SELECT version();"</pre>
+      <pre>$ docker compose exec postgres psql -P pager=off -U apa -d assurance -c "SELECT version();"</pre>
       <p class="subexpect">expect the Postgres 16 version string. You run <code>psql</code> <em>inside</em> the container, so nothing needs installing on the Mac (your setup guide installs no Homebrew). From here, “psql” means this command</p>
       <div class="why"><span class="kicker">Why Docker, not installing Postgres</span><p>A disposable database: if it breaks, delete the container and start again in a minute. The same image runs in CI, so “works locally” means something.</p></div>
       <div class="expect"><span class="kicker">You should see</span><p>The version prints. If Docker says it isn't running, open Docker Desktop. If it fails with a port error, something else is using 5432 — stop it or change the host port.</p></div>
