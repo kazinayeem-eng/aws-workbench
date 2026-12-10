@@ -1,0 +1,38 @@
+name: Deploy apa
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'projects/apa/**'
+      - '!projects/apa/**/*.md'
+      - '!projects/apa/docs/**'
+      - 'scripts/**'
+      - '.github/workflows/deploy-project.yml'
+      - '.github/workflows/deploy-apa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dev:
+    name: Deploy apa to dev
+    uses: ./.github/workflows/deploy-project.yml
+    with:
+      project: apa
+      environment: dev
+    permissions:
+      id-token: write
+      contents: read
+
+  prod:
+    name: Deploy apa to prod
+    needs: dev
+    uses: ./.github/workflows/deploy-project.yml
+    with:
+      project: apa
+      environment: prod
+    permissions:
+      id-token: write
+      contents: read
