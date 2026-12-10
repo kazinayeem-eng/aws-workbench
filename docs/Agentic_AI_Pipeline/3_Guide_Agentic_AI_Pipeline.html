@@ -664,7 +664,7 @@ $ grep apa .github/workflows/deploy-apa.yml</pre>
             - W3002   # Code is a local folder; the pipeline packages it before deploying
     Properties:
       Code: ../../src/hello</pre>
-      <p>• <strong>The spike</strong>: a Step Functions <strong>Activity</strong> <code>kazi-&lt;env&gt;-apa-spike</code>, and a one-state state machine <code>kazi-&lt;env&gt;-apa-spike</code> whose task waits on it with a 60-second timeout, plus the state machine’s role <code>kazi-&lt;env&gt;-apa-spike-sfn</code> (with the boundary).</p>
+      <p>• <strong>The spike</strong>: a Step Functions <strong>Activity</strong> <code>kazi-&lt;env&gt;-apa-spike</code>, and a one-state state machine <code>kazi-&lt;env&gt;-apa-spike</code> whose task waits on it, with a 60-second timeout on the whole execution (a Task’s own timeout only starts once a worker has taken the task, so on its own it never fires when no worker polls), plus the state machine’s role <code>kazi-&lt;env&gt;-apa-spike-sfn</code> (with the boundary).</p>
       <p>The whole of <code>projects/apa/stacks/00-foundation/template.yml</code>, with the four things in that order. Everything after the <code># --- Phase 0 only</code> line is removed again in step 13:</p>
       <pre>AWSTemplateFormatVersion: '2010-09-09'
 Description: &gt;-
@@ -813,12 +813,13 @@ Resources:
         ActivityArn: !Ref SpikeActivity
       Definition:
         Comment: Spike C - one Activity task served by the worker on the Mac (ADR-012).
+        TimeoutSeconds: 60   # counts from the start, so it fires even if no worker ever polls
         StartAt: AskTheMac
         States:
           AskTheMac:
             Type: Task
             Resource: '${ActivityArn}'
-            TimeoutSeconds: 60
+            TimeoutSeconds: 60   # counts only once a worker has taken the task
             End: true</pre>
       <p><code>dev.json</code> and <code>prod.json</code> differ only in <code>Environment</code>:</p>
       <pre>[
@@ -917,8 +918,8 @@ $ AWS_PROFILE=kazi-dev-apa uv run python -m scripts.spike_worker</pre>
       <p class="substep"><strong>3. Now the same without the worker:</strong></p>
       <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
     --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-spike --region ap-southeast-2</pre>
-      <p>Wait a little over 60 seconds, then run <code>describe-execution</code> on the new <code>executionArn</code> with <code>--query '[status,error]'</code>.</p>
-      <p class="subexpect">expect <code>"FAILED"</code> and <code>"States.Timeout"</code>: it fails visibly, it does not hang silently. Note both results for ADR-012; you write them there in step 13</p>
+      <p>Wait a little over 60 seconds, then run <code>describe-execution</code> on the new <code>executionArn</code> with <code>--query status</code>.</p>
+      <p class="subexpect">expect <code>"TIMED_OUT"</code>: the whole execution timed out because no worker took the task. It does not hang silently. Note both results for ADR-012; you write them there in step 13</p>
       <div class="why"><span class="kicker">Why this spike exists</span><p>The whole of Phases 1–7 depends on a cloud state machine driving your laptop, with the laptop only dialling out — no open port, no tunnel. Proving it in 20 lines now beats discovering in Phase 1 that it does not work.</p></div>
     </div>
 
