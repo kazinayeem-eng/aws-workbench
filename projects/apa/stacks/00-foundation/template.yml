@@ -145,10 +145,11 @@ Resources:
         ActivityArn: !Ref SpikeActivity
       Definition:
         Comment: Spike C - one Activity task served by the worker on the Mac (ADR-012).
+        TimeoutSeconds: 60   # counts from the start, so it fires even if no worker ever polls
         StartAt: AskTheMac
         States:
           AskTheMac:
             Type: Task
             Resource: '${ActivityArn}'
-            TimeoutSeconds: 60
+            TimeoutSeconds: 60   # counts only once a worker has taken the task
             End: true
