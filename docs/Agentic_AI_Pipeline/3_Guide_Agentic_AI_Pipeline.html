@@ -1005,7 +1005,7 @@ Resources:
   Placeholder:
     Type: AWS::CloudFormation::WaitConditionHandle</pre>
       <p class="substep"><strong>3. Record Spike C in ADR-012:</strong></p>
-      <p>Write the step 12 results in <code>projects/apa/docs/adr/adr-012-activities-worker.md</code>, for example “Spike C passed, 10 Dec 2026: SUCCEEDED with the worker, States.Timeout after 60 s without it”. It ships in this pull request.</p>
+      <p>Write the step 12 results in <code>projects/apa/docs/adr/adr-012-activities-worker.md</code>, for example “Spike C passed, 10 Dec 2026: SUCCEEDED with the worker, TIMED_OUT after 60 s without it”. It ships in this pull request.</p>
       <p class="substep"><strong>4. Check, commit, push, open the pull request and merge it:</strong></p>
       <pre>$ uv run cfn-lint projects/apa/stacks/*/template.yml
 $ git add -A projects/apa
@@ -1064,8 +1064,8 @@ $ git push -u origin feature/apa-foundation-cleanup</pre>
     <div class="step"><h4><span class="n">2</span>Build the pipeline stack: raw bucket, Activities, state machine, schedule</h4>
       <p>Infrastructure first, so the code you write next has something real to talk to. In <code>projects/apa/stacks/01-pipeline/template.yml</code> (plus <code>dev.json</code> and <code>prod.json</code>) define:</p>
       <p>• <strong>The raw bucket</strong> <code>kazi-&lt;env&gt;-apa-raw-&lt;account-id&gt;-&lt;region&gt;</code>, hardened like the sample project’s bucket, because every bucket must pass the Guard rules (encrypted, public access blocked, and <code>UpdateReplacePolicy: Retain</code>). Like every bucket on the platform it has <code>DeletionPolicy: Delete</code> and no versioning (decision D13). Give it a lifecycle rule that expires objects after 7 days. This is where the (simulated) source drops each night's file as <code>raw/dt=YYYY-MM-DD/customers.csv</code>.</p>
-      <p>• <strong>Two Activities</strong>, <code>kazi-&lt;env&gt;-apa-load</code> and <code>kazi-&lt;env&gt;-apa-publish</code>, each with a 15-minute timeout (matching the Lambda cap, so Phase 8 changes nothing about sizing).</p>
-      <p>• <strong>The state machine</strong>: Run load (Activity) → Publish (Activity) → Success; on any error in the load, a Catch sends it to Publish-stale (the same publish Activity) → Fail. Write the definition by hand, as JSON inside the template, with its role. Every role in this stack — the state machine’s and the schedule’s — is named <code>kazi-&lt;env&gt;-apa-…</code> and carries the permissions boundary.</p>
+      <p>• <strong>Two Activities</strong>, <code>kazi-&lt;env&gt;-apa-load</code> and <code>kazi-&lt;env&gt;-apa-publish</code>, each called by a Task state with <code>TimeoutSeconds: 900</code> (15 minutes, matching the Lambda cap, so Phase 8 changes nothing about sizing).</p>
+      <p>• <strong>The state machine</strong>: Run load (Activity) → Publish (Activity) → Success; on any error in the load, a Catch sends it to Publish-stale (the same publish Activity) → Fail. Write the definition by hand, as JSON inside the template, with its role. Give the definition a top-level <code>TimeoutSeconds: 1800</code> (30 minutes: the two 15-minute tasks), as Spike C’s did: a task’s own timeout only starts once a worker has taken the task, so only the execution’s timeout ends a run that no worker picks up. A later phase that adds a state raises it by that state’s timeout. Every role in this stack — the state machine’s and the schedule’s — is named <code>kazi-&lt;env&gt;-apa-…</code> and carries the permissions boundary.</p>
       <p>• <strong>The EventBridge schedule</strong> for 02:00 Sydney daily, with its role, <strong>created in the DISABLED state</strong>. Your Mac is asleep at 02:00; you will enable it for one test evening and for the Phase 8 demo. Learning runs start with <code>aws stepfunctions start-execution</code>.</p>
       <p>In the same pull request, extend the runtime role in <code>00-foundation</code> with read and write on the raw bucket. Open the pull request and merge it.</p>
       <p class="subexpect">expect the bucket, both Activities, the state machine and the disabled schedule in dev and prod. In the Step Functions console, the state machine shows Run load → Publish → Success and the failure path</p>
@@ -1107,7 +1107,7 @@ $ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
     --state-machine-arn &lt;arn from the console&gt; --region ap-southeast-2</pre>
       <p class="subexpect">expect the execution to go Run load → Publish → Success in the console, and the <code>customers</code> count to rise</p>
       <p class="substep"><strong>2. Prove the missing-worker path:</strong></p>
-      <p class="subexpect">with the worker stopped, an execution waits and then fails visibly at the activity timeout — never silently</p>
+      <p class="subexpect">with the worker stopped, an execution waits and then ends <code>TIMED_OUT</code> at the state machine’s 30-minute timeout — visibly, never silently</p>
       <p class="substep"><strong>3. Test the schedule once, then disable it again:</strong></p>
       <p>Enable the schedule for one evening with the Mac awake, confirm it fired, then set it back to disabled — through a PR to the template, not the console.</p>
       <div class="why"><span class="kicker">Why the contract matters</span><p>Job + timestamp in, result out. Keep that shape and Phase 8 is a diff of four states, not a rewrite.</p></div>
@@ -1139,7 +1139,7 @@ $ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution --state-machine-arn
     </ul>
     <div class="callout warn">
       <span class="kicker">Watch out</span>
-      <p style="margin-top:6px">With no worker running, an execution just waits — start the worker <em>first</em>. A Lambda's default timeout is 3 seconds; the Phase 8 Lambdas need 60 seconds or more. A schedule left enabled while your Mac sleeps fails every night, loudly. Always check the region before deploying.</p>
+      <p style="margin-top:6px">With no worker running, an execution just waits until its 30-minute timeout — start the worker <em>first</em>. A Lambda's default timeout is 3 seconds; the Phase 8 Lambdas need 60 seconds or more. A schedule left enabled while your Mac sleeps fails every night, loudly. Always check the region before deploying.</p>
     </div>
   </div>
 </section>
