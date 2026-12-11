@@ -80,6 +80,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
 .step pre{margin-top:10px}
 .step .substep{margin-top:14px;font-weight:600}
 .step .subexpect{margin-top:6px;font-size:14.5px;color:var(--muted)}
+.state{width:fit-content;max-width:68ch;margin-top:8px;padding:5px 12px;border-radius:8px;background:var(--sys);font-size:14px}
 .why{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--agent);border-radius:8px;background:var(--agent-soft)}
 .why .kicker{color:var(--agent)}
 .why p{margin-top:6px;font-size:14.5px}
@@ -239,12 +240,36 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
     <h2 id="how-h">How to use this guide</h2>
   </div>
   <div class="prose">
-    <p>This guide is the <em>how</em>. The <a href="2_Plan_Agentic_AI_Pipeline.html">Build Plan</a> is the <em>what and why</em> — the architecture, the decisions, the cost model. Keep both open. When this guide says “see ADR-004”, it means the decision record in §8 of the plan; read it before you act on it. Everything here builds on the <a href="0_Repo_Setup.html">repo setup guide</a>: finish it through section 8 first, so the platform, the <code>sample</code> project and the budget brake all exist. “Setup guide §9.5” means section 9.5 of that guide.</p>
-    <p><strong>The learning loop, every sitting:</strong> (1) read the phase's “idea” first; (2) do one step at a time, in order; (3) check the “you should see” box before moving on — if it doesn't match, stop and fix it there; (4) at the end of the phase, run the “check yourself” list. A phase is done when its checks pass, not when you feel done.</p>
-    <p><strong>One sitting, one visible result.</strong> At 2–3 hours a week, a phase is 2–6 sittings. If a sitting ends with nothing working, the step is too big — split it.</p>
-    <p><strong>Conventions.</strong> Commands you type start with <code>$</code> and run in your Mac terminal (zsh). Run them from the project folder, <code>~/dev/aws-workbench/projects/apa/</code>, unless a step says repo root (<code>~/dev/aws-workbench</code>). <code>ap-southeast-2</code> is the region everywhere — if a console page shows another region, switch it first. Never paste AWS keys, passwords or tokens into the repo, a chat or a screenshot.</p>
-    <p><strong>Three AWS profiles, three jobs.</strong> <code>kazi-dev-admin</code> is the human administrator: it deploys platform changes and runs one-off checks — never agent code. <code>kazi-dev-apa</code> (created in Phase 0, step 11) is the scoped runtime profile the Mac uses for everything the system does: Bedrock, S3, DynamoDB, Step Functions. <code>kazi-dev-readonly</code> is for looking. The SSO session for admin lasts 1 hour — when you see <code>ExpiredToken</code>, run <code>aws sso login --sso-session kazi</code>.</p>
-    <p><strong>Names.</strong> Every AWS resource is called <code>kazi-&lt;env&gt;-apa-…</code>: the pipeline’s service role may only create names that start <code>kazi-&lt;env&gt;-</code>, and the <code>apa</code> part keeps this project’s resources apart from other projects’. The plan's short names map like this: <code>apa-memory</code> is the table <code>kazi-&lt;env&gt;-apa-memory</code>, <code>apa-approvals</code> is <code>kazi-&lt;env&gt;-apa-approvals</code>. Code reads these names from environment variables, never hard-codes them.</p>
+    <p>This guide is the <em>how</em>: the steps you follow, in order. Two other documents go with it:</p>
+    <ul>
+      <li><strong>The <a href="2_Plan_Agentic_AI_Pipeline.html">Build Plan</a></strong> is the <em>what and why</em>: the architecture, the decisions and the cost model. Keep it open next to this guide. When a step says “see ADR-004”, it means that decision record (ADR) in §8 of the Plan: read it before you act on the step. The Plan has 12 ADRs. ADR-011 and ADR-012 stay drafts until you approve the Plan.</li>
+      <li><strong>The <a href="0_Repo_Setup.html">repo setup guide</a></strong> built the platform this project runs on: the pipeline that deploys to AWS, the <code>sample</code> project and the budget brake. Finish it through section 8 before you start Phase 0. “Setup guide §9.5” means section 9.5 of that guide.</li>
+    </ul>
+    <p style="margin-top:12px">The project lives in your public repo, <code>kazinayeem-eng/aws-workbench</code>, as the folder <code>projects/apa/</code>. The platform deploys it with CloudFormation and GitHub Actions, without SAM.</p>
+    <p><strong>Every sitting follows the same loop:</strong></p>
+    <p><strong>1.</strong> Read the phase’s “The idea” section first.</p>
+    <p><strong>2.</strong> Do one step at a time, in order.</p>
+    <p><strong>3.</strong> Check the step’s “You should see” box before you move on. If it doesn’t match, stop and fix it there.</p>
+    <p><strong>4.</strong> At the end of the phase, run its “Check yourself” list. A phase is done when its checks pass, not when you feel done.</p>
+    <p><strong>One sitting, one visible result.</strong> At 2–3 hours a week, a phase takes 2 to 6 sittings. If a sitting ends with nothing working, the step was too big: split it.</p>
+    <p><strong>Conventions:</strong></p>
+    <ul>
+      <li><strong>Commands.</strong> A line that starts with <code>$</code> is a command you type in your Mac’s terminal (zsh). Type it without the <code>$</code>.</li>
+      <li><strong>Folders.</strong> The widening procedure below and every Phase 0 step start with a grey line that names the folder to work in, the branch to be on and what gets committed. Every command block there that depends on the folder starts with its own <code>cd</code>. From Phase 1 on, run commands from the project folder, <code>~/dev/aws-workbench/projects/apa/</code>, unless a step says repo root (<code>~/dev/aws-workbench</code>).</li>
+      <li><strong>Region.</strong> <code>ap-southeast-2</code> (Sydney) is the region everywhere. If a console page shows another region, switch it first.</li>
+      <li><strong>Secrets.</strong> Never paste AWS keys, passwords or tokens into the repo, a chat or a screenshot.</li>
+    </ul>
+    <p style="margin-top:12px"><strong>Three AWS profiles, three jobs.</strong> A profile is a named entry in <code>~/.aws/config</code> that says which account and role a command runs as.</p>
+  </div>
+  <div class="tablewrap"><table class="rows">
+    <tr><th>Profile</th><th>What it is</th><th>Use it for</th></tr>
+    <tr><td class="mono" style="white-space:nowrap">kazi-dev-admin</td><td>The human administrator of the dev account</td><td>Platform deploys and one-off checks. Never agent code.</td></tr>
+    <tr><td class="mono" style="white-space:nowrap">kazi-dev-apa</td><td>The scoped runtime role. You add this profile in Phase 0, step 11</td><td>Everything the system does: Bedrock, S3, DynamoDB, Step Functions</td></tr>
+    <tr><td class="mono" style="white-space:nowrap">kazi-dev-readonly</td><td>Read-only access to the dev account</td><td>Looking</td></tr>
+  </table></div>
+  <div class="prose">
+    <p>The admin SSO session lasts 1 hour. When a command fails with <code>ExpiredToken</code>, run <code>aws sso login --sso-session kazi</code>.</p>
+    <p><strong>Names.</strong> Every AWS resource is named <code>kazi-&lt;env&gt;-apa-…</code>, where <code>&lt;env&gt;</code> is <code>dev</code> or <code>prod</code>. The pipeline’s service role (the role CloudFormation acts as when it creates resources) may only create names that start <code>kazi-&lt;env&gt;-</code>, and the <code>apa</code> part keeps this project’s resources apart from other projects’. The Plan’s short names are these in full: <code>apa-memory</code> is the table <code>kazi-&lt;env&gt;-apa-memory</code>, and <code>apa-approvals</code> is <code>kazi-&lt;env&gt;-apa-approvals</code>. Code reads these names from environment variables and never hard-codes them.</p>
   </div>
   <div class="callout">
     <span class="kicker">The one rule that matters most</span>
@@ -258,7 +283,12 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
     <h2 id="accounts-h">Your AWS accounts</h2>
   </div>
   <div class="prose">
-    <p>Three accounts, one organisation (<code>kazi</code>), one region (<code>ap-southeast-2</code>, Sydney). The pipeline deploys to dev first, then prod — and only ever to those two. Mgmt never runs a workload. Guardrails (an SCP) deny every region except <code>ap-southeast-2</code> and <code>us-east-1</code>; this matters for Bedrock in Phases 0 and 7. A budget brake freezes dev and prod if the month’s spend reaches $5.</p>
+    <ul>
+      <li>Three accounts in one AWS organisation, <code>kazi</code>, all in one region, <code>ap-southeast-2</code> (Sydney).</li>
+      <li>The pipeline deploys to dev first, then prod, and only ever to those two. Mgmt never runs a workload.</li>
+      <li>Guardrails (an SCP, a policy over the whole organisation) deny every region except <code>ap-southeast-2</code> and <code>us-east-1</code>. This matters for Bedrock in Phases 0 and 7.</li>
+      <li>A budget brake freezes dev and prod if the month’s spend reaches $5.</li>
+    </ul>
   </div>
   <div class="tablewrap"><table class="rows">
     <tr><th>Account</th><th>ID</th><th>What it's for</th><th>Roles the pipeline uses</th></tr>
@@ -267,7 +297,14 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
     <tr><td>kazi-prod</td><td class="mono">668281913396</td><td>Production. Deploys only after your manual approval. The pipeline's copy sits idle; nothing runs on it.</td><td class="mono">kazi-github-plan-prod<br>kazi-github-deploy-prod<br>kazi-cfn-service-prod</td></tr>
   </table></div>
   <div class="prose">
-    <p>Sign in through SSO: start URL <code>https://d-97678107d7.awsapps.com/start</code>, SSO session <code>kazi</code>. Your admin and read-only profiles already exist from the setup guide. Apart from platform changes, nothing is deployed from your Mac (see below).</p>
+    <p>What the pipeline’s roles do:</p>
+    <ul>
+      <li><code>kazi-github-plan-…</code> lets pull-request workflows preview CloudFormation change sets.</li>
+      <li><code>kazi-github-deploy-…</code> lets the deploy workflow carry out those change sets.</li>
+      <li><code>kazi-cfn-service-…</code> is the <strong>service role</strong>: CloudFormation acts as it to create the resources in your stacks.</li>
+      <li><code>kazi-github-evals-dev</code> arrives in Phase 5, and only if you run the evals in CI.</li>
+    </ul>
+    <p style="margin-top:12px">You sign in through SSO (single sign-on): start URL <code>https://d-97678107d7.awsapps.com/start</code>, SSO session <code>kazi</code>. Your admin and read-only profiles already exist from the setup guide. Apart from platform changes, nothing is deployed from your Mac (see below).</p>
   </div>
 </section>
 
@@ -277,22 +314,45 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
     <h2 id="flow-h">One road to AWS: branch, pull request, preview, merge, deploy</h2>
   </div>
   <div class="fig">
-    <svg class="fig-wide" viewBox="0 0 900 266" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,sans-serif" role="img" aria-label="Every change goes branch, pull request, checks, squash merge, deploy dev, your approval, deploy prod. A new AWS service is widened first by hand, then the stack change takes the same road."><defs><marker id="ar-road-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs><rect x="8" y="8" width="884" height="124" rx="12" fill="none" style="stroke:var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="20" y="26" font-size="9.5" font-weight="500" letter-spacing=".08em" font-family="IBM Plex Mono,monospace" style="fill:var(--muted)">EVERY CHANGE TAKES ONE ROAD</text><rect x="20.0" y="36" width="75.9" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="58.0" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Branch</text><text x="58.0" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)" font-family="IBM Plex Mono,monospace">feature/…</text><text x="58.0" y="111" text-anchor="middle" font-size="10" style="fill:var(--muted)">no direct push to main</text><line x1="95.9" y1="65.0" x2="117.9" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="117.9" y="36" width="108.8" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="172.3" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Pull request</text><text x="172.3" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">one change each</text><line x1="226.7" y1="65.0" x2="248.7" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="248.7" y="36" width="113.0" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="305.2" y="53.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Checks</text><text x="305.2" y="71.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">lint + policy scan</text><text x="305.2" y="85.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">Preview dev, prod</text><text x="305.2" y="111" text-anchor="middle" font-size="10" style="fill:var(--warn)">checks names, not permissions</text><line x1="361.7" y1="65.0" x2="383.7" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="383.7" y="36" width="112.0" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="439.7" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Squash merge</text><text x="439.7" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">into main</text><line x1="495.7" y1="65.0" x2="517.7" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="517.7" y="36" width="93.6" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="564.5" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Deploy dev</text><text x="564.5" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">automatic</text><text x="564.5" y="111" text-anchor="middle" font-size="10" style="fill:var(--muted)">runs only if projects/apa/ changed</text><line x1="611.3" y1="65.0" x2="633.3" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="633.3" y="36" width="125.1" height="58" rx="8" style="fill:var(--note);stroke:var(--note-ink)" stroke-width="1.5"/><text x="695.9" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--note-ink)">You approve</text><text x="695.9" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--note-ink)">GitHub Environment</text><line x1="758.4" y1="65.0" x2="780.4" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="780.4" y="36" width="99.6" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="830.2" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Deploy prod</text><text x="830.2" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">same change</text><rect x="8" y="144" width="884" height="114" rx="12" fill="none" style="stroke:var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="20" y="162" font-size="9.5" font-weight="500" letter-spacing=".08em" font-family="IBM Plex Mono,monospace" style="fill:var(--muted)">A NEW AWS SERVICE? WIDEN FIRST, THEN TAKE THE ROAD</text><rect x="20.0" y="176" width="157.9" height="66" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="99.0" y="204.1" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Find the permissions</text><text x="99.0" y="222.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">setup guide §9.5.1</text><circle cx="34.0" cy="176.0" r="9" style="fill:var(--agent)"/><text x="34.0" y="179.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">1</text><line x1="177.9" y1="209.0" x2="203.9" y2="209.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="203.9" y="176" width="166.2" height="66" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="287.0" y="197.1" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Widen the service role</text><text x="287.0" y="215.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">pipeline-identity.yml</text><text x="287.0" y="229.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">nothing else in this PR</text><circle cx="217.9" cy="176.0" r="9" style="fill:var(--agent)"/><text x="217.9" y="179.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">2</text><line x1="370.1" y1="209.0" x2="396.1" y2="209.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="396.1" y="176" width="152.9" height="66" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="472.6" y="204.1" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">cfn-lint, PR, merge</text><text x="472.6" y="222.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">merging deploys nothing</text><circle cx="410.1" cy="176.0" r="9" style="fill:var(--agent)"/><text x="410.1" y="179.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">3</text><line x1="549.0" y1="209.0" x2="575.0" y2="209.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="575.0" y="176" width="137.5" height="66" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="643.8" y="204.1" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Deploy it by hand</text><text x="643.8" y="222.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">dev first, then prod</text><circle cx="589.0" cy="176.0" r="9" style="fill:var(--agent)"/><text x="589.0" y="179.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">4</text><line x1="712.5" y1="209.0" x2="738.5" y2="209.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="738.5" y="176" width="141.5" height="66" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="809.3" y="204.1" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Then the stack PR</text><text x="809.3" y="222.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">on the road above</text></svg>
-    <svg class="fig-tall" viewBox="0 0 340 735" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,sans-serif" role="img" aria-label="Every change goes branch, pull request, checks, squash merge, deploy dev, your approval, deploy prod. A new AWS service is widened first by hand, then the stack change takes the same road (phone layout)."><defs><marker id="ar-road-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs><rect x="8" y="8" width="324" height="410.25" rx="12" fill="none" style="stroke:var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="20" y="26" font-size="9.5" font-weight="500" letter-spacing=".08em" font-family="IBM Plex Mono,monospace" style="fill:var(--muted)">EVERY CHANGE TAKES ONE ROAD</text><rect x="18" y="36.0" width="304" height="49.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="58.8" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Branch</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">feature/…</tspan></text><text x="30" y="73.8" font-size="10.5" style="fill:var(--muted)">no direct push to main</text><line x1="170.0" y1="85.8" x2="170.0" y2="99.8" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="99.8" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="122.5" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Pull request</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">one change each</tspan></text><line x1="170.0" y1="134.5" x2="170.0" y2="148.5" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="148.5" width="304" height="49.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="171.2" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Checks</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">lint + policy scan · Preview dev, prod</tspan></text><text x="30" y="186.2" font-size="10.5" style="fill:var(--warn)">checks names, not permissions</text><line x1="170.0" y1="198.2" x2="170.0" y2="212.2" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="212.2" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="235.0" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Squash merge</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">into main</tspan></text><line x1="170.0" y1="247.0" x2="170.0" y2="261.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="261.0" width="304" height="49.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="283.8" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Deploy dev</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">automatic</tspan></text><text x="30" y="298.8" font-size="10.5" style="fill:var(--muted)">runs only if projects/apa/ changed</text><line x1="170.0" y1="310.8" x2="170.0" y2="324.8" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="324.8" width="304" height="34.8" rx="8" style="fill:var(--note);stroke:var(--note-ink)" stroke-width="1.5"/><text x="30" y="347.5" font-size="12.5"><tspan font-weight="600" style="fill:var(--note-ink)">You approve</tspan><tspan dx="10" font-size="10.5" style="fill:var(--note-ink)">GitHub Environment</tspan></text><line x1="170.0" y1="359.5" x2="170.0" y2="373.5" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="373.5" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="396.2" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Deploy prod</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">same change</tspan></text><rect x="8" y="432.25" width="324" height="294.75" rx="12" fill="none" style="stroke:var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="20" y="450.25" font-size="9.5" font-weight="500" letter-spacing=".08em" font-family="IBM Plex Mono,monospace" style="fill:var(--muted)">A NEW AWS SERVICE? WIDEN FIRST,</text><text x="20" y="464.25" font-size="9.5" font-weight="500" letter-spacing=".08em" font-family="IBM Plex Mono,monospace" style="fill:var(--muted)">THEN TAKE THE ROAD</text><rect x="18" y="472.2" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="52" y="495.0" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Find the permissions</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">setup guide §9.5.1</tspan></text><circle cx="35.0" cy="489.6" r="9" style="fill:var(--agent)"/><text x="35.0" y="493.4" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">1</text><line x1="170.0" y1="507.0" x2="170.0" y2="521.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="521.0" width="304" height="49.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="52" y="543.8" font-size="12.5" font-weight="600" style="fill:var(--ink)">Widen the service role</text><text x="52" y="558.8" font-size="10.5" style="fill:var(--muted)">pipeline-identity.yml · nothing else in this PR</text><circle cx="35.0" cy="545.9" r="9" style="fill:var(--agent)"/><text x="35.0" y="549.7" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">2</text><line x1="170.0" y1="570.8" x2="170.0" y2="584.8" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="584.8" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="52" y="607.5" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">cfn-lint, PR, merge</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">merging deploys nothing</tspan></text><circle cx="35.0" cy="602.1" r="9" style="fill:var(--agent)"/><text x="35.0" y="605.9" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">3</text><line x1="170.0" y1="619.5" x2="170.0" y2="633.5" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="633.5" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="52" y="656.2" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Deploy it by hand</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">dev first, then prod</tspan></text><circle cx="35.0" cy="650.9" r="9" style="fill:var(--agent)"/><text x="35.0" y="654.7" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">4</text><line x1="170.0" y1="668.2" x2="170.0" y2="682.2" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="682.2" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="30" y="705.0" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Then the stack PR</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">on the road above</tspan></text></svg>
-    <p class="figcap"><b>One road, one exception.</b> Every change goes through a pull request; a merge deploys to dev at once and to prod after you approve. When a phase needs a new AWS service, you widen the service role first — its own pull request, deployed by hand — and only then send the stack change down the same road.</p>
+    <svg class="fig-wide" viewBox="0 0 900 266" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,sans-serif" role="img" aria-label="Every change goes branch, pull request, checks, squash merge, deploy dev, your approval, deploy prod. A new AWS service is widened first by hand, then the stack change takes the same road."><defs><marker id="ar-road-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs><rect x="8" y="8" width="884" height="124" rx="12" fill="none" style="stroke:var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="20" y="26" font-size="9.5" font-weight="500" letter-spacing=".08em" font-family="IBM Plex Mono,monospace" style="fill:var(--muted)">EVERY CHANGE TAKES ONE ROAD</text><rect x="20.0" y="36" width="75.9" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="58.0" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Branch</text><text x="58.0" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)" font-family="IBM Plex Mono,monospace">feature/…</text><text x="58.0" y="111" text-anchor="middle" font-size="10" style="fill:var(--muted)">no direct push to main</text><line x1="95.9" y1="65.0" x2="117.9" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="117.9" y="36" width="108.8" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="172.3" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Pull request</text><text x="172.3" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">one change each</text><line x1="226.7" y1="65.0" x2="248.7" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="248.7" y="36" width="113.0" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="305.2" y="53.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Checks</text><text x="305.2" y="71.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">lint + policy scan</text><text x="305.2" y="85.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">Preview dev, prod</text><text x="305.2" y="111" text-anchor="middle" font-size="10" style="fill:var(--warn)">checks names, not permissions</text><line x1="361.7" y1="65.0" x2="383.7" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="383.7" y="36" width="112.0" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="439.7" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Squash merge</text><text x="439.7" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">into main</text><line x1="495.7" y1="65.0" x2="517.7" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="517.7" y="36" width="93.6" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="564.5" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Deploy dev</text><text x="564.5" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">automatic</text><text x="564.5" y="111" text-anchor="middle" font-size="10" style="fill:var(--muted)">runs if projects/apa/, scripts/ or a deploy workflow changed</text><line x1="611.3" y1="65.0" x2="633.3" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="633.3" y="36" width="125.1" height="58" rx="8" style="fill:var(--note);stroke:var(--note-ink)" stroke-width="1.5"/><text x="695.9" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--note-ink)">You approve</text><text x="695.9" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--note-ink)">GitHub Environment</text><line x1="758.4" y1="65.0" x2="780.4" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="780.4" y="36" width="99.6" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="830.2" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Deploy prod</text><text x="830.2" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">same change</text><rect x="8" y="144" width="884" height="114" rx="12" fill="none" style="stroke:var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="20" y="162" font-size="9.5" font-weight="500" letter-spacing=".08em" font-family="IBM Plex Mono,monospace" style="fill:var(--muted)">A NEW AWS SERVICE? WIDEN FIRST, THEN TAKE THE ROAD</text><rect x="20.0" y="176" width="157.9" height="66" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="99.0" y="204.1" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Find the permissions</text><text x="99.0" y="222.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">setup guide §9.5.1</text><circle cx="34.0" cy="176.0" r="9" style="fill:var(--agent)"/><text x="34.0" y="179.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">1</text><line x1="177.9" y1="209.0" x2="203.9" y2="209.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="203.9" y="176" width="166.2" height="66" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="287.0" y="197.1" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Widen the service role</text><text x="287.0" y="215.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">pipeline-identity.yml</text><text x="287.0" y="229.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">nothing else in this PR</text><circle cx="217.9" cy="176.0" r="9" style="fill:var(--agent)"/><text x="217.9" y="179.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">2</text><line x1="370.1" y1="209.0" x2="396.1" y2="209.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="396.1" y="176" width="152.9" height="66" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="472.6" y="204.1" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">cfn-lint, PR, merge</text><text x="472.6" y="222.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">merging deploys nothing</text><circle cx="410.1" cy="176.0" r="9" style="fill:var(--agent)"/><text x="410.1" y="179.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">3</text><line x1="549.0" y1="209.0" x2="575.0" y2="209.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="575.0" y="176" width="137.5" height="66" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="643.8" y="204.1" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Deploy it by hand</text><text x="643.8" y="222.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">dev first, then prod</text><circle cx="589.0" cy="176.0" r="9" style="fill:var(--agent)"/><text x="589.0" y="179.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">4</text><line x1="712.5" y1="209.0" x2="738.5" y2="209.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="738.5" y="176" width="141.5" height="66" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="809.3" y="204.1" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Then the stack PR</text><text x="809.3" y="222.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">on the road above</text></svg>
+    <svg class="fig-tall" viewBox="0 0 340 735" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,sans-serif" role="img" aria-label="Every change goes branch, pull request, checks, squash merge, deploy dev, your approval, deploy prod. A new AWS service is widened first by hand, then the stack change takes the same road (phone layout)."><defs><marker id="ar-road-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs><rect x="8" y="8" width="324" height="410.25" rx="12" fill="none" style="stroke:var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="20" y="26" font-size="9.5" font-weight="500" letter-spacing=".08em" font-family="IBM Plex Mono,monospace" style="fill:var(--muted)">EVERY CHANGE TAKES ONE ROAD</text><rect x="18" y="36.0" width="304" height="49.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="58.8" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Branch</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">feature/…</tspan></text><text x="30" y="73.8" font-size="10.5" style="fill:var(--muted)">no direct push to main</text><line x1="170.0" y1="85.8" x2="170.0" y2="99.8" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="99.8" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="122.5" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Pull request</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">one change each</tspan></text><line x1="170.0" y1="134.5" x2="170.0" y2="148.5" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="148.5" width="304" height="49.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="171.2" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Checks</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">lint + policy scan · Preview dev, prod</tspan></text><text x="30" y="186.2" font-size="10.5" style="fill:var(--warn)">checks names, not permissions</text><line x1="170.0" y1="198.2" x2="170.0" y2="212.2" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="212.2" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="235.0" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Squash merge</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">into main</tspan></text><line x1="170.0" y1="247.0" x2="170.0" y2="261.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="261.0" width="304" height="49.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="283.8" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Deploy dev</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">automatic</tspan></text><text x="30" y="298.8" font-size="10.5" style="fill:var(--muted)">runs if projects/apa/, scripts/ or a deploy workflow changed</text><line x1="170.0" y1="310.8" x2="170.0" y2="324.8" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="324.8" width="304" height="34.8" rx="8" style="fill:var(--note);stroke:var(--note-ink)" stroke-width="1.5"/><text x="30" y="347.5" font-size="12.5"><tspan font-weight="600" style="fill:var(--note-ink)">You approve</tspan><tspan dx="10" font-size="10.5" style="fill:var(--note-ink)">GitHub Environment</tspan></text><line x1="170.0" y1="359.5" x2="170.0" y2="373.5" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="373.5" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="396.2" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Deploy prod</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">same change</tspan></text><rect x="8" y="432.25" width="324" height="294.75" rx="12" fill="none" style="stroke:var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="20" y="450.25" font-size="9.5" font-weight="500" letter-spacing=".08em" font-family="IBM Plex Mono,monospace" style="fill:var(--muted)">A NEW AWS SERVICE? WIDEN FIRST,</text><text x="20" y="464.25" font-size="9.5" font-weight="500" letter-spacing=".08em" font-family="IBM Plex Mono,monospace" style="fill:var(--muted)">THEN TAKE THE ROAD</text><rect x="18" y="472.2" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="52" y="495.0" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Find the permissions</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">setup guide §9.5.1</tspan></text><circle cx="35.0" cy="489.6" r="9" style="fill:var(--agent)"/><text x="35.0" y="493.4" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">1</text><line x1="170.0" y1="507.0" x2="170.0" y2="521.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="521.0" width="304" height="49.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="52" y="543.8" font-size="12.5" font-weight="600" style="fill:var(--ink)">Widen the service role</text><text x="52" y="558.8" font-size="10.5" style="fill:var(--muted)">pipeline-identity.yml · nothing else in this PR</text><circle cx="35.0" cy="545.9" r="9" style="fill:var(--agent)"/><text x="35.0" y="549.7" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">2</text><line x1="170.0" y1="570.8" x2="170.0" y2="584.8" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="584.8" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="52" y="607.5" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">cfn-lint, PR, merge</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">merging deploys nothing</tspan></text><circle cx="35.0" cy="602.1" r="9" style="fill:var(--agent)"/><text x="35.0" y="605.9" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">3</text><line x1="170.0" y1="619.5" x2="170.0" y2="633.5" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="633.5" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="52" y="656.2" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Deploy it by hand</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">dev first, then prod</tspan></text><circle cx="35.0" cy="650.9" r="9" style="fill:var(--agent)"/><text x="35.0" y="654.7" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">4</text><line x1="170.0" y1="668.2" x2="170.0" y2="682.2" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="682.2" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="30" y="705.0" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Then the stack PR</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">on the road above</tspan></text></svg>
+    <p class="figcap"><b>One road, one exception.</b> Top: the road every change takes. Bottom: when a phase needs a new AWS service, you first widen the service role, in its own pull request that you deploy by hand, and only then send the stack change down the top road.</p>
   </div>
   <div class="prose">
-    <p>Every change follows one road: <strong>branch → pull request → checks → squash merge → <em>Deploy apa</em></strong>. The checks are <em>Lint and policy scan</em> (cfn-lint, the Guard rules, actionlint, zizmor, shellcheck and the script tests) and <em>Preview dev</em> and <em>Preview prod</em>, which create change sets for each project the pull request touches. Merging runs this project’s own workflow, <em>Deploy apa</em>: dev deploys automatically, prod after you approve it in the GitHub Environment. <code>main</code> is protected: a direct <code>git push</code> to it is refused, so <em>every</em> commit goes through a branch named <code>feature/&lt;short-description&gt;</code> and a pull request (one logical change each; squash-merge, because history must stay linear). There is no dev-only switch — a merged change deploys to prod too, after your approval.</p>
-    <p><strong>What starts a deploy.</strong> <em>Deploy apa</em> runs when a merge touches <code>projects/apa/</code>, except Markdown files and <code>projects/apa/docs/</code>. That includes Python-only changes: the stacks then report no changes, and you approve the prod step anyway — it changes nothing. A merge that only touches Markdown or <code>projects/apa/docs/</code> deploys nothing. You can also run it by hand: <em>Actions → Deploy apa → Run workflow</em>.</p>
-    <p><strong>Platform changes are the exception.</strong> The pipeline cannot change its own permissions, by design. When a phase needs a new AWS service, you widen the service role in <code>bootstrap/workload/pipeline-identity.yml</code> through its own pull request — merging it deploys nothing — and then deploy it by hand in dev and prod (<a href="0_Repo_Setup.html#s9-5">setup guide §9.5</a>). It is still a reviewed CloudFormation deployment, never an ad-hoc console change. Phase 5 makes one platform change of another kind: if you run the evals in CI, they get a role of their own (<a href="0_Repo_Setup.html#s9-6">setup guide §9.6</a>), and the plan role is never widened.</p>
-    <p><strong>What Preview does and does not prove.</strong> Preview creates a change set; it checks the template and the names, not whether the service role is <em>allowed</em> to create each resource. A missing permission shows up at <em>deploy</em> time as an <code>AccessDenied</code> event, and a failed first deploy leaves the stack in <code>ROLLBACK_COMPLETE</code> — which you must delete by hand (<a href="../runbooks.md#a-deploy-failed">runbook: A deploy failed</a>) before retrying. So “widen first, then add the stack” is a discipline you keep, not something CI enforces.</p>
+    <p>Each stage of the road has one job:</p>
+  </div>
+  <div class="tablewrap"><table class="rows">
+    <tr><th>Stage</th><th>What happens</th></tr>
+    <tr><td>Branch</td><td>You work on a branch named <code>feature/&lt;short-description&gt;</code>. <code>main</code> is protected: a direct <code>git push</code> to it is refused.</td></tr>
+    <tr><td style="white-space:nowrap">Pull request</td><td>One logical change each.</td></tr>
+    <tr><td>Checks</td><td><em>Lint and policy scan</em> runs cfn-lint, the Guard rules, actionlint, zizmor, shellcheck and the script tests. <em>Preview dev</em> and <em>Preview prod</em> create a change set, CloudFormation’s list of what it would change, for each project the pull request touches.</td></tr>
+    <tr><td style="white-space:nowrap">Squash merge</td><td>The pull request lands on <code>main</code> as one commit, because <code>main</code>’s history must stay linear.</td></tr>
+    <tr><td style="white-space:nowrap"><em>Deploy apa</em></td><td>This project’s own workflow. Dev deploys automatically, and prod deploys after you approve it in the GitHub Environment. There is no dev-only switch: every merged change reaches prod too, after your approval.</td></tr>
+  </table></div>
+  <div class="prose">
+    <p><strong>What starts a deploy.</strong> <em>Deploy apa</em> runs after a merge to <code>main</code> that changes any of these (<a href="0_Repo_Setup.html#s8-2">setup guide §8.2</a> explains the list):</p>
+    <ul>
+      <li><code>projects/apa/</code>, except its Markdown files and its <code>docs/</code> folder. That includes Python-only changes: the stacks then report no changes, and you approve the prod step anyway, which changes nothing.</li>
+      <li>Anything in the repo root’s <code>scripts/</code> folder, which holds the platform’s preview and deploy scripts.</li>
+      <li>The shared deploy workflow, <code>.github/workflows/deploy-project.yml</code>, or this project’s own, <code>.github/workflows/deploy-apa.yml</code>.</li>
+    </ul>
+    <p style="margin-top:12px">A merge that changes none of these deploys nothing: for example, one that only changes Markdown files in <code>projects/apa/</code>, the <code>projects/apa/docs/</code> folder or this guide. You can also start a deploy by hand: <em>Actions → Deploy apa → Run workflow</em>.</p>
+    <p style="margin-top:12px"><strong>Platform changes are the exception.</strong> The pipeline can’t change its own permissions, by design. When a phase needs a new AWS service, you widen the service role, which is defined in <code>bootstrap/workload/pipeline-identity.yml</code>. That change goes through its own pull request. Merging it deploys nothing: you then deploy it by hand in dev and prod (<a href="0_Repo_Setup.html#s9-5">setup guide §9.5</a>). It is still a reviewed CloudFormation deployment, never an ad-hoc console change. The procedure is below.</p>
+    <p><strong>What Preview does and doesn’t prove.</strong> Preview checks the template and the names, not whether the service role is <em>allowed</em> to create each resource. A missing permission only shows up at deploy time, as an <code>AccessDenied</code> event. A failed first deploy leaves the stack in <code>ROLLBACK_COMPLETE</code>, and you must delete it by hand before you retry (<a href="../runbooks.md#a-deploy-failed">runbook: A deploy failed</a>). So “widen first, then add the stack” is a habit you keep: CI doesn’t enforce it.</p>
   </div>
   <h3>The widening procedure (same every time)</h3>
+  <p class="state">Folder: repo root · Branch: a new <code>feature/…</code> branch for the pull request, then <code>main</code> for the deploy · Commit: <code>pipeline-identity.yml</code> only, in its own pull request</p>
   <div class="prose">
+    <p><strong>What you’re doing and why.</strong> You let the service role create a new kind of AWS resource, before any stack asks for one. A phase that needs a new kind of resource starts with this procedure. The table at the end of this section lists each phase’s starting statement.</p>
     <p><strong>1.</strong> Find the permissions CloudFormation needs for the new resource type (<a href="0_Repo_Setup.html#s9-5">setup guide §9.5.1</a>).</p>
-    <p><strong>2.</strong> On a branch, add one statement per service to the service role’s <code>stack-resources</code> policy in <code>bootstrap/workload/pipeline-identity.yml</code>, scoped to <code>kazi-&lt;env&gt;-*</code> names; the table below gives each phase’s starting statement. Nothing else goes in this pull request.</p>
-    <p><strong>3.</strong> From the repo root, check it with <code>uv run cfn-lint bootstrap/workload/pipeline-identity.yml</code>, open the pull request and merge it.</p>
-    <p><strong>4.</strong> Deploy it by hand, dev first, from an up-to-date <code>main</code>. Only then open the phase’s stack pull request.</p>
+    <p><strong>2.</strong> On a new branch, add one statement per service to the service role’s <code>stack-resources</code> policy in <code>bootstrap/workload/pipeline-identity.yml</code>, scoped to <code>kazi-&lt;env&gt;-*</code> names (see the scoping rules below). Nothing else goes in this pull request.</p>
+    <p><strong>3.</strong> Check the template with cfn-lint, which looks for mistakes in CloudFormation templates:</p>
+  </div>
+  <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint bootstrap/workload/pipeline-identity.yml</pre>
+  <div class="prose">
+    <p>No output means it passed. Then open the pull request and merge it. Merging deploys nothing.</p>
+    <p><strong>4.</strong> Deploy it by hand from an up-to-date <code>main</code>, dev first, with your admin profiles. Only then open the phase’s stack pull request.</p>
   </div>
   <pre>$ cd ~/dev/aws-workbench
 $ git switch main &amp;&amp; git pull
@@ -301,7 +361,11 @@ $ for env in dev prod; do
     aws cloudformation deploy --stack-name kazi-pipeline-identity --template-file bootstrap/workload/pipeline-identity.yml --parameter-overrides OrgPrefix=kazi Environment=$env "GitHubSubjectPrefix=repo:kazinayeem-eng@341929870/aws-workbench@1427661841" --capabilities CAPABILITY_NAMED_IAM --region ap-southeast-2 --profile kazi-$env-admin
   done</pre>
   <div class="prose">
-    <p>Expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice. The <code>GitHubSubjectPrefix</code> is your repository’s numeric identity, the value you deployed in the setup guide; a wrong one breaks the pipeline’s sign-in. To compare it with what is deployed: <code>aws cloudformation describe-stacks --stack-name kazi-pipeline-identity --query "Stacks[0].Parameters" --output table --region ap-southeast-2 --profile kazi-dev-readonly</code>.</p>
+    <p>Expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice.</p>
+    <p><code>GitHubSubjectPrefix</code> is your repository’s numeric identity, the value you deployed in the setup guide. A wrong one breaks the pipeline’s sign-in to AWS. To compare it with what is deployed, use your read-only profile:</p>
+  </div>
+  <pre>$ aws cloudformation describe-stacks --stack-name kazi-pipeline-identity --query "Stacks[0].Parameters" --output table --region ap-southeast-2 --profile kazi-dev-readonly</pre>
+  <div class="prose">
     <p><strong>Scoping rules for every new statement:</strong></p>
     <ul>
       <li>Never <code>*</code> to clear an error.</li>
@@ -320,7 +384,7 @@ $ for env in dev prod; do
     <tr><td>2</td><td>none</td><td>— nothing to widen. The incident Activity is covered by Phase 0.</td></tr>
     <tr><td>3</td><td>DynamoDB</td><td class="mono">dynamodb:* on table/kazi-&lt;env&gt;-*</td></tr>
     <tr><td>4</td><td>SNS</td><td class="mono">sns:* on kazi-&lt;env&gt;-* topics. Function URLs and their permissions are covered by Phase 0’s lambda:*.</td></tr>
-    <tr><td>5</td><td>A role for the CI evals (if you choose them)</td><td>Not the service role, and never the <strong>plan role</strong>: a new dev-only role, <code>kazi-github-evals-dev</code>, that can only invoke the two model ARNs — see Phase 5 step 5.</td></tr>
+    <tr><td>5</td><td>A role for the CI evals (if you choose them)</td><td>Not the service role, and never the <strong>plan role</strong>: a new dev-only role, <code>kazi-github-evals-dev</code>, that can only invoke the two model ARNs (<a href="0_Repo_Setup.html#s9-6">setup guide §9.6</a>). See Phase 5 step 5.</td></tr>
     <tr><td>6</td><td>none</td><td>— nothing to widen. Orchestration is code and local A2A.</td></tr>
     <tr><td>7</td><td>CloudWatch dashboards</td><td class="mono">cloudwatch:* on dashboard/kazi-&lt;env&gt;-* (dashboard ARNs have no Region)</td></tr>
     <tr><td>8</td><td>RDS, VPC networking, Secrets Manager</td><td class="mono">rds:* on kazi-&lt;env&gt;-* instances, subnet groups and snapshots; iam:CreateServiceLinkedRole only for rds.amazonaws.com; Secrets Manager on secret:rds!* (RDS names the managed password itself); EC2 create calls scoped by request tag, plus the EC2 Describe* reads on *.</td></tr>
@@ -383,18 +447,13 @@ $ for env in dev prod; do
       </g>
     </svg>
     <svg class="fig-tall" viewBox="0 0 340 703" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,sans-serif" aria-label="The nine phases in order (phone layout)"><defs><marker id="ar-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><g font-size="13" style="fill:var(--ink)"><a class="plink" href="#p0-h" aria-label="Go to Phase 0 — Foundations · 1 wk"><rect x="14" y="8" width="312" height="64" rx="10" style="fill:var(--agent-soft);stroke:var(--agent)" stroke-width="1.5"/><text x="29" y="31" font-weight="600">Phase 0 — Foundations · 1 wk</text><text x="29" y="50" font-size="12" style="fill:var(--muted)">Tools, repo, roles, three spikes, hello-world deploy,</text><text x="29" y="67" font-size="12" style="fill:var(--muted)">worker proof</text></a><line x1="170" y1="72" x2="170" y2="88" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="#p1-h" aria-label="Go to Phase 1 — Pipeline, no agents · 2 wk"><rect x="14" y="88" width="312" height="64" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="29" y="111" font-weight="600">Phase 1 — Pipeline, no agents · 2 wk</text><text x="29" y="130" font-size="12" style="fill:var(--muted)">S3, Step Functions + Mac worker, the failing load,</text><text x="29" y="147" font-size="12" style="fill:var(--muted)">first dashboard</text></a><line x1="170" y1="152" x2="170" y2="168" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="#p2-h" aria-label="Go to Phase 2 — First agent · 2 wk"><rect x="14" y="168" width="312" height="64" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="29" y="191" font-weight="600">Phase 2 — First agent · 2 wk</text><text x="29" y="210" font-size="12" style="fill:var(--muted)">MCP tools, the agent loop, context engineering</text><text x="29" y="227" font-size="12" style="fill:var(--muted)">(the brief)</text></a><line x1="170" y1="232" x2="170" y2="248" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="#p3-h" aria-label="Go to Phase 3 — Diagnoser · 2 wk"><rect x="14" y="248" width="312" height="64" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="29" y="271" font-weight="600">Phase 3 — Diagnoser · 2 wk</text><text x="29" y="290" font-size="12" style="fill:var(--muted)">RAG with pgvector, DynamoDB memory, grounding</text><text x="29" y="307" font-size="12" style="fill:var(--muted)">every claim</text></a><line x1="170" y1="312" x2="170" y2="328" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="#p4-h" aria-label="Go to Phase 4 — Fixer: safety · 4 wk"><rect x="14" y="328" width="312" height="64" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="29" y="351" font-weight="600">Phase 4 — Fixer: safety · 4 wk</text><text x="29" y="370" font-size="12" style="fill:var(--muted)">Sandbox, guardrails, policy, identity, human</text><text x="29" y="387" font-size="12" style="fill:var(--muted)">approval — the portfolio phase</text></a><line x1="170" y1="392" x2="170" y2="408" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="#p5-h" aria-label="Go to Phase 5 — Verifier &amp; evals · 2 wk"><rect x="14" y="408" width="312" height="64" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="29" y="431" font-weight="600">Phase 5 — Verifier &amp; evals · 2 wk</text><text x="29" y="450" font-size="12" style="fill:var(--muted)">The 4 checks, the 20-case eval set, CI running them</text><text x="29" y="467" font-size="12" style="fill:var(--muted)">on every push</text></a><line x1="170" y1="472" x2="170" y2="488" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="#p6-h" aria-label="Go to Phase 6 — Orchestrator · 2 wk"><rect x="14" y="488" width="312" height="47" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="29" y="511" font-weight="600">Phase 6 — Orchestrator · 2 wk</text><text x="29" y="530" font-size="12" style="fill:var(--muted)">Multi-agent, A2A messages, validated handoffs</text></a><line x1="170" y1="535" x2="170" y2="551" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="#p7-h" aria-label="Go to Phase 7 — Observability · 3 wk"><rect x="14" y="551" width="312" height="64" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="29" y="574" font-weight="600">Phase 7 — Observability · 3 wk</text><text x="29" y="593" font-size="12" style="fill:var(--muted)">Traces, dashboards, swappable agents,</text><text x="29" y="610" font-size="12" style="fill:var(--muted)">two models measured</text></a><line x1="170" y1="615" x2="170" y2="631" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="#p8-h" aria-label="Go to Phase 8 — Ship it · 2 wk"><rect x="14" y="631" width="312" height="64" rx="10" style="fill:var(--ok-soft);stroke:var(--ok)" stroke-width="1.5"/><text x="29" y="654" font-weight="600">Phase 8 — Ship it · 2 wk</text><text x="29" y="673" font-size="12" style="fill:var(--muted)">RDS + NAT demo day, README, demo video,</text><text x="29" y="690" font-size="12" style="fill:var(--muted)">retrospective, switch off</text></a></g></svg>
-    <p class="figcap">Read in order: each phase's gate is the entry ticket for the next — never skip one, even if it feels slow. Total: 20 weeks at 2–3 hours a week. Phase 4 is the longest (4 weeks) because safety is the skill the portfolio is really about. Tap a phase to jump to it.</p>
+    <p class="figcap">Read in order. Each phase ends with a gate, its “Check yourself” list, and passing it is your entry ticket to the next phase, so never skip one, even if it feels slow. Total: 20 weeks at 2–3 hours a week. Phase 4 is the longest (4 weeks) because safety is the skill the portfolio is really about. Tap a phase to jump to it.</p>
   </div>
 
   <h3>What each phase adds to the system</h3>
   <div class="fig stepfig">
     <div class="stepper" id="build-steps" tabindex="-1"></div>
     <p class="figcap"><b>The system, piece by piece.</b> Every piece of the finished system, in seven layers from the foundations up, each numbered with the phase that builds it. Step through to watch each phase add its pieces — dashed outlines are still to come. Tap a piece to see its phase; <b>Go to Phase</b> opens that phase’s steps.</p>
-  </div>
-
-  <div class="callout">
-    <span class="kicker">The plan and this guide</span>
-    <p style="margin-top:6px">The <a href="2_Plan_Agentic_AI_Pipeline.html">Build Plan</a> is the map; this guide is the route. The project lives in your public repo <code>kazinayeem-eng/aws-workbench</code> as <code>projects/apa/</code>, deployed by the platform from the repo setup guide: CloudFormation and GitHub Actions, no SAM, and 12 ADRs (011 and 012 are drafts until you approve the plan).</p>
   </div>
 </section>
 
@@ -405,77 +464,105 @@ $ for env in dev prod; do
   </div>
   <div class="phase">
     <h3>The idea</h3>
-    <p class="prose" style="margin-top:8px">Before any agent code, three things must be true: your Mac can build and run Python reliably, your AWS account is safe to experiment in, and the unknowns are answered — (1) is any free credit left, (2) can you call Bedrock models in Sydney, and (3) can a cloud Step Functions execution drive code on your Mac. Everything later assumes the answers are written down.</p>
+    <div class="prose" style="margin-top:8px">
+      <p>Before any agent code, three things must be true:</p>
+      <ul>
+        <li>Your Mac can build and run the project’s Python code reliably.</li>
+        <li>Your AWS account is safe to experiment in: the system’s code runs as a limited role, never as an administrator.</li>
+        <li>Three unknowns are answered and written down, because later phases depend on them. Each answer comes from a <strong>spike</strong>, a small test that answers one question before you build on it: (A) is any free AWS credit left, (B) which Bedrock model IDs work in Sydney, and (C) can Step Functions in the cloud hand work to code on your Mac.</li>
+      </ul>
+    </div>
     <div class="chips"><span class="chip learn">You will learn</span><span class="chip">uv &amp; lockfiles</span><span class="chip">Branches &amp; PRs</span><span class="chip">Bedrock model IDs</span><span class="chip">Least-privilege roles</span><span class="chip">CloudFormation deploy</span></div>
     <div class="callout" style="margin-top:14px">
       <span class="kicker">Phase 0 is four pull requests</span>
-      <p style="margin-top:6px"><strong>PR 1</strong> the skeleton, ADRs and spike answers (steps 2–8). <strong>PR 2</strong> a platform change: the pipeline learns to create Lambda functions, log groups and Step Functions resources (step 9). <strong>PR 3</strong> the foundation stack, a hello Lambda, the worker spike and the project’s deploy workflow (step 10). <strong>PR 4</strong> remove the hello Lambda and the spike, keep the foundation (step 13). Merge each before starting the next.</p>
+      <ul class="prose" style="margin-top:6px">
+        <li><strong>PR 1</strong> (steps 2–8): the project’s folders and settings, its ADRs (short records of each design decision), and the answers to Spikes A and B.</li>
+        <li><strong>PR 2</strong> (step 9): a platform change, so the pipeline that deploys your stacks may create Lambda functions, log groups and Step Functions resources.</li>
+        <li><strong>PR 3</strong> (step 10): the foundation stack, which holds the runtime role your code runs as, plus a hello Lambda, the AWS side of Spike C and this project’s deploy workflow.</li>
+        <li><strong>PR 4</strong> (step 13): remove the hello Lambda and the Spike C resources, keep the foundation, and commit the Spike C worker script, which Phase 1 builds on.</li>
+      </ul>
+      <p style="margin-top:8px">Merge each pull request before you start the next. Every step begins with a grey line that says which folder to work in, which branch to be on, and what gets committed.</p>
     </div>
 
     <div class="step"><h4><span class="n">1</span>Check your tools</h4>
-      <p>The repo setup guide (§3.2) installed git, uv, Python 3.13 and the AWS CLI. This project adds one tool: Docker Desktop, for the local database.</p>
+      <p class="state">Folder: any · Branch: any · Commit: nothing</p>
+      <p><strong>What you’re doing and why.</strong> You check that every tool this project needs is installed. The repo setup guide (§3.2) installed git, uv (the tool that installs Python and its packages), Python 3.13 and the AWS CLI. This project adds one more: Docker Desktop, which runs the local database in step 3.</p>
       <pre>$ git --version
 $ uv --version
 $ uv python find 3.13
 $ aws --version
 $ docker --version</pre>
-      <p class="subexpect">expect a version from each, and a path ending in <code>python3.13</code>. If <code>docker</code> is missing, install Docker Desktop for Mac from docker.com (the official download), open it, and wait until it says it is running</p>
-      <div class="why"><span class="kicker">Why uv, not pip + venv</span><p>pip installs whatever is newest today, so “it worked on my machine” breaks on someone else's. uv writes <code>uv.lock</code>, pinning every package to an exact version, and you commit it — anyone cloning gets the identical environment.</p></div>
+      <p class="subexpect">expect a version number from each, and a path ending in <code>python3.13</code>. If <code>docker</code> is missing, install Docker Desktop for Mac from docker.com (the official download), open it, and wait until it says it is running</p>
+      <div class="why"><span class="kicker">Why uv, not pip + venv</span><p>pip installs whatever is newest today, so “it worked on my machine” breaks on someone else’s. uv writes <code>uv.lock</code>, which pins every package to an exact version. You commit that file, so anyone who clones the repo gets the identical environment.</p></div>
     </div>
 
     <div class="step"><h4><span class="n">2</span>Start a branch and create the project skeleton</h4>
-      <p>The project is a new folder in your existing repo, <code>projects/apa/</code>, next to the <code>sample</code> project from the setup guide. <code>apa</code> stands for Agentic Pipeline Assurance: project names are limited to 20 lowercase characters, and the short name also starts every resource name, such as <code>kazi-dev-apa-memory</code>. Each phase later adds a stack folder under <code>projects/apa/stacks/</code> (<code>00-foundation/</code>, <code>01-pipeline/</code>, …) with its own <code>template.yml</code>, <code>dev.json</code> and <code>prod.json</code>.</p>
-      <p class="substep"><strong>1. Start from an up-to-date <code>main</code>:</strong></p>
+      <p class="state">Folder: repo root, then <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> (new) · Commit: yes, in PR 1 at step 8</p>
+      <p><strong>What you’re doing and why.</strong> You create the project’s folder, <code>projects/apa/</code>, with its Python settings and libraries, on a new branch. Every later phase adds files to these folders, so you set them up once now: moving files around mid-project breaks imports.</p>
+      <p>The folder sits next to the <code>sample</code> project from the setup guide. <code>apa</code> is short for Agentic Pipeline Assurance. Project names are limited to 20 lowercase characters, and the short name also starts every AWS resource name, such as <code>kazi-dev-apa-memory</code>.</p>
+      <p class="substep"><strong>1. Start a branch from an up-to-date <code>main</code>:</strong></p>
+      <p><code>main</code> refuses direct pushes, so every change happens on a branch and reaches <code>main</code> through a pull request. That is the protection you built in the setup guide.</p>
       <pre>$ cd ~/dev/aws-workbench
 $ git switch main &amp;&amp; git pull
 $ git switch -c feature/apa-skeleton</pre>
       <p class="subexpect">expect <code>Switched to a new branch 'feature/apa-skeleton'</code></p>
       <p class="substep"><strong>2. Create the folders:</strong></p>
-      <pre>$ mkdir -p projects/apa &amp;&amp; cd projects/apa
+      <p><code>src/</code> holds the code, <code>tests/</code> the tests, <code>evals/</code> the eval set that scores the agents, <code>dashboard/</code> the status page, <code>scripts/</code> small helper scripts, and <code>docs/adr/</code> the decision records.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ mkdir -p projects/apa &amp;&amp; cd projects/apa
 $ mkdir -p src/pipeline src/worker src/agents src/tools src/shared tests evals dashboard scripts docs/adr</pre>
-      <p class="subexpect">no output. From here on you work inside <code>projects/apa/</code>. Do not create <code>stacks/</code> yet: the pipeline treats a project with a <code>stacks/</code> folder as something to preview and deploy, and the first stack arrives in step 10</p>
+      <p class="subexpect">no output. From here on you work inside <code>projects/apa/</code></p>
+      <p>Don’t create <code>stacks/</code> yet. Stacks are the CloudFormation templates the pipeline deploys, one folder per phase (<code>00-foundation/</code>, <code>01-pipeline/</code>, …), each with its own <code>template.yml</code>, <code>dev.json</code> and <code>prod.json</code>. The pipeline previews and deploys any project that has a <code>stacks/</code> folder, and the first stack arrives in step 10.</p>
       <p class="substep"><strong>3. Keep junk out of git:</strong></p>
-      <p>Create <code>projects/apa/.gitignore</code> containing: <code>.env</code>, <code>__pycache__/</code>, <code>.pytest_cache/</code>, <code>data/</code>, <code>build/</code>, <code>logs/</code>. (The repo’s root <code>.gitignore</code> already covers <code>.venv</code> and <code>.DS_Store</code>.)</p>
+      <p>A <code>.gitignore</code> file lists files that git must never track. Create <code>projects/apa/.gitignore</code> containing these lines: <code>.env</code>, <code>__pycache__/</code>, <code>.pytest_cache/</code>, <code>data/</code>, <code>build/</code>, <code>logs/</code>. The repo’s root <code>.gitignore</code> already covers <code>.venv</code> and <code>.DS_Store</code>.</p>
       <p class="substep"><strong>4. Pin Python 3.13 and create <code>pyproject.toml</code>:</strong></p>
-      <pre>$ uv python pin 3.13
+      <p><code>pyproject.toml</code> is the project’s settings file: its name, its Python version and, after the next sub-step, its libraries. <code>.python-version</code> tells uv which Python to use in this folder.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv python pin 3.13
 $ uv init --bare --no-workspace --name agentic-pipeline-assurance</pre>
-      <p class="subexpect">expect <code>Pinned `.python-version` to `3.13`</code>, then <code>ls -a</code> to show <code>.python-version</code> and a short <code>pyproject.toml</code> containing <code>requires-python = "&gt;=3.13"</code></p>
-      <div class="why"><span class="kicker">Why <code>--no-workspace</code> and <code>--bare</code></span><p>The repo root has its own <code>pyproject.toml</code>, for the platform’s tools. Without <code>--no-workspace</code>, uv quietly turns the repo into a workspace with this project as a member: your agent libraries would land in the platform’s lockfile and be installed in every CI run. <code>--bare</code> writes only <code>pyproject.toml</code> — no sample code and no layout of its own — so your <code>src/</code> folders stay as you made them.</p></div>
-      <p class="substep"><strong>5. Add the dependencies:</strong></p>
-      <p>One setting depends on which kind of Mac you have, so check first:</p>
+      <p class="subexpect">expect <code>Pinned `.python-version` to `3.13`</code>. Then <code>ls -a</code> shows <code>.python-version</code> and a short <code>pyproject.toml</code> containing <code>requires-python = "&gt;=3.13"</code></p>
+      <div class="why"><span class="kicker">Why <code>--no-workspace</code> and <code>--bare</code></span><p>The repo root has its own <code>pyproject.toml</code>, for the platform’s tools. Without <code>--no-workspace</code>, uv quietly turns the repo into a workspace with this project as a member, so your agent libraries would land in the platform’s lockfile and be installed in every CI run. <code>--bare</code> writes only <code>pyproject.toml</code>, with no sample code or layout of its own, so your <code>src/</code> folders stay as you made them.</p></div>
+      <p class="substep"><strong>5. Add the libraries:</strong></p>
+      <p>The project uses <code>boto3</code> (the AWS SDK for Python), <code>strands-agents</code> (the agent framework, ADR-001), <code>fastmcp</code> (for the tool servers the agents call), <code>psycopg</code> (the PostgreSQL driver) and <code>pydantic</code> (typed data models). <code>pytest</code> runs the tests. One setting depends on which kind of Mac you have, so check that first:</p>
       <pre>$ uname -m</pre>
       <p class="subexpect"><code>x86_64</code> is an Intel Mac; <code>arm64</code> is Apple Silicon (M1 or later)</p>
-      <div class="callout warn"><span class="kicker">Intel Mac only</span><p style="margin-top:6px">No <code>cryptography</code> release from 49.0.0 on (checked up to 51.0.1) publishes a prebuilt Intel macOS wheel, so uv would have to build it from source, which needs Rust and OpenSSL. So before adding the dependencies, add this to <code>pyproject.toml</code>; it makes the resolver pick a pre-49 release, which has a wheel your Mac can use:</p>
+      <div class="callout warn"><span class="kicker">Only if you have an Intel Mac</span><p style="margin-top:6px">Add these two lines to <code>pyproject.toml</code> before you run the <code>uv add</code> commands below:</p>
         <pre>[tool.uv]
 constraint-dependencies = ["cryptography&lt;49"]</pre>
-        <p>The pin is recorded in <code>uv.lock</code>, so CI and the Phase 8 Lambda bundle get the old release too. Fixed releases are 49 or later, so Dependabot raises <code>cryptography</code> alerts it cannot fix, and its security update for <code>projects/apa</code> fails with <code>dependency_file_not_resolvable</code>. Either dismiss each alert under <strong>Security → Dependabot</strong> as <em>Risk is tolerable</em>, with a comment naming this pin, or set up a source build (Rust and OpenSSL; <code>cryptography</code>’s installation docs list the steps), delete the two lines and run <code>uv lock --upgrade-package cryptography &amp;&amp; uv sync</code>.</p></div>
+        <p>Why: <code>cryptography</code> is a security library that <code>fastmcp</code> and Strands need through their own dependencies. No release from 49.0.0 on (checked up to 51.0.1) publishes a prebuilt Intel macOS wheel (a ready-to-install package), so uv would have to build it from source, which needs Rust and OpenSSL. The two lines make uv pick an older release that has a wheel your Mac can use. The pin is saved in <code>uv.lock</code>, so CI, and in Phase 8 the Lambda bundle, get the same older release. Sub-step 8 covers what this means for Dependabot.</p></div>
       <div class="callout ok" style="margin-top:10px"><span class="kicker">Apple Silicon Mac</span><p style="margin-top:6px">Skip the pin. Every current <code>cryptography</code> release has an Apple Silicon wheel, so uv takes the latest, and Dependabot can apply security fixes as usual.</p></div>
       <p>Then, on either Mac:</p>
-      <pre>$ uv add boto3 strands-agents fastmcp "psycopg[binary]" pydantic
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv add boto3 strands-agents fastmcp "psycopg[binary]" pydantic
 $ uv add --dev pytest</pre>
-      <p class="subexpect">uv records them in <code>pyproject.toml</code> and writes <code>uv.lock</code>. (Later phases add <code>faker</code>, <code>strands-agents[a2a]</code> and <code>strands-agents[otel]</code> when they need them.)</p>
+      <p class="subexpect">uv records them in <code>pyproject.toml</code> and writes <code>uv.lock</code></p>
       <p class="substep"><strong>6. Tell pytest where your code is:</strong></p>
-      <p>Open <code>pyproject.toml</code> and add a <code>[tool.pytest.ini_options]</code> section with <code>pythonpath = ["."]</code> and <code>testpaths = ["tests"]</code>. Without it, <code>from src.shared.context import build_brief</code> fails inside tests with <code>ModuleNotFoundError</code>, because pytest puts <code>tests/</code> on the path, not the project root.</p>
+      <p>Open <code>pyproject.toml</code> and add a <code>[tool.pytest.ini_options]</code> section with <code>pythonpath = ["."]</code> and <code>testpaths = ["tests"]</code>. pytest puts <code>tests/</code> on Python’s import path, not the project folder, so without this a test line such as <code>from src.shared.context import build_brief</code> fails with <code>ModuleNotFoundError</code>.</p>
       <p class="substep"><strong>7. Build the environment:</strong></p>
-      <pre>$ uv sync</pre>
-      <p class="subexpect"><code>uv sync</code> finishes with no errors and creates <code>.venv/</code>. Run Python <em>modules</em> from here as <code>uv run python -m src.pipeline.ingest</code> — never <code>python src/…/file.py</code>, which cannot import the other <code>src</code> packages</p>
-      <div class="callout warn"><span class="kicker">Seeing a VIRTUAL_ENV warning?</span><p style="margin-top:6px">If <code>uv</code> prints <code>VIRTUAL_ENV=… does not match the project environment path .venv and will be ignored</code>, the repo-root venv is still active in your shell. It is harmless: <code>uv</code> ignores it and uses <code>projects/apa/.venv</code>. To switch your shell to the project venv and silence the warning, run this from <code>projects/apa</code>:</p>
-        <pre>$ deactivate
+      <p><code>uv sync</code> creates the project’s own Python environment, <code>.venv/</code>, and installs exactly what <code>uv.lock</code> lists.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv sync</pre>
+      <p class="subexpect"><code>uv sync</code> finishes with no errors. From now on, run Python <em>modules</em> from <code>projects/apa</code>, for example <code>uv run python -m src.pipeline.ingest</code>. Never run <code>python src/…/file.py</code>, which can’t import the other <code>src</code> packages</p>
+      <div class="callout warn"><span class="kicker">Only if uv prints a VIRTUAL_ENV warning</span><p style="margin-top:6px">The warning reads <code>VIRTUAL_ENV=… does not match the project environment path .venv and will be ignored</code>. It means the repo-root environment is still active in your shell. It’s harmless: uv ignores it and uses <code>projects/apa/.venv</code>. To switch your shell to the project environment and silence the warning:</p>
+        <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ deactivate
 $ source .venv/bin/activate</pre></div>
       <p class="substep"><strong>8. Let Dependabot update the project’s packages:</strong></p>
-      <p>The repo’s <code>.github/dependabot.yml</code> watches only the root <code>uv.lock</code>. Security updates reach <code>projects/apa</code> anyway, but the weekly version updates do not until you list it. In the <code>uv</code> entry, replace <code>directory: /</code> with:</p>
+      <p>Dependabot is GitHub’s bot that opens pull requests to update packages. Its settings file, <code>.github/dependabot.yml</code> at the repo root, watches only the root <code>uv.lock</code>. Security updates reach <code>projects/apa</code> anyway, but the weekly version updates don’t until you list it. In the <code>uv</code> entry, replace <code>directory: /</code> with:</p>
       <pre>    directories:
       - /
       - /projects/apa</pre>
-      <div class="why"><span class="kicker">Why a skeleton, and why a branch</span><p>Every later phase adds files into folders that already exist; reorganising mid-project breaks imports. The branch is not ceremony: <code>main</code> refuses direct pushes, so a branch + PR is the only way anything lands — which is exactly the protection you built.</p></div>
-      <div class="expect"><span class="kicker">You should see</span><p><code>uv run python -c "import boto3, strands; print('ok')"</code> prints <code>ok</code>.</p></div>
+      <div class="callout warn"><span class="kicker">Only if you have an Intel Mac and Dependabot flags <code>cryptography</code></span><p style="margin-top:6px">The fixed <code>cryptography</code> releases are 49 or later, which the pin from sub-step 5 rules out. So Dependabot raises alerts it can’t fix, and its security update for <code>projects/apa</code> fails with <code>dependency_file_not_resolvable</code>. You have two choices. Either dismiss each alert under <strong>Security → Dependabot</strong> as <em>Risk is tolerable</em>, with a comment naming the pin. Or set up a source build (Rust and OpenSSL; <code>cryptography</code>’s installation docs list the steps), delete the two lines and run <code>uv lock --upgrade-package cryptography &amp;&amp; uv sync</code>.</p></div>
+      <div class="expect"><span class="kicker">You should see</span><p>From <code>projects/apa</code>, <code>uv run python -c "import boto3, strands; print('ok')"</code> prints <code>ok</code>.</p></div>
     </div>
 
     <div class="step"><h4><span class="n">3</span>Start Postgres locally with Docker</h4>
-      <p>Postgres runs on your Mac in Docker for Phases 1–7 (ADR-004). pgvector lets Postgres store and search embeddings — you need it in Phase 3, so enable it now and the database never changes shape later.</p>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> · Commit: <code>docker-compose.yml</code>, in PR 1 at step 8</p>
+      <p><strong>What you’re doing and why.</strong> You start a PostgreSQL 16 database on your Mac, inside Docker. In Phases 1 to 7 the pipeline keeps its data there instead of in a paid cloud database (ADR-004). You also switch on pgvector, a Postgres extension that stores and searches embeddings (lists of numbers that capture what a piece of text means). Phase 3 needs it, and switching it on now means the database never changes shape later.</p>
       <p class="substep"><strong>1. Create the compose file:</strong></p>
-      <p>From the project folder, run this to create <code>docker-compose.yml</code>. The password is throwaway and for local development only; never reuse it. <strong>The port binds to localhost only</strong> — <code>"127.0.0.1:5432:5432"</code>. Do not shorten it to <code>"5432:5432"</code>, which listens on every network interface and could expose the database on café Wi-Fi.</p>
-      <pre>$ cat &gt; docker-compose.yml &lt;&lt;'EOF'
+      <p><code>docker-compose.yml</code> tells Docker which database image to run, and with which settings. The password is a throwaway for local use only; never reuse it. <strong>The port binds to your Mac only</strong>: <code>"127.0.0.1:5432:5432"</code>. Don’t shorten it to <code>"5432:5432"</code>, which listens on every network interface and could expose the database on café Wi-Fi.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ cat &gt; docker-compose.yml &lt;&lt;'EOF'
 services:
   postgres:
     image: pgvector/pgvector:pg16
@@ -491,34 +578,40 @@ services:
 volumes:
   pgdata:
 EOF</pre>
-      <p class="substep"><strong>2. Start it and enable pgvector:</strong></p>
-      <pre>$ docker compose up -d
+      <p class="substep"><strong>2. Start it and switch on pgvector:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose up -d
 $ docker compose exec postgres psql -U apa -d assurance -c "CREATE EXTENSION IF NOT EXISTS vector;"</pre>
-      <p class="subexpect">expect <code>CREATE EXTENSION</code>. (The image <em>contains</em> pgvector, but nothing turns it on until you run this.)</p>
+      <p class="subexpect">expect <code>CREATE EXTENSION</code>. The image <em>contains</em> pgvector, but nothing switches it on until you run this</p>
       <p class="substep"><strong>3. Check it answers:</strong></p>
-      <pre>$ docker compose exec postgres psql -P pager=off -U apa -d assurance -c "SELECT version();"</pre>
-      <p class="subexpect">expect the Postgres 16 version string. You run <code>psql</code> <em>inside</em> the container, so nothing needs installing on the Mac (your setup guide installs no Homebrew). From here, “psql” means this command</p>
+      <p><code>psql</code> is Postgres’s command-line client. You run it <em>inside</em> the container, so nothing needs installing on your Mac.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -P pager=off -U apa -d assurance -c "SELECT version();"</pre>
+      <p class="subexpect">expect the Postgres 16 version string. From here on, “psql” means this command</p>
       <div class="why"><span class="kicker">Why Docker, not installing Postgres</span><p>A disposable database: if it breaks, delete the container and start again in a minute. The same image runs in CI, so “works locally” means something.</p></div>
-      <div class="expect"><span class="kicker">You should see</span><p>The version prints. If Docker says it isn't running, open Docker Desktop. If it fails with a port error, something else is using 5432 — stop it or change the host port.</p></div>
+      <div class="expect"><span class="kicker">You should see</span><p>The version prints. If Docker says it isn’t running, open Docker Desktop. If it fails with a port error, something else is using port 5432: stop it, or change the host port.</p></div>
     </div>
 
     <div class="step"><h4><span class="n">4</span>Check your SSO profiles</h4>
-      <p>You configured SSO in the setup guide, so do <strong>not</strong> run <code>aws configure sso</code> again — it would overwrite profiles. Just check them.</p>
-      <p class="substep"><strong>1. Check the profile list:</strong></p>
+      <p class="state">Folder: any · Branch: any · Commit: nothing</p>
+      <p><strong>What you’re doing and why.</strong> You check that you can sign in to AWS and that your commands reach the right account. You sign in with SSO (single sign-on), which gives you short-lived credentials instead of stored keys. A <em>profile</em> is a named entry in <code>~/.aws/config</code> that says which account and role a command uses. You set these up in the setup guide, so do <strong>not</strong> run <code>aws configure sso</code> again: it would overwrite your profiles.</p>
+      <p class="substep"><strong>1. List your profiles:</strong></p>
       <pre>$ aws configure list-profiles</pre>
       <p class="subexpect">expect these profiles: <code>kazi-mgmt-admin</code>, <code>kazi-dev-admin</code>, <code>kazi-dev-readonly</code>, <code>kazi-prod-admin</code>, <code>kazi-prod-readonly</code></p>
       <p class="substep"><strong>2. Sign in:</strong></p>
       <pre>$ aws sso login --sso-session kazi</pre>
-      <p class="subexpect">your browser opens — approve it</p>
+      <p class="subexpect">your browser opens: approve it</p>
       <p class="substep"><strong>3. Prove who you are:</strong></p>
-      <p>This is the first command you run whenever something AWS fails — half of all AWS errors are “wrong account” or “wrong region”.</p>
+      <p>This prints the account and role your command ran as. Run it first whenever something in AWS fails: half of all AWS errors are the wrong account or the wrong region.</p>
       <pre>$ AWS_PROFILE=kazi-dev-admin aws sts get-caller-identity --region ap-southeast-2</pre>
       <p class="subexpect">the account must be <code>456015013426</code>, the dev account</p>
       <div class="expect"><span class="kicker">You should see</span><p>Account <code>456015013426</code>. If it shows <code>989250983762</code> (mgmt) or <code>668281913396</code> (prod), you used the wrong profile.</p></div>
     </div>
 
     <div class="step"><h4><span class="n">5</span>Copy the ADRs into the project</h4>
-      <p>Do this before the spikes, so there is a file to write each answer into. Copy the twelve ADRs from §8 of the plan into <code>projects/apa/docs/adr/</code> as twelve small Markdown files, each with context, decision, alternatives and consequences.</p>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> · Commit: the twelve ADR files, in PR 1 at step 8</p>
+      <p><strong>What you’re doing and why.</strong> You copy the project’s twelve ADRs into the repo. An ADR (architecture decision record) is a short file that records one design decision: its context, the decision, the alternatives and the consequences. Do this before the spikes, so each spike’s answer has a file to go into.</p>
+      <p>Copy each ADR from §8 of the Build Plan into <code>projects/apa/docs/adr/</code> as a small Markdown file, named like this:</p>
       <div class="tablewrap"><table class="rows">
         <tr><th>ADR</th><th>File</th><th>ADR</th><th>File</th></tr>
         <tr><td>001</td><td class="mono">adr-001-strands.md</td><td>007</td><td class="mono">adr-007-dynamodb-memory.md</td></tr>
@@ -528,25 +621,28 @@ $ docker compose exec postgres psql -U apa -d assurance -c "CREATE EXTENSION IF 
         <tr><td>005</td><td class="mono">adr-005-lambda.md</td><td>011</td><td class="mono">adr-011-approvals-table.md</td></tr>
         <tr><td>006</td><td class="mono">adr-006-step-functions.md</td><td>012</td><td class="mono">adr-012-activities-worker.md</td></tr>
       </table></div>
-      <p>ADR-011 and ADR-012 are marked DRAFT in the plan until you approve it; change them to ACCEPTED here when you do.</p>
+      <p>ADR-011 and ADR-012 are marked DRAFT in the Plan until you approve it. Change them to ACCEPTED here when you do.</p>
       <div class="why"><span class="kicker">Why ADRs live in the repo</span><p>A reviewer should be able to answer “why did they choose this?” without asking you. ADRs are that answer, written when the decision was made.</p></div>
     </div>
 
     <div class="step"><h4><span class="n">6</span>Spike A — is there any free credit left?</h4>
-    <p>The question: does this account hold anything that makes RDS free, and so change ADR-004? Note that AWS changed the free tier for accounts created from 15 July 2025: it is now a credit balance, not “750 RDS hours for 12 months”. So you look for credits, not hours.</p>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> · Commit: one line in ADR-004, in PR 1 at step 8</p>
+      <p><strong>What you’re doing and why.</strong> A spike is a small, time-boxed test that answers one question before you build on it. Spike A asks whether this account has AWS credits that would make a cloud database (RDS) free, which would change ADR-004’s choice of a local database. The cost plan rests on this answer, and ten minutes of checking beats guessing.</p>
+      <p>AWS changed its free tier for accounts created from 15 July 2025: it is now a credit balance, not “750 RDS hours for 12 months”. So you look for credits, not hours.</p>
       <p class="substep"><strong>1. Look in the console:</strong></p>
-      <p>In the dev account console, open Billing → Credits and the Free Tier page. Note any credit balance and its expiry date. Check the mgmt account too — credits apply to the whole organisation.</p>
+      <p>In the dev account console, open Billing → Credits and the Free Tier page. Note any credit balance and its expiry date. Check the mgmt account too, because credits apply to the whole organisation.</p>
       <p class="substep"><strong>2. Write one line in <code>docs/adr/adr-004-mac-local-rds-demo.md</code>:</strong></p>
-      <p>For example “no credits, verified 23 Nov 2026”. Your first run (21 Nov) found none. If credits do exist, treat them as a bonus for the Phase 8 demo day only: ADR-004's local-Postgres decision stands either way, because credits expire and the budget must hold without them.</p>
-      <p class="subexpect">expect no credit balance — a normal paid account</p>
-      <div class="why"><span class="kicker">Why this is a “spike”</span><p>A spike is a small, time-boxed investigation answering one question before you build on it. The cost model rests on this answer; 10 minutes of checking beats guessing.</p></div>
+      <p>For example “no credits, verified 23 Nov 2026”. Your first run (21 Nov) found none. If credits do exist, treat them as a bonus for the Phase 8 demo day only. ADR-004’s local-Postgres decision stands either way, because credits expire and the budget must hold without them.</p>
+      <p class="subexpect">expect no credit balance: a normal paid account</p>
     </div>
 
     <div class="step"><h4><span class="n">7</span>Spike B — find the model IDs that work in Sydney</h4>
-      <p>Bedrock now grants serverless models by default; there is no access request. (Anthropic models, such as Claude Haiku for Phase 7, still need a one-time usage form.) The unknown is the <strong>model ID</strong>. Try the plain ID <code>amazon.nova-micro-v1:0</code> first.</p>
-      <div class="callout warn"><span class="kicker">Your SCP matters here</span><p style="margin-top:6px">A cross-region profile (<code>apac.…</code> or <code>au.…</code>) routes a call to other regions — Singapore, Tokyo, Melbourne and so on. Your guardrails deny every region except Sydney and N. Virginia, so a profile that touches any other region is <strong>refused</strong> even though your own region is fine. If the plain ID fails and only a profile works, stop: either the guardrails SCP gets a deliberate, reviewed change (<a href="0_Repo_Setup.html#s5-2">setup guide §5.2</a>, a human deploy from mgmt) or you pick another model. Record the decision in ADR-002.</p></div>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> · Commit: the working IDs in ADR-002, in PR 1 at step 8</p>
+      <p><strong>What you’re doing and why.</strong> Bedrock is AWS’s service for calling AI models. This project uses two: Nova Micro, the language model behind the agents (from Phase 2), and Titan Text Embeddings v2, which turns text into embeddings (from Phase 3). Spike B finds the exact model IDs that work in Sydney. If an ID is wrong, you want to find out now, when the fix is a string, not in Phase 2, when you can’t tell whether the model, the code or the access is broken.</p>
+      <p>Bedrock now grants serverless models by default, so there is no access request. (Anthropic models, such as Claude Haiku for Phase 7, still need a one-time usage form.) The only unknown is the <strong>model ID</strong>. Try the plain ID <code>amazon.nova-micro-v1:0</code> first. These calls use your admin profile, because this is a one-off check and the limited runtime profile only arrives in step 11.</p>
+      <div class="callout warn"><span class="kicker">Only if the plain ID fails and only a cross-region profile works</span><p style="margin-top:6px">A cross-region profile (an ID starting <code>apac.…</code> or <code>au.…</code>) sends your call on to other regions, such as Singapore, Tokyo or Melbourne. Your guardrails (an SCP, a policy over the whole AWS organisation) deny every region except Sydney and N. Virginia, so a profile that touches any other region is <strong>refused</strong>, even though your own region is fine. In that case, stop. Either the guardrails SCP gets a deliberate, reviewed change (<a href="0_Repo_Setup.html#s5-2">setup guide §5.2</a>, a human deploy from mgmt), or you pick another model. Record the decision in ADR-002.</p></div>
       <p class="substep"><strong>1. Call Nova Micro with the plain ID:</strong></p>
-      <p><code>--cli-binary-format raw-in-base64-out</code> is needed in CLI v2 because the body is raw JSON.</p>
+      <p><code>invoke-model</code> sends one request to the model and saves its reply in a file. AWS CLI v2 needs <code>--cli-binary-format raw-in-base64-out</code> because the request body is plain JSON.</p>
       <pre>$ AWS_PROFILE=kazi-dev-admin aws bedrock-runtime invoke-model \
     --model-id amazon.nova-micro-v1:0 \
     --region ap-southeast-2 \
@@ -556,6 +652,7 @@ $ docker compose exec postgres psql -U apa -d assurance -c "CREATE EXTENSION IF 
 $ cat /tmp/bedrock-test.json</pre>
       <p class="subexpect">expect JSON containing a short reply. Your 21 Nov run: the plain ID worked</p>
       <p class="substep"><strong>2. Call the embedding model used in Phase 3:</strong></p>
+      <p>The last command counts the numbers in the embedding the model returned.</p>
       <pre>$ AWS_PROFILE=kazi-dev-admin aws bedrock-runtime invoke-model \
     --model-id amazon.titan-embed-text-v2:0 \
     --region ap-southeast-2 \
@@ -564,31 +661,38 @@ $ cat /tmp/bedrock-test.json</pre>
     /tmp/titan-test.json
 $ python3 -c "import json;print(len(json.load(open('/tmp/titan-test.json'))['embedding']))"
 </pre>
-      <p class="subexpect">expect <code>1024</code> — Titan v2 is confirmed in Sydney, with the dimension pgvector will use</p>
+      <p class="subexpect">expect <code>1024</code>: Titan v2 works in Sydney, with the embedding size pgvector will use</p>
       <p class="substep"><strong>3. Record the working IDs in ADR-002:</strong></p>
       <p>Write both working IDs in <code>docs/adr/adr-002-bedrock-nova-micro.md</code>. Every later phase reads the model ID from one setting, so a different ID later is a one-line change.</p>
-      <div class="why"><span class="kicker">Why one call now</span><p>If the model ID is wrong, you want to find out in Phase 0, when the fix is a string — not in Phase 2, when you can't tell whether the model, the code or the access is broken.</p></div>
-      <div class="expect"><span class="kicker">You should see</span><p>A short Nova reply and <code>1024</code>. An <code>AccessDeniedException</code> mentioning an explicit deny in a service control policy means a region problem (see the box above), not a missing permission.</p></div>
+      <div class="expect"><span class="kicker">You should see</span><p>A short Nova reply and <code>1024</code>. An <code>AccessDeniedException</code> that mentions an explicit deny in a service control policy means a region problem (see the box above), not a missing permission.</p></div>
     </div>
 
     <div class="step"><h4><span class="n">8</span>Open PR 1: skeleton, ADRs, spike answers</h4>
+      <p class="state">Folder: any folder in the repo · Branch: <code>feature/apa-skeleton</code> · Commit: everything from steps 2 to 7, as PR 1</p>
+      <p><strong>What you’re doing and why.</strong> You send steps 2 to 7 to <code>main</code> as one pull request. It changes nothing in AWS, because the project has no stacks yet.</p>
       <p class="substep"><strong>1. Commit on your branch and push it:</strong></p>
+      <p><code>git add -A</code> stages every change in the repo. Read the <code>git status</code> list before you commit: it must not include <code>.venv</code>, <code>.env</code> or any keys.</p>
       <pre>$ git add -A
-$ git status --short              # read it: no .venv, no .env, no keys
+$ git status --short
 $ git commit -m "apa: project skeleton, ADRs, spike answers"
 $ git push -u origin feature/apa-skeleton</pre>
       <p class="substep"><strong>2. Open the pull request and merge it:</strong></p>
-      <p>Say in the description that no AWS environment is affected. Wait for the three checks, squash and merge, then <code>git switch main &amp;&amp; git pull</code>.</p>
-      <p class="subexpect">expect three green checks — <em>Lint and policy scan</em>, <em>Preview dev</em> and <em>Preview prod</em> — with both previews saying <em>No project changes to preview</em>, because <code>projects/apa/</code> has no stacks yet. Merging starts no deploy: the project has no workflow yet</p>
+      <p>Say in the description that no AWS environment is affected. Three checks run on every pull request: <em>Lint and policy scan</em> checks the templates, workflows and scripts, and <em>Preview dev</em> and <em>Preview prod</em> show what the pull request would change in each AWS account. Wait for all three, squash and merge, then update your local <code>main</code> with <code>git switch main &amp;&amp; git pull</code>.</p>
+      <p class="subexpect">expect three green checks, with both previews saying <em>No project changes to preview</em>, because <code>projects/apa/</code> has no stacks yet. Merging starts no deploy, because the project has no deploy workflow until step 10</p>
     </div>
 
     <div class="step"><h4><span class="n">9</span>Let the pipeline create Lambda, logs and Step Functions (PR 2, a platform change)</h4>
-      <p>Today the pipeline’s service role can create only S3 buckets and IAM roles that carry the permissions boundary. Phase 0 needs three more services: <strong>Lambda</strong> (the hello function), <strong>CloudWatch Logs</strong> (its log group) and <strong>Step Functions</strong> (the worker spike). IAM needs nothing new: the platform already lets stacks create roles named <code>kazi-&lt;env&gt;-…</code> that carry the boundary.</p>
-      <p class="substep"><strong>1. Branch, and add four statements to the service role:</strong></p>
-      <p>From the repo root, start the branch:</p>
+      <p class="state">Folder: repo root · Branch: <code>feature/platform-lambda-logs-states</code> (new) · Commit: yes, as PR 2</p>
+      <p><strong>What you’re doing and why.</strong> Step 10 creates three kinds of AWS resource that the pipeline isn’t yet allowed to create: a <strong>Lambda</strong> function (the hello function), its <strong>CloudWatch Logs</strong> log group, and the <strong>Step Functions</strong> resources for Spike C. In this step you give the pipeline those permissions, in a pull request of their own, and then deploy that change yourself.</p>
+      <ul class="prose">
+        <li><strong>The service role</strong> (<code>kazi-cfn-service-&lt;env&gt;</code>) is the IAM role CloudFormation acts as when the pipeline deploys your stacks. Today it may create only S3 buckets, and IAM roles that carry the permissions boundary.</li>
+        <li><strong>The permissions boundary</strong> is the platform’s upper limit on what any role a stack creates may do. IAM needs no widening: the platform already lets stacks create roles named <code>kazi-&lt;env&gt;-…</code> that carry the boundary.</li>
+        <li><strong><code>bootstrap/workload/pipeline-identity.yml</code></strong> is the platform template that defines the service role. This step changes it.</li>
+      </ul>
+      <p class="substep"><strong>1. Start a branch and add four statements to the service role:</strong></p>
       <pre>$ cd ~/dev/aws-workbench
 $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/platform-lambda-logs-states</pre>
-      <p>Then open <code>bootstrap/workload/pipeline-identity.yml</code> and add these to the service role’s <code>stack-resources</code> statements, after the S3 one:</p>
+      <p>Then open <code>bootstrap/workload/pipeline-identity.yml</code> and add these four statements to the service role’s <code>stack-resources</code> statements, after the S3 one. Their <code>Sid</code> names say what each one is for:</p>
       <pre>              - Sid: FunctionsForThisEnvironment
                 Effect: Allow
                 Action: 'lambda:*'
@@ -608,64 +712,59 @@ $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/platform-
                   - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${OrgPrefix}-${Environment}-*'
                   - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-*'</pre>
       <p class="subexpect">every statement is scoped to names starting <code>kazi-&lt;env&gt;-</code>, except the one read-only action AWS allows only on <code>*</code></p>
-      <p class="substep"><strong>2. Check it, then ship it on its own:</strong></p>
-      <pre>$ uv run cfn-lint ../../bootstrap/workload/pipeline-identity.yml</pre>
-      <p>Run it from <code>projects/apa</code>. No output means it passed. Then commit and push from the repo root:</p>
+      <p class="substep"><strong>2. Check it, then commit it on its own:</strong></p>
+      <p>cfn-lint checks a CloudFormation template for mistakes. It is one of the repo’s own tools, listed in the repo root’s <code>pyproject.toml</code>, so you run it from the repo root. No output means it passed.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint bootstrap/workload/pipeline-identity.yml</pre>
+      <p>Then commit and push. <code>git status</code> must list only <code>pipeline-identity.yml</code>.</p>
       <pre>$ cd ~/dev/aws-workbench
 $ git add bootstrap/workload/pipeline-identity.yml
-$ git status --short              # read it: only pipeline-identity.yml
+$ git status --short
 $ git commit -m "platform: let the pipeline create Lambda, log groups and Step Functions"
 $ git push -u origin feature/platform-lambda-logs-states</pre>
       <p>Open the pull request and merge it. It changes <code>bootstrap/</code>, so its previews check every project, and merging deploys nothing.</p>
       <p class="substep"><strong>3. Deploy it by hand in dev and prod:</strong></p>
-      <p>Run the deploy loop from the widening procedure near the top of this guide.</p>
+      <p>Run the deploy loop from the widening procedure near the top of this guide. It deploys the platform stack <code>kazi-pipeline-identity</code> with your admin profiles, dev first.</p>
       <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>
-      <div class="why"><span class="kicker">Why the platform is changed by hand</span><p>A pipeline job cannot grant itself new permissions — if it could, any pull request could. The one human step is deploying the identity stack, and it is still a CloudFormation deployment with a reviewed pull request behind it, not a console click that leaves no record.</p></div>
+      <div class="why"><span class="kicker">Why the platform is changed by hand</span><p>A pipeline job can’t grant itself new permissions: if it could, any pull request could. The one human step is deploying the identity stack. It is still a CloudFormation deployment with a reviewed pull request behind it, not a console click that leaves no record.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">10</span>The foundation, a hello Lambda and the worker spike (PR 3)</h4>
-      <p>This pull request gives the project its first stack and its own deploy workflow, and proves the whole chain — your code → GitHub → OIDC → CloudFormation → a running Lambda. It also sets up Spike C: a <em>cloud</em> Step Functions execution driving code on your <em>Mac</em> (ADR-012).</p>
-      <p class="substep"><strong>1. Branch and add the project’s deploy workflow:</strong></p>
+    <div class="step"><h4><span class="n">10</span>The foundation, a hello Lambda and the Spike C resources (PR 3)</h4>
+      <p class="state">Folder: repo root, and <code>projects/apa</code> for the hello function · Branch: <code>feature/apa-foundation</code> (new) · Commit: yes, as PR 3</p>
+      <p><strong>What you’re doing and why.</strong> You give the project its first CloudFormation stack and its own deploy workflow. CloudFormation is AWS’s service that creates resources from a template file. A hello Lambda proves the whole path from your code to a running function in AWS: GitHub runs the workflow, signs in to AWS with OIDC (no stored keys), and CloudFormation creates the function. The same stack creates the AWS side of Spike C, which step 12 runs.</p>
+      <p>The stack, <code>00-foundation</code>, holds four things:</p>
+      <ul class="prose">
+        <li><strong>The runtime role</strong> <code>kazi-dev-apa-runtime</code>: the identity the system’s code on your Mac runs as, from step 11 on.</li>
+        <li><strong>A placeholder</strong>, because a stack must create at least one resource and prod creates no role. It costs nothing.</li>
+        <li><strong>The hello Lambda</strong> <code>kazi-&lt;env&gt;-apa-hello</code>: a tiny Python 3.13 function that returns <code>{"message": "hello"}</code>, with its own role and log group. It exists only to prove the deploy path.</li>
+        <li><strong>The Spike C resources</strong>: a Step Functions <em>state machine</em> (a workflow) with one step that hands a task to a worker, an <em>Activity</em> (a small queue inside Step Functions) where that task waits, and the state machine’s role.</li>
+      </ul>
+      <p>Step 13 removes the hello Lambda and the Spike C resources again. The runtime role and the placeholder stay for every later phase.</p>
+      <p class="substep"><strong>1. Start a branch and add the project’s deploy workflow:</strong></p>
+      <p>A workflow is a GitHub Actions file. You copy the sample project’s deploy workflow and rename <code>sample</code> to <code>apa</code>. It deploys this project’s stacks after every merge that changes <code>projects/apa/</code>, the repo root’s <code>scripts/</code> folder or a deploy workflow (the full list is under “What starts a deploy” in <a href="#flow-h">One road to AWS</a>): dev first, then prod after your approval (<a href="0_Repo_Setup.html#s9-3">setup guide §9.3</a>).</p>
       <pre>$ cd ~/dev/aws-workbench
 $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/apa-foundation
 $ sed 's/sample/apa/g' .github/workflows/deploy-sample.yml &gt; .github/workflows/deploy-apa.yml
 $ grep apa .github/workflows/deploy-apa.yml</pre>
-      <p class="subexpect">nine lines, each naming <code>apa</code>. The workflow deploys this project’s stacks on every merge that touches <code>projects/apa/</code>: dev first, then prod after your approval (<a href="0_Repo_Setup.html#s9-3">setup guide §9.3</a>)</p>
+      <p class="subexpect">nine lines, each naming <code>apa</code></p>
       <p class="substep"><strong>2. Write the foundation stack:</strong></p>
-      <p>Create <code>projects/apa/stacks/00-foundation/</code> with <code>template.yml</code>, <code>dev.json</code> and <code>prod.json</code>, using the parameters <code>OrgPrefix</code> and <code>Environment</code> as the sample project’s files do. It holds four things:</p>
-      <p>• <strong>The runtime role</strong> <code>kazi-dev-apa-runtime</code>, created only when <code>Environment</code> is <code>dev</code> (a template <code>Condition</code>), because nothing runs in prod. It trusts only your SSO administrator role in the dev account and, like every role a stack creates, it carries the platform’s permissions boundary (<a href="0_Repo_Setup.html#s9-4">setup guide §9.4</a>). These are the lines that matter:</p>
-      <pre>  RuntimeRole:
-    Type: AWS::IAM::Role
-    Condition: IsDev
-    Properties:
-      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-runtime'
-      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
-      AssumeRolePolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Principal:
-              AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'
-            Action: 'sts:AssumeRole'
-            Condition:
-              ArnLike:
-                'aws:PrincipalArn': !Sub 'arn:aws:iam::${AWS::AccountId}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_AdministratorAccess_*'</pre>
-      <p>Its starting permissions: <code>bedrock:InvokeModel</code> and <code>bedrock:InvokeModelWithResponseStream</code> (Strands streams its replies) on the Nova Micro and Titan v2 model ARNs in <code>ap-southeast-2</code>; and the worker’s Step Functions calls — <code>GetActivityTask</code>, <code>StartExecution</code> and <code>DescribeExecution</code> on this project’s activities, state machines and executions, plus <code>SendTaskSuccess</code>, <code>SendTaskFailure</code> and <code>SendTaskHeartbeat</code>, which take no resource and so need <code>*</code>. Each later phase adds only what it needs (raw bucket, memory table, approvals read-only, X-Ray). It will <strong>never</strong> hold IAM, CloudFormation or any write on the approvals table.</p>
-      <p>• <strong>A placeholder</strong>, because a stack must create at least one resource and prod creates no role. It costs nothing:</p>
-      <pre>  Placeholder:
-    Type: AWS::CloudFormation::WaitConditionHandle</pre>
-      <p>• <strong>The hello Lambda</strong> <code>kazi-&lt;env&gt;-apa-hello</code> (Python 3.13) with <code>Code: ../../src/hello</code>, a folder holding an <code>app.py</code> whose handler returns <code>{"message": "hello"}</code>. Give it a role <code>kazi-&lt;env&gt;-apa-hello</code> with the boundary and <code>AWSLambdaBasicExecutionRole</code>, and a log group <code>/aws/lambda/kazi-&lt;env&gt;-apa-hello</code> with 7-day retention. You never upload anything yourself: the pipeline zips <code>src/hello/</code> into the platform’s artifacts bucket for you. cfn-lint warns that a local folder only works once packaged (warning <code>W3002</code>), and the lint check fails on warnings, so say in the function itself that this is intended:</p>
-      <pre>  HelloFunction:
-    Type: AWS::Lambda::Function
-    Metadata:
-      cfn-lint:
-        config:
-          ignore_checks:
-            - W3002   # Code is a local folder; the pipeline packages it before deploying
-    Properties:
-      Code: ../../src/hello</pre>
-      <p>• <strong>The spike</strong>: a Step Functions <strong>Activity</strong> <code>kazi-&lt;env&gt;-apa-spike</code>, and a one-state state machine <code>kazi-&lt;env&gt;-apa-spike</code> whose task waits on it, with a 60-second timeout on the whole execution (a Task’s own timeout only starts once a worker has taken the task, so on its own it never fires when no worker polls), plus the state machine’s role <code>kazi-&lt;env&gt;-apa-spike-sfn</code> (with the boundary).</p>
-      <p>The whole of <code>projects/apa/stacks/00-foundation/template.yml</code>, with the four things in that order. Everything after the <code># --- Phase 0 only</code> line is removed again in step 13:</p>
+      <p>Create <code>projects/apa/stacks/00-foundation/</code> with three files: <code>template.yml</code> (the resources), and <code>dev.json</code> and <code>prod.json</code> (the values for each account). They use the parameters <code>OrgPrefix</code> and <code>Environment</code>, as the sample project’s files do.</p>
+      <p><strong>The runtime role.</strong> The system’s code on your Mac runs as this role, so it gets only what that code needs.</p>
+      <ul class="prose">
+        <li>It exists only in dev (the template’s <code>IsDev</code> condition), because nothing runs in prod.</li>
+        <li>Only your SSO administrator role in the dev account can assume it.</li>
+        <li>Like every role a stack creates, it carries the platform’s permissions boundary (<a href="0_Repo_Setup.html#s9-4">setup guide §9.4</a>).</li>
+      </ul>
+      <div class="tablewrap" style="margin-top:10px"><table class="rows">
+        <tr><th>To…</th><th>It gets</th><th>On</th></tr>
+        <tr><td>Call the two models (Strands streams its replies, so it needs both actions)</td><td class="mono">bedrock:InvokeModel<br>bedrock:InvokeModelWithResponseStream</td><td>Nova Micro and Titan v2 in <code>ap-southeast-2</code></td></tr>
+        <tr><td>Start and check runs, and take tasks</td><td class="mono">states:StartExecution<br>states:DescribeExecution<br>states:GetActivityTask</td><td>This project’s state machines, executions and Activities</td></tr>
+        <tr><td>Report back on a task</td><td class="mono">states:SendTaskSuccess<br>states:SendTaskFailure<br>states:SendTaskHeartbeat</td><td><code>*</code>, because these calls name no resource</td></tr>
+      </table></div>
+      <p>It <strong>never</strong> gets IAM, CloudFormation or any write to the approvals table. Later phases add permissions only when they need them.</p>
+      <p><strong>The hello Lambda.</strong> <code>Code: ../../src/hello</code> points at a folder in the repo. You never upload anything yourself: the pipeline zips the folder into the platform’s artifacts bucket when it deploys. cfn-lint warns that a local folder only works once packaged (warning <code>W3002</code>), and the lint check fails on warnings, so the function’s <code>Metadata</code> tells cfn-lint this is intended.</p>
+      <p><strong>The Spike C resources.</strong> The state machine gives each execution (one run) 60 seconds in total, so a run with no worker ends instead of waiting forever. The comments in the template explain why that limit must cover the whole execution and not only the task.</p>
+      <p>The whole of <code>projects/apa/stacks/00-foundation/template.yml</code>. Everything after the <code># --- Phase 0 only</code> line is removed again in step 13:</p>
       <pre>AWSTemplateFormatVersion: '2010-09-09'
 Description: &gt;-
   APA foundation: the dev-only runtime role the Mac runs as (ADR-004), plus,
@@ -830,31 +929,39 @@ Resources:
   { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
   { "ParameterKey": "Environment", "ParameterValue": "prod" }
 ]</pre>
-      <p>And the hello function itself, from <code>projects/apa</code>:</p>
-      <pre>$ mkdir -p src/hello
+      <p>And the hello function’s code, <code>src/hello/app.py</code>:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ mkdir -p src/hello
 $ cat &gt; src/hello/app.py &lt;&lt;'PY'
 def handler(event, context):
     return {"message": "hello"}
 PY</pre>
-      <div class="why"><span class="kicker">Why the log group comes first</span><p>Lambda creates its own log group on the first invoke, and that one never expires. <code>DependsOn: HelloLogGroup</code> makes CloudFormation create the 7-day one first, so the function writes there. The spike’s state machine role has no policies: an Activity task needs no permission on the state machine’s side, but every state machine must have a role.</p></div>
+      <div class="why"><span class="kicker">Why the log group comes first</span><p>Lambda creates its own log group on the first invoke, and that one never expires. <code>DependsOn: HelloLogGroup</code> makes CloudFormation create the 7-day one first, so the function writes there.</p></div>
       <p class="substep"><strong>3. Check it from the repo root:</strong></p>
-      <pre>$ uv run cfn-lint projects/apa/stacks/*/template.yml
+      <p>cfn-lint checks the template. <code>cfn-change.sh name</code> prints the name the pipeline will give the stack.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint projects/apa/stacks/*/template.yml
 $ ORG_PREFIX=kazi scripts/cfn-change.sh name projects/apa/stacks/00-foundation dev</pre>
       <p class="subexpect">no output from cfn-lint, then <code>kazi-dev-apa-foundation</code>: the stack’s name</p>
       <p class="substep"><strong>4. Commit, push, open the pull request and merge it:</strong></p>
-      <pre>$ git add .github/workflows/deploy-apa.yml projects/apa/stacks projects/apa/src/hello
-$ git status --short              # read it: the workflow, three stack files, app.py
+      <p><code>git status</code> must list the workflow, the three stack files and <code>app.py</code>.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add .github/workflows/deploy-apa.yml projects/apa/stacks projects/apa/src/hello
+$ git status --short
 $ git commit -m "apa: foundation stack, hello Lambda, Spike C, deploy workflow"
 $ git push -u origin feature/apa-foundation</pre>
-      <p class="subexpect"><em>Preview dev</em> lists the runtime role, the placeholder, the function with its role and log group, the Activity, and the state machine with its role; <em>Preview prod</em> lists the same without the runtime role. Merging starts <em>Deploy apa</em>: dev deploys, then approve prod</p>
+      <p class="subexpect"><em>Preview dev</em> lists the runtime role, the placeholder, the function with its role and log group, the Activity, and the state machine with its role. <em>Preview prod</em> lists the same without the runtime role. Merging starts <em>Deploy apa</em>: dev deploys, then you approve prod</p>
       <p class="substep"><strong>5. Invoke the hello Lambda:</strong></p>
+      <p>This calls the function once in dev and prints its answer.</p>
       <pre>$ aws lambda invoke --function-name kazi-dev-apa-hello --region ap-southeast-2 --profile kazi-dev-admin /tmp/hello.json &amp;&amp; cat /tmp/hello.json</pre>
       <p class="subexpect">expect <code>"StatusCode": 200</code>, then <code>{"message": "hello"}</code></p>
-      <div class="why"><span class="kicker">Why a scoped runtime role, not your admin profile</span><p>With admin credentials on the Mac, “an agent cannot approve itself” would be a promise, not a fact — admin can write any table. The Phase 4 test that a write to the approvals table returns <code>AccessDenied</code> only means something if the Mac runs as a role that really lacks it.</p></div>
+      <div class="why"><span class="kicker">Why a scoped runtime role, not your admin profile</span><p>With admin credentials on the Mac, “an agent cannot approve itself” would be a promise, not a fact: admin can write any table. The Phase 4 test that a write to the approvals table returns <code>AccessDenied</code> only means something if the Mac runs as a role that really lacks it.</p></div>
     </div>
 
     <div class="step"><h4><span class="n">11</span>Switch the Mac to the scoped runtime profile</h4>
-      <p>After PR 3 has deployed to dev, create the profile that everything the system does will use. Add this block to the end of <code>~/.aws/config</code> (for example with <code>nano ~/.aws/config</code>, or with the one command after it):</p>
+      <p class="state">Folder: any · Branch: any · Commit: nothing (this changes <code>~/.aws/config</code> on your Mac, not the repo)</p>
+      <p><strong>What you’re doing and why.</strong> From now on, everything the system does on your Mac runs as the limited runtime role from step 10, not as your administrator. You add a profile, <code>kazi-dev-apa</code>, that switches to that role. Do this after PR 3 has deployed to dev, because the role must exist first.</p>
+      <p><code>~/.aws/config</code> is the AWS CLI’s settings file in your home folder. Finder hides it, because its folder name starts with a dot. <code>source_profile = kazi-dev-admin</code> means the CLI signs in through your admin SSO session, then switches to the runtime role. Add this block to the end of the file, in an editor (for example <code>nano ~/.aws/config</code>) or with the command after it:</p>
       <pre>[profile kazi-dev-apa]
 role_arn = arn:aws:iam::456015013426:role/kazi-dev-apa-runtime
 source_profile = kazi-dev-admin
@@ -868,16 +975,25 @@ region = ap-southeast-2
 CFG</pre>
       <p class="substep"><strong>1. Prove you are the runtime role:</strong></p>
       <pre>$ AWS_PROFILE=kazi-dev-apa aws sts get-caller-identity</pre>
-      <p class="subexpect">expect an <code>assumed-role/kazi-dev-apa-runtime/…</code> ARN in account 456015013426. It lasts at most one hour and renews from your SSO session</p>
+      <p class="subexpect">expect an <code>assumed-role/kazi-dev-apa-runtime/…</code> ARN in account 456015013426. The session lasts at most one hour and renews from your SSO session</p>
       <p class="substep"><strong>2. Prove it is not an administrator:</strong></p>
       <pre>$ AWS_PROFILE=kazi-dev-apa aws iam list-users</pre>
-      <p class="subexpect">expect <code>AccessDenied</code> — that failure is the point</p>
-      <p>Do not create a prod runtime profile; nothing runs on prod. If the budget brake is ever attached, this role is frozen too, so a runaway agent stops spending.</p>
+      <p class="subexpect">expect <code>AccessDenied</code>: that failure is the point</p>
+      <p>Don’t create a prod runtime profile: nothing runs in prod. If the budget brake (the platform’s guard that freezes dev and prod when the month’s spend reaches $5) is ever attached, it freezes this role too, so a runaway agent stops spending.</p>
     </div>
 
-    <div class="step"><h4><span class="n">12</span>Run the worker spike (Spike C)</h4>
-      <p class="substep"><strong>1. Write the worker:</strong></p>
-      <p>Create <code>scripts/spike_worker.py</code>: it long-polls <code>get_activity_task</code> for the Activity’s ARN and, when a task arrives, calls <code>send_task_success</code> with a small JSON output. Like all code in this project it reads the name from an environment variable, not from the source. It is never committed: step 13 deletes it with the rest of the spike.</p>
+    <div class="step"><h4><span class="n">12</span>Spike C: prove Step Functions can hand work to your Mac</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: none needed · Commit: nothing yet (step 13 commits the worker script)</p>
+      <p><strong>What you’re doing and why.</strong> In Phases 1 to 7, the pipeline’s code runs on your Mac, while a Step Functions workflow in the cloud decides when each part runs (ADR-012). This step tests that link once, with a tiny example, so a problem shows up now and not in Phase 1. It is the third spike, Spike C.</p>
+      <ul class="prose">
+        <li><strong>The state machine</strong> <code>kazi-dev-apa-spike</code> is the Step Functions workflow you deployed in step 10. It has one step, which creates a task for a worker and waits for the reply.</li>
+        <li><strong>An execution</strong> is one run of that state machine. It has 60 seconds to finish, or it ends as <code>TIMED_OUT</code>.</li>
+        <li><strong>The Activity</strong> <code>kazi-dev-apa-spike</code> is a small queue inside Step Functions. The execution’s task waits there until a worker collects it.</li>
+        <li><strong>The worker script</strong> <code>spike_worker.py</code> is a small Python program you run on your Mac. It asks the Activity for a task, reports success and stops. It only makes outgoing calls to AWS, so your Mac needs no open port. Phase 1 extends it into the pipeline’s worker.</li>
+      </ul>
+      <p class="substep"><strong>1. Write the worker script:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa</pre>
+      <p>Create <code>scripts/spike_worker.py</code> in that folder, so it lands in <code>projects/apa/scripts/</code> and not in the repo root’s <code>scripts/</code>:</p>
       <pre>"""Spike C (ADR-012): serve one task from the cloud state machine, then exit.
 
 The worker only dials out: it long-polls the Activity and reports back.
@@ -906,32 +1022,39 @@ while True:
     sfn.send_task_success(taskToken=task["taskToken"], output=json.dumps(output))
     print("sent SendTaskSuccess")
     break</pre>
-      <p class="subexpect"><code>GetActivityTask</code> holds the connection open for up to 60 seconds, and boto3’s default read timeout is also 60 seconds — hence <code>read_timeout=70</code>, so an idle poll returns an empty answer instead of a <code>ReadTimeoutError</code></p>
-      <p class="substep"><strong>2. Start an execution and, within a minute, the worker:</strong></p>
-      <pre>$ export APA_SPIKE_ACTIVITY_ARN=arn:aws:states:ap-southeast-2:456015013426:activity:kazi-dev-apa-spike
+      <p class="substep"><strong>2. Start a Step Functions execution, then run the worker within 60 seconds:</strong></p>
+      <ul class="prose">
+        <li><code>export APA_SPIKE_ACTIVITY_ARN=…</code> stores the Activity’s address, its ARN (Amazon Resource Name), in an environment variable. The worker reads it from there, because this project never writes resource names into code.</li>
+        <li><code>start-execution</code> starts an execution, which creates a task in the Activity and waits.</li>
+        <li><code>uv run python -m scripts.spike_worker</code> runs the worker, which collects the task and replies, so the execution finishes.</li>
+      </ul>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ export APA_SPIKE_ACTIVITY_ARN=arn:aws:states:ap-southeast-2:456015013426:activity:kazi-dev-apa-spike
 $ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
     --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-spike --region ap-southeast-2
 $ AWS_PROFILE=kazi-dev-apa uv run python -m scripts.spike_worker</pre>
-      <p class="subexpect">expect <code>got task</code>, then <code>sent SendTaskSuccess</code>. Copy the <code>executionArn</code> that start-execution printed</p>
+      <p><code>AWS_PROFILE=kazi-dev-apa</code> runs the last two commands as the runtime role from step 11.</p>
+      <p class="subexpect">expect the worker to print <code>got task</code>, then <code>sent SendTaskSuccess</code>. It handles one task and stops, so start one execution at a time. Copy the <code>executionArn</code> that <code>start-execution</code> printed, and check how the execution ended:</p>
       <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions describe-execution --execution-arn &lt;executionArn&gt; --query status --region ap-southeast-2</pre>
-      <p class="subexpect">expect <code>"SUCCEEDED"</code> (the console shows the same)</p>
-      <p class="substep"><strong>3. Now the same without the worker:</strong></p>
+      <p class="subexpect">expect <code>"SUCCEEDED"</code>. The Step Functions console shows the same</p>
+      <p class="substep"><strong>3. Now try it without the worker:</strong></p>
+      <p>This proves the other half: with no worker, the execution ends visibly instead of waiting forever. Start one more execution, and don’t run the worker:</p>
       <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
     --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-spike --region ap-southeast-2</pre>
       <p>Wait a little over 60 seconds, then run <code>describe-execution</code> on the new <code>executionArn</code> with <code>--query status</code>.</p>
-      <p class="subexpect">expect <code>"TIMED_OUT"</code>: the whole execution timed out because no worker took the task. It does not hang silently. Note both results for ADR-012; you write them there in step 13</p>
-      <div class="why"><span class="kicker">Why this spike exists</span><p>The whole of Phases 1–7 depends on a cloud state machine driving your laptop, with the laptop only dialling out — no open port, no tunnel. Proving it in 20 lines now beats discovering in Phase 1 that it does not work.</p></div>
+      <p class="subexpect">expect <code>"TIMED_OUT"</code>: the whole execution ran out of time because no worker took the task. Note both results, because step 13 writes them into ADR-012</p>
     </div>
 
-    <div class="step"><h4><span class="n">13</span>Remove the hello Lambda and the spike, keep the foundation (PR 4)</h4>
-      <p>On <code>feature/apa-foundation-cleanup</code>, delete the hello Lambda, its role and log group, the state machine, the Activity and the state machine’s role from the foundation template, and delete <code>src/hello/</code> and the spike’s worker. Keep the runtime role and the placeholder. Deleting a resource from a template deletes it from AWS — the pipeline does it, which is the other half of the proof: you can turn things off.</p>
-      <p class="substep"><strong>1. Branch and delete the spike’s files:</strong></p>
+    <div class="step"><h4><span class="n">13</span>Remove the hello Lambda and the Spike C resources, keep the foundation (PR 4)</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/apa-foundation-cleanup</code> (new) · Commit: yes, as PR 4</p>
+      <p><strong>What you’re doing and why.</strong> You remove what only Phase 0 needed: the hello Lambda and the Spike C resources in AWS. You keep the foundation stack, which holds the runtime role, and you commit the Spike C worker script, because Phase 1 builds the real worker from it. Deleting a resource from a template deletes it from AWS, and the pipeline does that for you. That is the other half of the proof: you can turn things off.</p>
+      <p class="substep"><strong>1. Start a branch and delete the hello function’s code:</strong></p>
+      <p><code>git rm -r</code> deletes the folder and stages the deletion. Leave <code>projects/apa/scripts/spike_worker.py</code> where it is: you commit it in sub-step 4. Once this pull request deploys, the spike’s Activity no longer exists, so the script can’t run as it is. Phase 1 extends it into the pipeline’s worker, which polls the pipeline’s own Activities.</p>
       <pre>$ cd ~/dev/aws-workbench
 $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/apa-foundation-cleanup
-$ git rm -r projects/apa/src/hello
-$ rm projects/apa/scripts/spike_worker.py   # never committed: the spike goes, so its worker goes too</pre>
+$ git rm -r projects/apa/src/hello</pre>
       <p class="substep"><strong>2. Trim the foundation template:</strong></p>
-      <p>In <code>projects/apa/stacks/00-foundation/template.yml</code>, delete everything from the <code># --- Phase 0 only</code> line to the end of the file, and shorten the description. The result:</p>
+      <p>In <code>projects/apa/stacks/00-foundation/template.yml</code>, delete everything from the <code># --- Phase 0 only</code> line to the end of the file, and shorten the description. That removes the hello Lambda and the Spike C resources, and keeps the runtime role and the placeholder. The result:</p>
       <pre>AWSTemplateFormatVersion: '2010-09-09'
 Description: &gt;-
   APA foundation: the dev-only runtime role the Mac runs as (ADR-004).
@@ -1007,36 +1130,45 @@ Resources:
       <p class="substep"><strong>3. Record Spike C in ADR-012:</strong></p>
       <p>Write the step 12 results in <code>projects/apa/docs/adr/adr-012-activities-worker.md</code>, for example “Spike C passed, 10 Dec 2026: SUCCEEDED with the worker, TIMED_OUT after 60 s without it”. It ships in this pull request.</p>
       <p class="substep"><strong>4. Check, commit, push, open the pull request and merge it:</strong></p>
-      <pre>$ uv run cfn-lint projects/apa/stacks/*/template.yml
+      <p><code>git add -A projects/apa</code> stages every change in the project, including the worker script. <code>git status</code> must show <code>template.yml</code> and <code>adr-012-activities-worker.md</code> modified, <code>src/hello/app.py</code> deleted, and <code>scripts/spike_worker.py</code> added.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint projects/apa/stacks/*/template.yml
 $ git add -A projects/apa
-$ git status --short              # read it: template.yml and adr-012 modified, src/hello/app.py deleted
-$ git commit -m "apa: remove the hello Lambda and Spike C, record Spike C in ADR-012"
+$ git status --short
+$ git commit -m "apa: remove the hello Lambda and Spike C resources, keep the spike worker, record Spike C in ADR-012"
 $ git push -u origin feature/apa-foundation-cleanup</pre>
-      <p class="subexpect">the previews show <code>Remove</code> rows for those resources, with the script’s warning; after merging and approving prod, the foundation stack holds only the runtime role (in dev) and the placeholder</p>
+      <p class="subexpect">the previews show <code>Remove</code> rows for those resources, with the script’s warning. After merging and approving prod, the foundation stack holds only the runtime role (in dev) and the placeholder</p>
       <p class="substep"><strong>5. Check what is left:</strong></p>
+      <p>This lists what is left in the foundation stack in each account, using your read-only profiles.</p>
       <pre>$ for env in dev prod; do
     aws cloudformation describe-stack-resources --stack-name kazi-$env-apa-foundation \
       --query 'StackResources[].LogicalResourceId' --output text --region ap-southeast-2 --profile kazi-$env-readonly
   done</pre>
       <p class="subexpect">expect <code>Placeholder</code> and <code>RuntimeRole</code> for dev, and only <code>Placeholder</code> for prod</p>
       <p>Never delete the foundation stack itself: it holds the runtime role every later phase uses.</p>
-      <div class="why"><span class="kicker">Why deploy something just to delete it</span><p>It is the cheapest proof the whole chain works. If it fails, the failure is in the plumbing, and you fix plumbing now — not in Phase 1 while also debugging a data pipeline.</p></div>
-      <div class="expect"><span class="kicker">You should see</span><p>If a deploy fails, open the stack’s Events tab in CloudFormation — it names the exact failing resource and the missing permission. A first-deploy failure leaves <code>ROLLBACK_COMPLETE</code>: delete that stack with the admin profile (<a href="../runbooks.md#a-deploy-failed">runbook: A deploy failed</a>), fix the cause, and run the deploy again.</p></div>
+      <div class="why"><span class="kicker">Why deploy something just to delete it</span><p>It is the cheapest proof the whole chain works. If it fails, the failure is in the plumbing, and you fix plumbing now, not in Phase 1 while also debugging a data pipeline.</p></div>
+      <div class="expect"><span class="kicker">You should see</span><p>If a deploy fails, open the stack’s Events tab in CloudFormation: it names the exact failing resource and the missing permission. A first-deploy failure leaves <code>ROLLBACK_COMPLETE</code>: delete that stack with the admin profile (<a href="../runbooks.md#a-deploy-failed">runbook: A deploy failed</a>), fix the cause, and run the deploy again.</p></div>
     </div>
 
     <h3>Check yourself — Phase 0 is done when all of these are true</h3>
     <ul class="check">
-      <li><code>uv run python -c "import boto3, strands; print('ok')"</code> prints <code>ok</code>, and <code>uv run pytest</code> runs (even with no tests).</li>
+      <li>From <code>projects/apa</code>, <code>uv run python -c "import boto3, strands; print('ok')"</code> prints <code>ok</code>, and <code>uv run pytest</code> runs (even with no tests).</li>
       <li>Local Postgres answers <code>psql</code> (via <code>docker compose exec</code>) and <code>CREATE EXTENSION vector</code> has run.</li>
       <li><code>aws sts get-caller-identity</code> with <code>kazi-dev-admin</code> shows 456015013426; with <code>kazi-dev-apa</code> it shows the runtime role, and <code>iam list-users</code> is denied.</li>
       <li>The Phase 0 platform change is merged and deployed by hand in dev and prod.</li>
       <li>Spike A (credits), Spike B (Nova and Titan IDs) and Spike C (worker SUCCEEDED, and a visible timeout without it) are written down.</li>
       <li>The hello Lambda deployed through <em>Deploy apa</em>, was invoked, and was removed by a PR; the foundation keeps the runtime role and the placeholder.</li>
+      <li><code>projects/apa/scripts/spike_worker.py</code> is on <code>main</code>, ready for Phase 1.</li>
       <li>All twelve ADRs are in <code>projects/apa/docs/adr/</code> on <code>main</code>.</li>
     </ul>
     <div class="callout warn">
       <span class="kicker">Watch out</span>
-      <p style="margin-top:6px">Wrong region is the #1 time-waster: check the console says “Sydney” before creating anything. Never commit <code>.env</code>, keys or <code>aws configure</code> output. A template over 51,200 bytes cannot be previewed (the script passes it in the request body) — split big templates, which is why this project has one stack per phase. And remember: Preview passing does not prove the service role is allowed to create something; the deploy does.</p>
+      <ul class="prose" style="margin-top:6px">
+        <li>Wrong region is the #1 time-waster: check that the console says “Sydney” before you create anything.</li>
+        <li>Never commit <code>.env</code>, keys or <code>aws configure</code> output.</li>
+        <li>A template over 51,200 bytes can’t be previewed, because the preview script sends it in the request body. That is why this project has one stack per phase.</li>
+        <li>Preview passing doesn’t prove the service role may create something. Only the deploy proves that.</li>
+      </ul>
     </div>
   </div>
 </section>
