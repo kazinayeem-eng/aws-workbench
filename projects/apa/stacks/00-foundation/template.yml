@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  APA foundation: the dev-only runtime role the Mac runs as (ADR-004), plus,
-  for Phase 0 only, a hello Lambda and the Spike C state machine (ADR-012).
+  APA foundation: the dev-only runtime role the Mac runs as (ADR-004).
+  Never delete this stack: every later phase uses the runtime role.
 
 Parameters:
   OrgPrefix:
@@ -70,86 +70,3 @@ Resources:
   # A stack must create at least one resource, and prod creates no role. Costs nothing.
   Placeholder:
     Type: AWS::CloudFormation::WaitConditionHandle
-
-  # --- Phase 0 only: removed again in PR 4 (step 13) ---------------------------
-
-  HelloRole:
-    Type: AWS::IAM::Role
-    Properties:
-      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-hello'
-      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
-      AssumeRolePolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service: lambda.amazonaws.com
-            Action: 'sts:AssumeRole'
-      ManagedPolicyArns:
-        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
-
-  HelloLogGroup:
-    Type: AWS::Logs::LogGroup
-    DeletionPolicy: Delete
-    UpdateReplacePolicy: Delete
-    Properties:
-      LogGroupName: !Sub '/aws/lambda/${OrgPrefix}-${Environment}-apa-hello'
-      RetentionInDays: 7
-
-  HelloFunction:
-    Type: AWS::Lambda::Function
-    DependsOn: HelloLogGroup   # create the 7-day log group before Lambda makes one that never expires
-    Metadata:
-      cfn-lint:
-        config:
-          ignore_checks:
-            - W3002   # Code is a local folder; the pipeline packages it before deploying
-    Properties:
-      FunctionName: !Sub '${OrgPrefix}-${Environment}-apa-hello'
-      Runtime: python3.13
-      Handler: app.handler
-      Code: ../../src/hello
-      Role: !GetAtt HelloRole.Arn
-      MemorySize: 128
-      Timeout: 10
-
-  SpikeActivity:
-    Type: AWS::StepFunctions::Activity
-    Properties:
-      Name: !Sub '${OrgPrefix}-${Environment}-apa-spike'
-
-  # Activity tasks need no permissions on the state machine's role, but a state machine must have one.
-  SpikeStateMachineRole:
-    Type: AWS::IAM::Role
-    Properties:
-      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-spike-sfn'
-      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
-      AssumeRolePolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service: states.amazonaws.com
-            Action: 'sts:AssumeRole'
-            Condition:
-              StringEquals:
-                'aws:SourceAccount': !Ref AWS::AccountId
-
-  SpikeStateMachine:
-    Type: AWS::StepFunctions::StateMachine
-    Properties:
-      StateMachineName: !Sub '${OrgPrefix}-${Environment}-apa-spike'
-      StateMachineType: STANDARD
-      RoleArn: !GetAtt SpikeStateMachineRole.Arn
-      DefinitionSubstitutions:
-        ActivityArn: !Ref SpikeActivity
-      Definition:
-        Comment: Spike C - one Activity task served by the worker on the Mac (ADR-012).
-        TimeoutSeconds: 60   # counts from the start, so it fires even if no worker ever polls
-        StartAt: AskTheMac
-        States:
-          AskTheMac:
-            Type: Task
-            Resource: '${ActivityArn}'
-            TimeoutSeconds: 60   # counts only once a worker has taken the task
-            End: true

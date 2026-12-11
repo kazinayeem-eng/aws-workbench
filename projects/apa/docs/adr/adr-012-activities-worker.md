@@ -18,4 +18,7 @@ Step Functions is practised properly in Phase 1 and the move to the cloud in Pha
 
 ## Status
 
-**DRAFT** 21 Nov 2026, for approval with this plan.
+approved
+
+## Spike C Result
+Spike C passed, 10 Dec 2026: SUCCEEDED with the worker, TIMED_OUT after 60 s without it
