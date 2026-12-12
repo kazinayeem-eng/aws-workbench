@@ -307,7 +307,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
         @media (prefers-reduced-motion: reduce){#p1-map .g,#p1-map .b{transition:none}}
       </style>
       <h3>Phase 1 at a glance</h3>
-      <p style="margin-top:8px;max-width:68ch">Everything this phase builds, the role each part runs as, and how one nightly run flows through it. Pick a night, then follow the numbers. Every box and arrow links to the step that builds it.</p>
+      <p style="margin-top:8px;max-width:68ch">Everything this phase builds, the role each part runs as, and how one nightly run flows through it. Pick a night, then follow the numbers. Every box, and every arrow that a step sets up, links to that step.</p>
       <div class="seg" role="group" aria-label="Which night to show">Night <span class="sw-wrap"><button type="button" data-night="good" aria-pressed="true">Clean night</button><button type="button" data-night="bad" aria-pressed="false">Renamed-column night</button></span></div>
       <div class="key"><span><i></i>clean night</span><span><i class="b"></i>renamed-column night</span><span><i class="d"></i>credentials and roles</span><span><i class="o"></i>set-up, once</span></div>
       <div class="fig">
@@ -459,10 +459,8 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
 <g class=""><path class="halo" d="M702 125 L928 125"/><path class="ar dep" d="M702 125 L928 125" marker-end="url(#p1m-dep)"/></g>
 <text class="al dep " x="712" y="117" text-anchor="start">copied into .env</text>
 </a>
-<a class="plink" href="#p1-s2" aria-label="Your kazi-dev-apa profile assumes the runtime role; step 2 lets it use the bucket"><title>Your kazi-dev-apa profile assumes the runtime role; step 2 lets it use the bucket</title>
 <g class=""><path class="halo" d="M930 205 L702 205"/><path class="ar dep" d="M930 205 L702 205" marker-end="url(#p1m-dep)"/></g>
 <text class="al dep " x="752" y="197" text-anchor="start">assumes the role</text>
-</a>
 <a class="plink" href="#p1-s3" aria-label="Step 3: the seeder writes tonight&#x27;s file (step 7: with the column renamed)"><title>Step 3: the seeder writes tonight&#x27;s file (step 7: with the column renamed)</title>
 <g class=""><path class="halo" d="M930 330 L702 330"/><path class="ar run" d="M930 330 L702 330" marker-end="url(#p1m-run)"/></g>
 <g class="num run "><circle cx="730" cy="330" r="12"/><text x="730" y="335" text-anchor="middle">1</text></g>
@@ -490,14 +488,10 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
 <g class="num run "><circle cx="730" cy="850" r="12"/><text x="730" y="855" text-anchor="middle">8</text></g>
 <text class="al run " x="752" y="842" text-anchor="start">collects publish task</text>
 </a>
-<a class="plink" href="#p1-s3" aria-label="Step 3 runs the seeder with uv run --env-file .env as kazi-dev-apa"><title>Step 3 runs the seeder with uv run --env-file .env as kazi-dev-apa</title>
 <g class=""><path class="halo" d="M1450 220 L1450 258"/><path class="ar dep" d="M1450 220 L1450 258" marker-end="url(#p1m-dep)"/></g>
 <text class="al dep " x="1438" y="244" text-anchor="end">runs as / reads .env</text>
-</a>
-<a class="plink" href="#p1-s6" aria-label="Step 6 runs the worker with uv run --env-file .env as kazi-dev-apa"><title>Step 6 runs the worker with uv run --env-file .env as kazi-dev-apa</title>
 <g class=""><path class="halo" d="M1520 150 L1552 150 L1552 700 L1522 700"/><path class="ar dep" d="M1520 150 L1552 150 L1552 700 L1522 700" marker-end="url(#p1m-dep)"/></g>
 <text class="al dep " x="1567" y="430" text-anchor="middle" transform="rotate(90 1567 430)">runs as / reads .env</text>
-</a>
 <a class="plink" href="#p1-s3" aria-label="Step 3: the seeder loads the history once"><title>Step 3: the seeder loads the history once</title>
 <g class=""><path class="halo" d="M1000 360 L1000 393"/><path class="ar once" d="M1000 360 L1000 393" marker-end="url(#p1m-once)"/></g>
 <text class="al once " x="1012" y="383" text-anchor="start">loads 1.2M customers of history, once</text>
@@ -519,7 +513,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
 <text class="al run " x="1486" y="587" text-anchor="start">the page</text>
 </a>
         </svg>
-        <p class="figcap"><b>The cloud decides what runs; your Mac does the work.</b> The worker only calls out to AWS, so nothing on the Mac is ever reachable from outside. Select a box or an arrow to jump to the step that builds it.</p>
+        <p class="figcap"><b>The cloud decides what runs; your Mac does the work.</b> The worker only calls out to AWS, so nothing on the Mac is ever reachable from outside. Select a box or a numbered arrow to jump to the step that builds it.</p>
       </div>
       <div class="tablewrap xg" style="margin-top:14px"><table class="rows">
         <tr><th>#</th><th>On a clean night</th><th>Step</th></tr>
