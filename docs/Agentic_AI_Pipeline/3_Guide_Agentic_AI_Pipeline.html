@@ -225,8 +225,8 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
   <h1>Agentic Pipeline Assurance: learn it by building it</h1>
   <p class="lede">A step-by-step guide for one learner, working 2–3 hours a week on a Mac. Every phase tells you <strong>what to do</strong>, <strong>why you are doing it</strong>, and <strong>how to know it worked</strong> — so you understand the system you are building, not just copy it. Nothing here builds anything for you. You type every command.</p>
   <div class="meta">
-    <span>Version <b>v3.3</b></span>
-    <span>Date <b>26 Nov 2026</b></span>
+    <span>Version <b>v3.4</b></span>
+    <span>Date <b>11 Dec 2026</b></span>
     <span>Status <b><span class="pill ok">GUIDE READY</span></b></span>
     <span>Owner <b>Kazi</b></span>
     <span>Region <b>ap-southeast-2 (Sydney)</b></span>
@@ -255,7 +255,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
     <p><strong>Conventions:</strong></p>
     <ul>
       <li><strong>Commands.</strong> A line that starts with <code>$</code> is a command you type in your Mac’s terminal (zsh). Type it without the <code>$</code>.</li>
-      <li><strong>Folders.</strong> The widening procedure below and every Phase 0 step start with a grey line that names the folder to work in, the branch to be on and what gets committed. Every command block there that depends on the folder starts with its own <code>cd</code>. From Phase 1 on, run commands from the project folder, <code>~/dev/aws-workbench/projects/apa/</code>, unless a step says repo root (<code>~/dev/aws-workbench</code>).</li>
+      <li><strong>Folders.</strong> The widening procedure below and every step start with a grey line that names the folder to work in, the branch to be on and what gets committed. Every command block that depends on the folder starts with its own <code>cd</code>: the repo root is <code>~/dev/aws-workbench</code>, and the project folder is <code>~/dev/aws-workbench/projects/apa</code>.</li>
       <li><strong>Region.</strong> <code>ap-southeast-2</code> (Sydney) is the region everywhere. If a console page shows another region, switch it first.</li>
       <li><strong>Secrets.</strong> Never paste AWS keys, passwords or tokens into the repo, a chat or a screenshot.</li>
     </ul>
@@ -332,7 +332,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
   <div class="prose">
     <p><strong>What starts a deploy.</strong> <em>Deploy apa</em> runs after a merge to <code>main</code> that changes any of these (<a href="0_Repo_Setup.html#s8-2">setup guide §8.2</a> explains the list):</p>
     <ul>
-      <li><code>projects/apa/</code>, except its Markdown files and its <code>docs/</code> folder. That includes Python-only changes: the stacks then report no changes, and you approve the prod step anyway, which changes nothing.</li>
+      <li><code>projects/apa/</code>, except its Markdown files and its <code>docs/</code> folder. That includes Python-only changes: the stacks then report no changes, apart from the approve endpoint’s code from Phase 4 on (Phase 4, step 10), and you approve the prod step anyway.</li>
       <li>Anything in the repo root’s <code>scripts/</code> folder, which holds the platform’s preview and deploy scripts.</li>
       <li>The shared deploy workflow, <code>.github/workflows/deploy-project.yml</code>, or this project’s own, <code>.github/workflows/deploy-apa.yml</code>.</li>
     </ul>
@@ -351,7 +351,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       <li>One statement per service, with a <code>Sid</code> that says what it is for, and resources scoped to <code>kazi-&lt;env&gt;-*</code> names, for example <code>…:function:kazi-&lt;env&gt;-*</code> or <code>…:table/kazi-&lt;env&gt;-*</code>. The pipeline’s own roles are named <code>kazi-github-…</code> and <code>kazi-cfn-…</code>, so they never match <code>kazi-&lt;env&gt;-*</code>.</li>
       <li>A few read-only actions only work on <code>*</code>: give each its own statement, with a <code>Sid</code> that says why.</li>
       <li>IAM needs no widening: the platform already lets stacks create roles named <code>kazi-&lt;env&gt;-…</code> that carry the permissions boundary, and refuses any other role.</li>
-      <li>EC2 cannot be scoped by name; scope its create calls by a request-tag condition instead (the pipeline tags every stack <code>Project=apa</code> and <code>ManagedBy=cloudformation</code>).</li>
+      <li>EC2 cannot be scoped by name, so scope it by tag instead. The pipeline tags every stack with <code>Environment</code>, <code>Project</code>, <code>ManagedBy</code> and <code>Repository</code>, and CloudFormation copies the tags onto what it creates. Phase 8 step 1 scopes EC2 by <code>Environment</code>: create calls by the request’s tag, and changes and deletes by the resource’s.</li>
       <li>The statements in the table at the end of this section are the <em>starting set</em>: if a deploy event names one more action, add it the same way.</li>
     </ul>
     <p style="margin-top:12px"><strong>3.</strong> Check the template with cfn-lint, which looks for mistakes in CloudFormation templates:</p>
@@ -383,14 +383,14 @@ $ for env in dev prod; do
   <div class="tablewrap"><table class="rows">
     <tr><th>Phase</th><th>New services</th><th>Starting statement for the service role</th></tr>
     <tr><td>0</td><td>Lambda, CloudWatch Logs, Step Functions</td><td class="mono">lambda:* on function:kazi-&lt;env&gt;-*; logs:* on log-group:/aws/lambda/kazi-&lt;env&gt;-*, plus logs:DescribeLogGroups on * (it only works on *); states:* on stateMachine:kazi-&lt;env&gt;-* and activity:kazi-&lt;env&gt;-*. Phase 0 step 9 shows the YAML.</td></tr>
-    <tr><td>1</td><td>EventBridge Scheduler</td><td class="mono">scheduler:* on schedule/*/kazi-&lt;env&gt;-*. The schedule’s own role is already covered by the platform.</td></tr>
+    <tr><td>1</td><td>EventBridge Scheduler</td><td class="mono">scheduler:* on schedule/*/kazi-&lt;env&gt;-*. The schedule’s own role is already covered by the platform. Phase 1 step 1 shows the YAML.</td></tr>
     <tr><td>2</td><td>none</td><td>— nothing to widen. The incident Activity is covered by Phase 0.</td></tr>
-    <tr><td>3</td><td>DynamoDB</td><td class="mono">dynamodb:* on table/kazi-&lt;env&gt;-*</td></tr>
-    <tr><td>4</td><td>SNS</td><td class="mono">sns:* on kazi-&lt;env&gt;-* topics. Function URLs and their permissions are covered by Phase 0’s lambda:*.</td></tr>
-    <tr><td>5</td><td>A role for the CI evals (if you choose them)</td><td>Not the service role, and never the <strong>plan role</strong>: a new dev-only role, <code>kazi-github-evals-dev</code>, that can only invoke the two model ARNs (<a href="0_Repo_Setup.html#s9-6">setup guide §9.6</a>). See Phase 5 step 5.</td></tr>
+    <tr><td>3</td><td>DynamoDB</td><td class="mono">dynamodb:* on table/kazi-&lt;env&gt;-*. Phase 3 step 1 shows the YAML.</td></tr>
+    <tr><td>4</td><td>SNS</td><td class="mono">sns:* on kazi-&lt;env&gt;-* topics. Function URLs and their permissions are covered by Phase 0’s lambda:*. Phase 4 step 1 shows the YAML.</td></tr>
+    <tr><td>5</td><td>A role for the CI evals (if you choose them)</td><td>Not the service role, and never the <strong>plan role</strong>: a new dev-only role, <code>kazi-github-evals-dev</code>, that can only invoke the two model ARNs (<a href="0_Repo_Setup.html#s9-6">setup guide §9.6</a>). See Phase 5 step 7.</td></tr>
     <tr><td>6</td><td>none</td><td>— nothing to widen. Orchestration is code and local A2A.</td></tr>
-    <tr><td>7</td><td>CloudWatch dashboards</td><td class="mono">cloudwatch:* on dashboard/kazi-&lt;env&gt;-* (dashboard ARNs have no Region)</td></tr>
-    <tr><td>8</td><td>RDS, VPC networking, Secrets Manager</td><td class="mono">rds:* on kazi-&lt;env&gt;-* instances, subnet groups and snapshots; iam:CreateServiceLinkedRole only for rds.amazonaws.com; Secrets Manager on secret:rds!* (RDS names the managed password itself); EC2 create calls scoped by request tag, plus the EC2 Describe* reads on *.</td></tr>
+    <tr><td>7</td><td>CloudWatch dashboards</td><td class="mono">cloudwatch:* on dashboard/kazi-&lt;env&gt;-* (dashboard ARNs have no Region). Phase 7 step 1 shows the YAML.</td></tr>
+    <tr><td>8</td><td>RDS, VPC networking, Secrets Manager</td><td class="mono">rds:* on kazi-&lt;env&gt;-* instances, subnet groups and snapshots, and creating an instance with RDS’s default parameter and option groups; iam:CreateServiceLinkedRole only for rds.amazonaws.com; secretsmanager:* on secret:rds!* (RDS names the managed password itself); EC2 create calls scoped by the Environment request tag, changes and deletes by the Environment resource tag, plus the EC2 Describe* reads on *. Phase 8 step 1 shows the YAML.</td></tr>
   </table></div>
 </section>
 
@@ -14424,8 +14424,8 @@ $ git push origin apa-v1.0</pre>
   <div class="tablewrap"><table class="rows">
     <tr><th>What</th><th>Command</th></tr>
     <tr><td>New branch for a change</td><td class="mono">git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/&lt;name&gt;</td></tr>
-    <tr><td>Run a module in the project env</td><td class="mono">uv run python -m src.agents.detector</td></tr>
-    <tr><td>Run the tests</td><td class="mono">uv run pytest</td></tr>
+    <tr><td>Start the worker (projects/apa)</td><td class="mono">AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main<br>From Phase 7: AWS_PROFILE=kazi-dev-apa uv run --env-file .env opentelemetry-instrument python -m src.worker.main</td></tr>
+    <tr><td>Run the tests (projects/apa)</td><td class="mono">uv run --env-file .env pytest</td></tr>
     <tr><td>Run one test file</td><td class="mono">uv run pytest tests/test_context.py -v</td></tr>
     <tr><td>Add a package / a dev package</td><td class="mono">uv add &lt;package&gt; / uv add --dev &lt;package&gt;</td></tr>
     <tr><td>Start / stop local Postgres</td><td class="mono">docker compose up -d / docker compose down</td></tr>
@@ -14443,7 +14443,7 @@ $ git push origin apa-v1.0</pre>
 </section>
 
 <footer>
-  <p class="kicker">Agentic Pipeline Assurance — Learning Guide v3.3 — 26 Nov 2026</p>
+  <p class="kicker">Agentic Pipeline Assurance — Learning Guide v3.4 — 11 Dec 2026</p>
   <p style="margin-top:8px;font-size:14px;color:var(--muted)">Companion to the <em>Build Plan v2.4</em> (12 ADRs; ADR-011 and ADR-012 draft until the plan is approved), built on the repo setup guide. The plan is the map — architecture, decisions, cost model. This guide is the route — one step at a time, with the why attached.</p>
 </footer>
 
