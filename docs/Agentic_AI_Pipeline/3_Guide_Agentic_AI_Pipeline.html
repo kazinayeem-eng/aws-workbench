@@ -2983,118 +2983,823 @@ $ git push -u origin feature/phase-1-schedule-off</pre>
   </div>
   <div class="phase">
     <h3>The idea</h3>
-    <p class="prose" style="margin-top:8px">Now something may <em>look</em> at the failure — but only through tools, and only with a brief. An agent is a loop: the model perceives (reads tool results), plans (decides the next call), acts (calls it) and observes (reads the result) until it can answer. The Detector's job is narrow on purpose: given a failed run, say what broke and cite the evidence. A narrow agent is one you can test.</p>
+    <div class="prose" style="margin-top:8px">
+      <p>Now something may <em>look</em> at the failure, but only through tools, and only with a brief. This phase builds the first agent, the <strong>Detector</strong>. Given a failed run, it says what broke and cites the evidence. Its job is narrow on purpose: a narrow agent is one you can test.</p>
+      <ul>
+        <li><strong>An agent is a loop.</strong> The model perceives (reads tool results), plans (decides the next call), acts (makes the call) and observes (reads the result), until it can answer.</li>
+        <li><strong>A tool</strong> is a function the agent may call to get a fact, such as a job’s error lines or a table’s columns.</li>
+        <li><strong>A brief</strong> is the short summary the agent is given instead of the raw logs (step 4).</li>
+      </ul>
+    </div>
     <div class="chips"><span class="chip learn">You will learn</span><span class="chip">The agent loop</span><span class="chip">MCP / FastMCP</span><span class="chip">Tool allow-lists</span><span class="chip">Context engineering</span><span class="chip">Strands Agents SDK</span></div>
+    <div class="callout" style="margin-top:14px">
+      <span class="kicker">Phase 2 is two pull requests</span>
+      <ul class="prose" style="margin-top:6px">
+        <li><strong>PR 10</strong> (step 5): the pipeline stack gets an incident Activity, and a state on the failure branch that hands it a task.</li>
+        <li><strong>PR 11</strong> (step 7): the Detector and everything around it: your loop note, the tool server, the brief and its test, and the runner that the worker calls for the incident task.</li>
+      </ul>
+      <p style="margin-top:8px">Steps 1 to 4 and step 6 work on one branch, <code>feature/phase-2-detector</code>. Step 5 commits the work so far, sends the stack change from a branch of its own, then brings it back into the phase branch.</p>
+    </div>
 
     <div class="step"><h4><span class="n">1</span>Understand the loop before you code it</h4>
-      <p class="substep"><strong>1. Read the Strands loop:</strong></p>
-      <p>In the Strands source (inside <code>.venv</code>, or on GitHub) find the main loop: it sends the conversation to the model, the model returns text or a tool call, the tool runs, the result goes back in, repeat.</p>
-      <p class="substep"><strong>2. Write one paragraph in <code>docs/loop-note.md</code>:</strong></p>
-      <p>Explain it in your own words. If you can't, you don't understand it yet — and the rest of the phase will feel like magic. (Branch <code>feature/phase-2-detector</code>; this phase is several commits and one PR.)</p>
-      <div class="why"><span class="kicker">Why read the framework</span><p>Reading the ~100-line loop once turns “the agent decided” into “the model returned a tool call, the loop executed it, the result went back in” — and every strange behaviour then has a place to look.</p></div>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-2-detector</code> (new) · Commit: <code>docs/loop-note.md</code>, in PR 11 at step 7</p>
+      <p><strong>What you’re doing and why.</strong> You read the loop at the heart of Strands, the agent framework this project uses (ADR-001), and explain it in your own words. Every agent you build runs on this loop, so you learn it before you code one.</p>
+      <p class="substep"><strong>1. Start the phase’s branch:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-2-detector</pre>
+      <p class="substep"><strong>2. Find the loop and read it:</strong></p>
+      <p>Strands is installed in the project’s <code>.venv</code>. This prints where its loop lives:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run python -c "import strands.event_loop.event_loop as loop; print(loop.__file__)"</pre>
+      <p>Open that file and read <code>event_loop_cycle</code>. One cycle sends the conversation to the model. When the model stops to ask for a tool (<code>stop_reason == "tool_use"</code>), <code>_handle_tool_execution</code> runs the tool, adds the result to the conversation and calls <code>recurse_event_loop</code>, which starts the next cycle. When the model stops with an answer (<code>"end_turn"</code>), the loop ends.</p>
+      <p class="substep"><strong>3. Write one paragraph in <code>docs/loop-note.md</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/docs/</code>, next to the ADRs, and explain the loop in your own words. If you can’t, you don’t understand it yet, and the rest of the phase will feel like magic.</p>
+      <div class="why"><span class="kicker">Why read the framework</span><p>Reading the loop once turns “the agent decided” into “the model returned a tool call, the loop executed it, the result went back in”. Every strange behaviour then has a place to look.</p></div>
     </div>
 
     <div class="step"><h4><span class="n">2</span>Build the FastMCP tool server with two tools</h4>
-      <p>Tools are the agent's senses — a good tool returns exactly what the agent needs, already filtered. <code>read_job_logs</code> returns the error lines, not 40,000 raw ones.</p>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-2-detector</code> · Commit: <code>src/tools/logs_server.py</code>, in PR 11 at step 7</p>
+      <p><strong>What you’re doing and why.</strong> You build the Detector’s two tools, served by an MCP server. MCP (Model Context Protocol) is the standard way to give a model tools, and FastMCP is the Python library that turns plain functions into MCP tools. Tools are the agent’s senses: a good tool returns exactly what the agent needs, already filtered. <code>read_job_logs</code> returns the error lines, not 40,000 raw ones.</p>
       <p class="substep"><strong>1. Write <code>src/tools/logs_server.py</code>:</strong></p>
-      <p>Two tools only, as typed FastMCP tools. The signatures follow the plan: <code>read_job_logs(job, since)</code> and <code>get_table_schema(table)</code>.</p>
-      <pre># src/tools/logs_server.py
+      <p>Two tools only, as typed FastMCP tools, with the signatures the Plan gives: <code>read_job_logs(job, since)</code> and <code>get_table_schema(table)</code>. Create the file in <code>projects/apa/src/tools/</code> and add the pieces below in order. The whole file follows them.</p>
+      <p><strong>What it is, and what it uses.</strong> <code>json</code> reads the worker’s log lines, <code>datetime</code> compares their times, and psycopg reads the database. <code>FastMCP("logs")</code> creates a server named <code>logs</code>, and each tool below registers itself on it. <code>LOG_FILE</code> is the job log from Phase 1.</p>
+      <pre>"""The logs tools: what a job logged, and the columns of a table. Both only read."""
+
+import json
+import os
+from datetime import UTC, datetime
+from pathlib import Path
+
+import psycopg
 from fastmcp import FastMCP
+
 mcp = FastMCP("logs")
+LOG_FILE = Path("logs/apa.jsonl")</pre>
+      <p><strong>Reading a time.</strong> <code>_when</code> turns the <code>since</code> argument, or a log line’s time, into a time Python can compare. A model may pass a date with no time zone, which counts as UTC. The underscore marks it as a helper, not a tool.</p>
+      <pre>def _when(text: str) -&gt; datetime:
+    """An ISO date or timestamp; one without a time zone counts as UTC."""
+    moment = datetime.fromisoformat(text)
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)</pre>
+      <p><strong>The first tool.</strong> <code>@mcp.tool</code> turns the function into a tool. Its type hints become the tool’s typed inputs and output, and its docstring is the description the model reads when it decides which tool to call. It returns only the job’s <code>ERROR</code> lines from <code>since</code> on, as they are, one per line.</p>
+      <pre>@mcp.tool
+def read_job_logs(job: str, since: str) -&gt; str:
+    """Return the error lines for a job since a timestamp, not the whole log."""
+    lines = LOG_FILE.read_text().splitlines() if LOG_FILE.exists() else []
+    errors = [line for line in lines
+              if (event := json.loads(line)).get("job") == job
+              and event.get("level") == "ERROR" and _when(event["ts"]) &gt;= _when(since)]
+    return "\n".join(errors)</pre>
+      <p><strong>The second tool.</strong> It returns a table’s current column names, read from <code>information_schema</code>, the built-in Postgres views that describe every table. Asked about <code>staging_customers</code>, it shows the columns tonight’s file arrived with. Asked about <code>customers</code>, it shows live’s.</p>
+      <pre>@mcp.tool
+def get_table_schema(table: str) -&gt; dict:
+    """Return the current column names of a table."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        rows = conn.execute(
+            "SELECT column_name FROM information_schema.columns"
+            " WHERE table_schema = 'public' AND table_name = %s ORDER BY ordinal_position", (table,)
+        ).fetchall()
+    return {"table": table, "columns": [name for (name,) in rows]}</pre>
+      <p><strong>Starting the server.</strong> When the file runs as a program, <code>mcp.run()</code> starts the server, which then talks MCP over its standard input and output. In step 3 the Detector starts it this way, as a subprocess. <code>show_banner=False</code> keeps FastMCP’s start-up banner out of every agent run.</p>
+      <pre>if __name__ == "__main__":
+    mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The logs tools: what a job logged, and the columns of a table. Both only read."""
+
+import json
+import os
+from datetime import UTC, datetime
+from pathlib import Path
+
+import psycopg
+from fastmcp import FastMCP
+
+mcp = FastMCP("logs")
+LOG_FILE = Path("logs/apa.jsonl")
+
+
+def _when(text: str) -&gt; datetime:
+    """An ISO date or timestamp; one without a time zone counts as UTC."""
+    moment = datetime.fromisoformat(text)
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
 
 @mcp.tool
 def read_job_logs(job: str, since: str) -&gt; str:
     """Return the error lines for a job since a timestamp, not the whole log."""
-    ...  # read logs/ (the worker's JSON lines), return only ERROR / failure lines
+    lines = LOG_FILE.read_text().splitlines() if LOG_FILE.exists() else []
+    errors = [line for line in lines
+              if (event := json.loads(line)).get("job") == job
+              and event.get("level") == "ERROR" and _when(event["ts"]) &gt;= _when(since)]
+    return "\n".join(errors)
+
 
 @mcp.tool
 def get_table_schema(table: str) -&gt; dict:
     """Return the current column names of a table."""
-    ...  # query information_schema, return {"columns": [...]}
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        rows = conn.execute(
+            "SELECT column_name FROM information_schema.columns"
+            " WHERE table_schema = 'public' AND table_name = %s ORDER BY ordinal_position", (table,)
+        ).fetchall()
+    return {"table": table, "columns": [name for (name,) in rows]}
+
 
 if __name__ == "__main__":
-    mcp.run()</pre>
-      <p class="substep"><strong>2. Test both tools by hand:</strong></p>
-      <p>Call them from a small script and read the output yourself.</p>
-      <p class="subexpect">expect <code>read_job_logs</code> to return only error lines, and <code>get_table_schema</code> to return the column names</p>
-      <div class="why"><span class="kicker">Why MCP, and why two tools</span><p>MCP is the standard way to give a model tools: the server describes each tool, and any MCP-compatible agent can use it. Two tools is a deliberate constraint — with two you can prove the agent chooses correctly; with twenty you can't tell choosing from guessing.</p></div>
+    mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
+      <p class="substep"><strong>2. Try both tools by hand:</strong></p>
+      <p><code>@mcp.tool</code> leaves each function callable as plain Python, so you can try the tools before any agent uses them. The first asks for the load’s error lines since 1 December 2026, a date before your Phase 1 runs:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run --env-file .env python -c "from src.tools.logs_server import read_job_logs; print(read_job_logs('load', '2026-12-01'))"</pre>
+      <p class="subexpect">expect only <code>task_failed</code> lines, one per failed load so far, each with <code>"level": "ERROR"</code> and the column error</p>
+      <p>The second asks for live’s columns:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run --env-file .env python -c "from src.tools.logs_server import get_table_schema; print(get_table_schema('customers'))"</pre>
+      <p class="subexpect">expect <code>{'table': 'customers', 'columns': ['customer_id', 'name', 'email', 'cust_status', 'signup_date', 'orders']}</code></p>
+      <div class="why"><span class="kicker">Why MCP, and why two tools</span><p>MCP is a standard: the server describes each tool, and any MCP-compatible agent can use it. Two tools is a deliberate constraint. With two you can prove the agent chooses correctly; with twenty you can’t tell choosing from guessing.</p></div>
     </div>
 
     <div class="step"><h4><span class="n">3</span>Create the Detector with a 2-tool allow-list</h4>
-      <p>The Detector physically cannot call a tool that isn't allowed — that is a design decision, not a request in the prompt. With MCP tools, the allow-list is the <code>tool_filters</code> argument of the client.</p>
-      <p class="substep"><strong>1. Write <code>src/agents/detector.py</code>:</strong></p>
-      <p>In Strands an agent is a model plus tools plus a system prompt. The MCP client starts your server as a subprocess, and the tools are only valid while the client is open:</p>
-      <pre>from strands import Agent
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-2-detector</code> · Commit: <code>src/shared/model.py</code> and <code>src/agents/detector.py</code>, in PR 11 at step 7</p>
+      <p><strong>What you’re doing and why.</strong> You create the Detector: a Strands agent that may call only the two tools from step 2. In Strands, an agent is a model, plus tools, plus a system prompt. The allow-list means the Detector physically cannot call any other tool. That is a design decision, not a request in the prompt.</p>
+      <p class="substep"><strong>1. Write the model setting, <code>src/shared/model.py</code>:</strong></p>
+      <p>Every agent gets its model from this one function, so the model ID is never pasted in several places. It is Nova Micro, the ID Spike B confirmed and ADR-002 records, in Sydney. The environment variable <code>APA_MODEL_ID</code> can replace it, which Phase 7 uses to compare models. Temperature 0 makes the model pick its most likely words every time, so a run repeats as closely as the model allows.</p>
+      <pre>"""The one model setting (ADR-002), so the model ID is never pasted in several places."""
+
+import os
+
 from strands.models import BedrockModel
-from strands.tools.mcp import MCPClient
+
+# Phase 7 compares models by setting APA_MODEL_ID; otherwise it is the ID that Spike B confirmed.
+MODEL_ID = os.environ.get("APA_MODEL_ID", "amazon.nova-micro-v1:0")
+
+
+def bedrock() -&gt; BedrockModel:
+    """Temperature 0: the same question gets the same answer, as far as the model allows."""
+    return BedrockModel(model_id=MODEL_ID, region_name="ap-southeast-2", temperature=0)</pre>
+      <p class="substep"><strong>2. Write the Detector, <code>src/agents/detector.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/agents/</code> and add the pieces below in order. The whole file follows them.</p>
+      <p><strong>What it is, and what it uses.</strong> <code>Agent</code> is the Strands agent, and <code>MCPClient</code> connects it to an MCP server. The two <code>mcp</code> imports describe how to start the server and talk to it over stdio, its standard input and output. <code>sys</code> knows which Python is running, so the server can run on the same one.</p>
+      <pre>"""The Detector: finds what broke in a failed run, through two tools, and cites what they return."""
+
+import os
+import sys
+from datetime import UTC, datetime, timedelta
+
 from mcp import StdioServerParameters
 from mcp.client.stdio import stdio_client
+from strands import Agent
+from strands.tools.mcp import MCPClient
 
-model = BedrockModel(model_id="amazon.nova-micro-v1:0", region_name="ap-southeast-2")
-
+from src.shared.model import bedrock</pre>
+      <p><strong>The tool server and the allow-list.</strong> The MCP client starts the logs server as a subprocess. A stdio server sees only the environment variables passed in <code>env=</code>, so the Detector passes its own on: the server needs <code>DATABASE_URL</code>. <code>tool_filters</code> is the allow-list: the Detector sees only these two tools, even if the server grows a third.</p>
+      <pre># The tool server runs as a subprocess on the same Python. It sees only the variables passed in env=,
+# so pass ours on: it needs DATABASE_URL.
 logs = MCPClient(
     lambda: stdio_client(StdioServerParameters(
-        command="uv", args=["run", "python", "-m", "src.tools.logs_server"],
-        env={"AWS_PROFILE": "kazi-dev-apa", "DATABASE_URL": "..."},  # see note below
+        command=sys.executable, args=["-m", "src.tools.logs_server"], env=dict(os.environ),
+    )),
+    tool_filters={"allowed": ["read_job_logs", "get_table_schema"]},
+)</pre>
+      <p><strong>The system prompt.</strong> The Detector’s standing instructions. It names the job and the two tables, so the model asks its tools about the right things, and it asks for a cited tool result behind every claim.</p>
+      <pre>PROMPT = ("You are the Detector. Find what broke in the failed run. Use only your tools. "
+          "The load's job name is 'load'. Tonight's file is loaded into the table 'staging_customers', "
+          "and the live table is 'customers'. Cite the tool result for every claim.")</pre>
+      <p><strong>Asking it.</strong> <code>detect</code> opens the client, which starts the server, then builds the agent with the allowed tools and asks one question. The tools only work while the client is open, so everything happens inside <code>with logs:</code>. <code>str()</code> of the agent’s result is its final answer.</p>
+      <pre>def detect(question: str) -&gt; str:
+    """Ask the Detector one question. Its tools exist only while the client is open."""
+    with logs:
+        detector = Agent(model=bedrock(), tools=logs.list_tools_sync(), system_prompt=PROMPT)
+        return str(detector(question))</pre>
+      <p><strong>Running it by hand.</strong> <code>main</code> asks about a load that failed in the last 24 hours. Step 6 asks about one exact run instead.</p>
+      <pre>def main():
+    since = (datetime.now(UTC) - timedelta(days=1)).isoformat(timespec="seconds")
+    print(detect(f"A load failed in the last 24 hours, since {since}. What broke?"))
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The Detector: finds what broke in a failed run, through two tools, and cites what they return."""
+
+import os
+import sys
+from datetime import UTC, datetime, timedelta
+
+from mcp import StdioServerParameters
+from mcp.client.stdio import stdio_client
+from strands import Agent
+from strands.tools.mcp import MCPClient
+
+from src.shared.model import bedrock
+
+# The tool server runs as a subprocess on the same Python. It sees only the variables passed in env=,
+# so pass ours on: it needs DATABASE_URL.
+logs = MCPClient(
+    lambda: stdio_client(StdioServerParameters(
+        command=sys.executable, args=["-m", "src.tools.logs_server"], env=dict(os.environ),
     )),
     tool_filters={"allowed": ["read_job_logs", "get_table_schema"]},
 )
 
-def main():
+PROMPT = ("You are the Detector. Find what broke in the failed run. Use only your tools. "
+          "The load's job name is 'load'. Tonight's file is loaded into the table 'staging_customers', "
+          "and the live table is 'customers'. Cite the tool result for every claim.")
+
+
+def detect(question: str) -&gt; str:
+    """Ask the Detector one question. Its tools exist only while the client is open."""
     with logs:
-        tools = logs.list_tools_sync()
-        detector = Agent(model=model, tools=tools,
-                         system_prompt="You are the Detector. Find what broke in the failed run. "
-                                       "Use only your tools. Cite the tool result for every claim.")
-        print(detector("Run 2026-11-18-0214 failed. What broke?"))
+        detector = Agent(model=bedrock(), tools=logs.list_tools_sync(), system_prompt=PROMPT)
+        return str(detector(question))
+
+
+def main():
+    since = (datetime.now(UTC) - timedelta(days=1)).isoformat(timespec="seconds")
+    print(detect(f"A load failed in the last 24 hours, since {since}. What broke?"))
+
 
 if __name__ == "__main__":
     main()</pre>
-      <p><strong>Note:</strong> a stdio MCP server inherits only a few safe environment variables, not your shell's — so <code>AWS_PROFILE</code> and the database URL must be passed in <code>env=</code> (read them from your own environment; never write a real password into the file). The earlier version of this snippet passed names that were never defined and would not run.</p>
-      <p class="substep"><strong>2. Run it against a real failed run:</strong></p>
-      <p>Use the model ID recorded in ADR-002 (Phase 0 step 7) — from one setting, not pasted in several places.</p>
-      <pre>$ uv run python -m src.agents.detector</pre>
-      <p class="subexpect">expect the Detector to call <code>read_job_logs</code>, then <code>get_table_schema</code>, and report: the transform failed because <code>cust_status</code> is missing, and the file now has <code>customer_status</code> — citing both tool results</p>
+      <p class="substep"><strong>3. Make a fresh failure for it to look at:</strong></p>
+      <p>The Detector looks at the last 24 hours, so cause the walkthrough’s failure once more, as in Phase 1 step 7. Start the worker in its own window:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main</pre>
+      <p>In a second window, write tonight’s file with the renamed column, then start an execution:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m scripts.seed_incident --rename-column</pre>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
+    --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-pipeline --region ap-southeast-2</pre>
+      <p class="subexpect">expect <code>task_failed</code> for the load in the worker’s window, then the publish. Once the publish has finished, stop the worker with Ctrl+C</p>
+      <p class="substep"><strong>4. Run the Detector:</strong></p>
+      <p>It calls Bedrock, so it runs as the runtime role:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.agents.detector</pre>
+      <p class="subexpect">expect the Detector to call <code>read_job_logs</code>, then <code>get_table_schema</code>, and to report that the load failed because <code>cust_status</code> is missing and the file now has <code>customer_status</code>, citing both tool results. Strands prints each tool call and the answer as they happen, and <code>main</code> prints the answer once more at the end</p>
     </div>
 
     <div class="step"><h4><span class="n">4</span>Build the context builder: the brief, not the log file</h4>
-      <p class="substep"><strong>1. Write <code>src/shared/context.py</code> with <code>build_brief(run_id)</code>:</strong></p>
-      <p>It returns a short brief with exactly 6 items — schema diff, runbook, owner, target, rules, deadline — and nothing else. The Detector receives the brief, never the raw logs. (The runbook item is a one-line stub for now: the runbook is written in Phase 3, which replaces the stub with retrieval.)</p>
-      <p class="substep"><strong>2. Write the test that proves it:</strong></p>
-      <pre># tests/test_context.py
-from src.shared.context import build_brief
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-2-detector</code> · Commit: <code>src/shared/context.py</code> and <code>tests/test_context.py</code>, in PR 11 at step 7</p>
+      <p><strong>What you’re doing and why.</strong> You write the context builder, which prepares the Detector’s brief. Choosing what goes into the model’s prompt is called context engineering, and the brief is where this project does it: the Detector receives the brief, never the raw logs.</p>
+      <p class="substep"><strong>1. Write <code>src/shared/context.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/shared/</code> and add the pieces below in order.</p>
+      <p><strong>What it is, and what it uses.</strong> <code>zoneinfo</code> knows Sydney’s time zone, and <code>current_mapping</code> is the transform’s own function from Phase 1, so the brief and the load agree on which columns are expected.</p>
+      <pre>"""The Detector's brief: six short items and nothing else. The raw log never goes in."""
 
-# A known raw log line from the failed run — it must never appear in the brief.
+import os
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import psycopg
+
+from src.pipeline.transform import current_mapping</pre>
+      <p><strong>A run’s ID.</strong> <code>run_id</code> turns the execution’s start time into the run’s ID: the time in Sydney, as <code>YYYY-MM-DD-HHMM</code>. 02:14 on 18 November 2026 in Sydney is run <code>2026-11-18-0214</code>, the walkthrough’s run. Every agent and report from now on uses this ID.</p>
+      <pre>def run_id(timestamp: str) -&gt; str:
+    """A run's ID is its start in Sydney time: 2026-11-18T02:14 there is run 2026-11-18-0214."""
+    started = datetime.fromisoformat(timestamp).astimezone(ZoneInfo("Australia/Sydney"))
+    return started.strftime("%Y-%m-%d-%H%M")</pre>
+      <p><strong>The facts.</strong> <code>gather_facts</code> reads what the brief needs from the database: the file columns the current mapping expects. It is separate from the brief, so the test can hand the brief its facts without a database.</p>
+      <pre>def gather_facts() -&gt; dict:
+    """What the brief needs from the database: the file columns the current mapping expects."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        return {"expected": list(current_mapping(conn))}</pre>
+      <p><strong>The brief.</strong> <code>build_brief</code> writes exactly six numbered items, and nothing else: the schema diff, the runbook, the owner, the target, the rules and the deadline, 08:00 in Sydney after the run. It takes only <code>facts["expected"]</code> from the facts, so anything else in them, such as raw log lines, can’t leak in. The runbook item is a stub until Phase 3 writes the runbook and puts the right section here.</p>
+      <pre>def build_brief(run: str, facts: dict) -&gt; str:
+    """Six numbered items. Anything else in facts, such as raw log lines, stays out."""
+    started = datetime.strptime(run, "%Y-%m-%d-%H%M")
+    deadline = started.date() if started.hour &lt; 8 else started.date() + timedelta(days=1)  # the next 08:00
+    items = [
+        "Schema diff: compare the columns of staging_customers with the columns the mapping expects: "
+        + ", ".join(facts["expected"]) + ".",
+        "Runbook: none yet.",  # a stub: Phase 3 puts the runbook section retrieved for this failure here
+        "Owner: the on-call data engineer owns customers and approves any change to it.",
+        "Target: staging_customers holds tonight's file as loaded; customers is the live table.",
+        "Rules: change nothing, and cite a tool result for every claim.",
+        f"Deadline: fixed before 08:00 on {deadline}, Sydney time.",
+    ]
+    return "\n".join(f"{n}. {item}" for n, item in enumerate(items, start=1))</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The Detector's brief: six short items and nothing else. The raw log never goes in."""
+
+import os
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import psycopg
+
+from src.pipeline.transform import current_mapping
+
+
+def run_id(timestamp: str) -&gt; str:
+    """A run's ID is its start in Sydney time: 2026-11-18T02:14 there is run 2026-11-18-0214."""
+    started = datetime.fromisoformat(timestamp).astimezone(ZoneInfo("Australia/Sydney"))
+    return started.strftime("%Y-%m-%d-%H%M")
+
+
+def gather_facts() -&gt; dict:
+    """What the brief needs from the database: the file columns the current mapping expects."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        return {"expected": list(current_mapping(conn))}
+
+
+def build_brief(run: str, facts: dict) -&gt; str:
+    """Six numbered items. Anything else in facts, such as raw log lines, stays out."""
+    started = datetime.strptime(run, "%Y-%m-%d-%H%M")
+    deadline = started.date() if started.hour &lt; 8 else started.date() + timedelta(days=1)  # the next 08:00
+    items = [
+        "Schema diff: compare the columns of staging_customers with the columns the mapping expects: "
+        + ", ".join(facts["expected"]) + ".",
+        "Runbook: none yet.",  # a stub: Phase 3 puts the runbook section retrieved for this failure here
+        "Owner: the on-call data engineer owns customers and approves any change to it.",
+        "Target: staging_customers holds tonight's file as loaded; customers is the live table.",
+        "Rules: change nothing, and cite a tool result for every claim.",
+        f"Deadline: fixed before 08:00 on {deadline}, Sydney time.",
+    ]
+    return "\n".join(f"{n}. {item}" for n, item in enumerate(items, start=1))</pre>
+      <p class="substep"><strong>2. Write the test that proves it, <code>tests/test_context.py</code>:</strong></p>
+      <p>Create the folder <code>projects/apa/tests/</code> and the file in it. pytest runs every <code>test_</code> function it finds there. The first test hands the brief facts that also carry 40,000 raw log lines, as a careless caller would, and checks three things: the brief is under 2,000 characters, it names <code>cust_status</code>, and it doesn’t contain the raw log line. The second checks the walkthrough’s run ID: 15:14 UTC on 17 November is 02:14 on 18 November in Sydney.</p>
+      <pre>"""The brief stays small and never carries the raw log."""
+
+from src.shared.context import build_brief, run_id
+
+# A known raw log line from the failed run: it must never appear in the brief.
 RAW_LOG_LINE = "2026-11-18T02:14:03Z INFO ingest-worker-7 batch 412/40000 rows=10000"
 
+# What the brief is built from, plus the raw log a careless brief would paste in.
+FACTS = {
+    "expected": ["customer_id", "name", "email", "cust_status", "signup_date", "orders"],
+    "log": [RAW_LOG_LINE] * 40_000,
+}
+
+
 def test_brief_is_small():
-    brief = build_brief("2026-11-18-0214")
+    brief = build_brief("2026-11-18-0214", FACTS)
     assert len(brief) &lt; 2_000          # characters, not tokens
     assert "cust_status" in brief
-    assert RAW_LOG_LINE not in brief     # the raw log line must not leak in</pre>
+    assert RAW_LOG_LINE not in brief   # the raw log line must not leak in
+
+
+def test_run_id_is_the_sydney_start_time():
+    assert run_id("2026-11-17T15:14:03.120Z") == "2026-11-18-0214"</pre>
       <p class="substep"><strong>3. Run it, then break it on purpose:</strong></p>
-      <pre>$ uv run pytest tests/test_context.py</pre>
-      <p class="subexpect">expect a pass. Then include the raw logs in the brief and run again — expect a failure; that's the test earning its keep</p>
-      <div class="why"><span class="kicker">Why the brief is the lesson of Phase 2</span><p>Models have limited attention and every token costs money. Dumping 40,000 log lines in is slow, expensive and makes the model worse. When agents misbehave later, the first question is always: “what was in the prompt?”</p></div>
+      <p>The test needs no database and no AWS:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run pytest tests/test_context.py</pre>
+      <p class="subexpect">expect <code>2 passed</code></p>
+      <p>Now leak the log into the brief: in <code>build_brief</code>, add the line <code>items.append("Log: " + "\n".join(facts["log"]))</code> just before the <code>return</code>, and run the test again.</p>
+      <p class="subexpect">expect <code>test_brief_is_small</code> to fail. That’s the test earning its keep. Then delete the line again, and check that both tests pass</p>
+      <div class="why"><span class="kicker">Why the brief is the lesson of Phase 2</span><p>Models have limited attention, and every token costs money. Dumping 40,000 log lines in is slow, expensive and makes the model worse. When agents misbehave later, the first question is always: “what was in the prompt?”</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">5</span>Hang the Detector off the failure branch</h4>
-      <p>Until Phase 6, the state machine's failure path calls a temporary <strong>linear runner</strong> — a plain function in <code>src/agents/runner.py</code> that calls the agents in order. The Orchestrator replaces it in Phase 6; the worker interface (job + timestamp in, result out) does not change.</p>
-      <p class="substep"><strong>1. Add an Activity and a state:</strong></p>
-      <p>In <code>01-pipeline/template.yml</code> add the Activity <code>kazi-&lt;env&gt;-apa-incident</code> and a state on the failure branch that calls it. No new IAM — Activities were widened in Phase 0. The worker gains a third handler that calls the runner (currently: just the Detector).</p>
-      <p class="subexpect">expect a renamed-column execution to run the load, fail, then invoke the incident task, and the Detector's finding to appear in the task output</p>
+    <div class="step"><h4><span class="n">5</span>Add the incident task to the pipeline stack (PR 10)</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/phase-2-detector</code>, then <code>feature/phase-2-stack</code> (new), then back · Commit: the work so far on the phase branch; <code>template.yml</code> as PR 10</p>
+      <p><strong>What you’re doing and why.</strong> You give the pipeline a third Activity, <code>incident</code>, and a new state on the failure branch, <code>Run incident</code>, between the failed load and Publish-stale. Step 6 connects the Detector to it. The state must exist in AWS before step 6 can try it, so this change goes first, in a pull request of its own. No platform change is needed: Step Functions has been allowed since Phase 0.</p>
+      <p class="substep"><strong>1. Commit the work so far, then start the stack branch:</strong></p>
+      <p>Commit steps 1 to 4 on the phase branch, so you can switch branches. <code>git status</code> must list the loop note, <code>logs_server.py</code>, <code>model.py</code>, <code>detector.py</code>, <code>context.py</code> and <code>test_context.py</code>.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add -A projects/apa
+$ git status --short
+$ git commit -m "apa: Phase 2 so far: loop note, logs tools, Detector, brief"</pre>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-2-stack</pre>
+      <p class="substep"><strong>2. Change the pipeline template in five places:</strong></p>
+      <p>All five are in <code>projects/apa/stacks/01-pipeline/template.yml</code>. The whole file follows them.</p>
+      <p><strong>The description</strong> now mentions the incident task:</p>
+      <pre>Description: &gt;-
+  APA pipeline: the raw bucket the source system writes to, the Activities the
+  Mac worker serves (ADR-012), the state machine that runs the nightly load
+  and, when the load fails, the incident task, and its 02:00 schedule,
+  disabled unless ScheduleState says otherwise.</pre>
+      <p><strong>The Activity.</strong> Add it after <code>PublishActivity</code>. It is the queue where the incident task waits for the worker:</p>
+      <pre>  IncidentActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-incident'</pre>
+      <p><strong>Its ARN in the definition.</strong> Add the third line to <code>DefinitionSubstitutions</code>:</p>
+      <pre>      DefinitionSubstitutions:
+        LoadActivityArn: !Ref LoadActivity
+        PublishActivityArn: !Ref PublishActivity
+        IncidentActivityArn: !Ref IncidentActivity</pre>
+      <p><strong>The comment and the time limit.</strong> The longest path is now three 15-minute tasks, Run load, Run incident and Publish-stale, so the execution-wide limit rises from 1800 to 2700 seconds, as Phase 1 step 2 said a new state would:</p>
+      <pre>        Comment: The nightly load. A failed load runs the incident task, publishes the last good data as stale, then fails.
+        TimeoutSeconds: 2700   # every task's 900 on the longest path added up; counts from the start, so it ends a run no worker picks up</pre>
+      <p><strong>The states.</strong> Run load’s <code>Catch</code> now goes to <code>Run incident</code> instead of <code>Publish-stale</code>. Add <code>Run incident</code> after <code>Run load</code>:</p>
+      <ul class="prose">
+        <li>Its input is the same as the load’s: the job’s name and the execution’s start time, which tells the agents which run failed.</li>
+        <li>It always goes on to <code>Publish-stale</code>. If the incident task fails too, its own <code>Catch</code> keeps that error under <code>incident_error</code>, so <code>$.error</code> still holds the load’s error for the <code>Fail</code> state.</li>
+      </ul>
+      <pre>          Run load:
+            Type: Task
+            Resource: '${LoadActivityArn}'
+            TimeoutSeconds: 900   # the Lambda maximum; counts only once a worker has taken the task
+            Parameters:
+              job: load
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.load
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: Run incident
+            Next: Publish
+          Run incident:
+            Type: Task
+            Resource: '${IncidentActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: incident
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.incident
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.incident_error   # keeps $.error, the load's error, for the Fail state
+                Next: Publish-stale
+            Next: Publish-stale</pre>
+      <p><strong>The output.</strong> Add the Activity’s ARN to the outputs, after <code>PublishActivityArn</code>:</p>
+      <pre>  IncidentActivityArn:
+    Value: !Ref IncidentActivity</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA pipeline: the raw bucket the source system writes to, the Activities the
+  Mac worker serves (ADR-012), the state machine that runs the nightly load
+  and, when the load fails, the incident task, and its 02:00 schedule,
+  disabled unless ScheduleState says otherwise.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+  ScheduleState:
+    Type: String
+    AllowedValues: [ENABLED, DISABLED]
+    Default: DISABLED
+    Description: The 02:00 schedule. ENABLED only for a test evening or the demo, and only in dev.
+
+Resources:
+  # Where the source system drops each night's file: raw/dt=YYYY-MM-DD/customers.csv.
+  RawBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub '${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-after-7-days
+            Status: Enabled
+            ExpirationInDays: 7
+
+  RawBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref RawBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt RawBucket.Arn
+              - !Sub '${RawBucket.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': 'false'
+
+  # The queues where the state machine's tasks wait until the worker on the Mac collects them.
+  LoadActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-load'
+
+  PublishActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-publish'
+
+  IncidentActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-incident'
+
+  # Activity tasks need no permissions on the state machine's role, but a state machine must have one.
+  PipelineStateMachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline-sfn'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+
+  PipelineStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline'
+      StateMachineType: STANDARD
+      RoleArn: !GetAtt PipelineStateMachineRole.Arn
+      DefinitionSubstitutions:
+        LoadActivityArn: !Ref LoadActivity
+        PublishActivityArn: !Ref PublishActivity
+        IncidentActivityArn: !Ref IncidentActivity
+      Definition:
+        Comment: The nightly load. A failed load runs the incident task, publishes the last good data as stale, then fails.
+        TimeoutSeconds: 2700   # every task's 900 on the longest path added up; counts from the start, so it ends a run no worker picks up
+        StartAt: Run load
+        States:
+          Run load:
+            Type: Task
+            Resource: '${LoadActivityArn}'
+            TimeoutSeconds: 900   # the Lambda maximum; counts only once a worker has taken the task
+            Parameters:
+              job: load
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.load
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: Run incident
+            Next: Publish
+          Run incident:
+            Type: Task
+            Resource: '${IncidentActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: incident
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.incident
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.incident_error   # keeps $.error, the load's error, for the Fail state
+                Next: Publish-stale
+            Next: Publish-stale
+          Publish:
+            Type: Task
+            Resource: '${PublishActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: publish
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.publish
+            Next: Success
+          Publish-stale:
+            Type: Task
+            Resource: '${PublishActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: publish
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.publish
+            Next: Fail
+          Success:
+            Type: Succeed
+          Fail:
+            Type: Fail
+            ErrorPath: $.error.Error   # the load's own error, so the console shows what broke
+            CausePath: $.error.Cause
+
+  # The schedule assumes this role to start the state machine, and can do nothing else.
+  ScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline-schedule'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+      Policies:
+        - PolicyName: start-the-pipeline
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: 'states:StartExecution'
+                Resource: !Ref PipelineStateMachine
+
+  NightlySchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-nightly'
+      Description: Starts the pipeline at 02:00 Sydney time, when ScheduleState is ENABLED.
+      ScheduleExpression: 'cron(0 2 * * ? *)'
+      ScheduleExpressionTimezone: Australia/Sydney
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      State: !Ref ScheduleState
+      Target:
+        Arn: !Ref PipelineStateMachine
+        RoleArn: !GetAtt ScheduleRole.Arn
+
+# What the Mac needs: the values for projects/apa/.env, and the ARN that starts a run.
+Outputs:
+  RawBucketName:
+    Value: !Ref RawBucket
+  LoadActivityArn:
+    Value: !Ref LoadActivity
+  PublishActivityArn:
+    Value: !Ref PublishActivity
+  IncidentActivityArn:
+    Value: !Ref IncidentActivity
+  StateMachineArn:
+    Value: !Ref PipelineStateMachine</pre>
+      <p class="substep"><strong>3. Check, commit, push, open the pull request and merge it:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint projects/apa/stacks/*/template.yml
+$ git add projects/apa/stacks/01-pipeline/template.yml
+$ git commit -m "apa: incident Activity and state on the failure branch"
+$ git push -u origin feature/phase-2-stack</pre>
+      <p class="subexpect">no output from cfn-lint. Both previews list an <code>Add</code> row for <code>IncidentActivity</code> and a <code>Modify</code> row for <code>PipelineStateMachine</code>. Merge, let dev deploy, and approve prod. In the Step Functions console, the state machine’s graph now shows Run load → Run incident → Publish-stale → Fail on the failure path</p>
+      <p class="substep"><strong>4. Go back to the phase branch and bring the change in:</strong></p>
+      <p>GitHub only merges a pull request whose branch is up to date with <code>main</code>, and <code>main</code> now has PR 10, so merge it into the phase branch. <code>--no-edit</code> keeps git’s own message for the merge.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull
+$ git switch feature/phase-2-detector
+$ git merge --no-edit main</pre>
+      <p>Then add the new Activity’s ARN to <code>.env</code>, where the worker reads it in step 6:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ cat &gt;&gt; .env &lt;&lt;'ENV'
+APA_INCIDENT_ACTIVITY_ARN=arn:aws:states:ap-southeast-2:456015013426:activity:kazi-dev-apa-incident
+ENV</pre>
+    </div>
+
+    <div class="step"><h4><span class="n">6</span>Hang the Detector off the failure branch</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-2-detector</code> · Commit: <code>src/agents/runner.py</code> and <code>src/worker/main.py</code>, in PR 11 at step 7</p>
+      <p><strong>What you’re doing and why.</strong> You connect the Detector to the pipeline, so a failed load starts it without you. Until Phase 6, the incident task calls a temporary <strong>linear runner</strong>: a plain function that calls the agents in order. For now that is only the Detector. The Orchestrator replaces the runner in Phase 6, and the task’s contract (job + timestamp in, result out) doesn’t change.</p>
+      <p class="substep"><strong>1. Write the runner, <code>src/agents/runner.py</code>:</strong></p>
+      <p>Its <code>handler</code> is what the worker calls for the incident task. It works out the run’s ID from the task’s timestamp, builds the brief from the database’s facts, and asks the Detector about this exact run. The load’s start time goes in the question, so the Detector reads the error lines from that time on. The Detector’s answer becomes the task’s result, under <code>finding</code>.</p>
+      <pre>"""The failure branch's task until Phase 6: a plain function that calls the agents in order.
+
+The Orchestrator replaces it in Phase 6. The task's input and output stay the same.
+"""
+
+from src.agents.detector import detect
+from src.shared.context import build_brief, gather_facts, run_id
+
+
+def handler(event: dict, context=None) -&gt; dict:
+    """Task input {"job": "incident", "timestamp": ...}: the timestamp is when the failed run started."""
+    run = run_id(event["timestamp"])
+    brief = build_brief(run, gather_facts())
+    finding = detect(f"Run {run} failed. The load started at {event['timestamp']}. "
+                     f"What broke?\n\nYour brief:\n{brief}")
+    return {"job": "incident", "run": run, "finding": finding}</pre>
+      <p class="substep"><strong>2. Give the worker a third handler:</strong></p>
+      <p>In <code>src/worker/main.py</code>, import the runner’s handler as <code>incident</code>, above the other two imports, and add a third line to <code>HANDLERS</code> for the incident Activity:</p>
+      <pre>from src.agents.runner import handler as incident
+from src.pipeline.load import handler as load
+from src.pipeline.publish_dashboard import handler as publish
+from src.shared.joblog import log
+
+# Which handler serves which Activity. The ARNs come from .env, never from the code.
+HANDLERS = {
+    os.environ["APA_LOAD_ACTIVITY_ARN"]: load,
+    os.environ["APA_PUBLISH_ACTIVITY_ARN"]: publish,
+    os.environ["APA_INCIDENT_ACTIVITY_ARN"]: incident,
+}</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""The pipeline's worker (ADR-012): serves the state machine's Activities from the Mac.
+
+It only dials out. One thread per Activity long-polls for a task, runs the matching
+handler and reports back: SendTaskSuccess with the result, or SendTaskFailure with the error.
+Run from projects/apa, and stop it with Ctrl+C:
+  AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main
+"""
+
+import json
+import os
+import socket
+import threading
+import time
+
+import boto3
+from botocore.config import Config
+
+from src.agents.runner import handler as incident
+from src.pipeline.load import handler as load
+from src.pipeline.publish_dashboard import handler as publish
+from src.shared.joblog import log
+
+# Which handler serves which Activity. The ARNs come from .env, never from the code.
+HANDLERS = {
+    os.environ["APA_LOAD_ACTIVITY_ARN"]: load,
+    os.environ["APA_PUBLISH_ACTIVITY_ARN"]: publish,
+    os.environ["APA_INCIDENT_ACTIVITY_ARN"]: incident,
+}
+
+
+def serve_one(sfn, activity_arn: str, handler) -&gt; None:
+    """Wait up to 60 s for one task; run it and report the outcome."""
+    task = sfn.get_activity_task(activityArn=activity_arn, workerName=socket.gethostname())
+    if not task.get("taskToken"):  # 60 s passed with no work
+        return
+    event = json.loads(task["input"])
+    job, started = event["job"], event["timestamp"]
+    log("task_started", job=job, started=started)
+    try:
+        result = handler(event)
+    except Exception as error:
+        log("task_failed", job=job, started=started, level="ERROR", error=str(error))
+        sfn.send_task_failure(taskToken=task["taskToken"], error=type(error).__name__, cause=str(error)[:32_000])
+    else:
+        log("task_succeeded", job=job, started=started, result=result)
+        sfn.send_task_success(taskToken=task["taskToken"], output=json.dumps(result, default=str))
+
+
+def serve(activity_arn: str, handler) -&gt; None:
+    # GetActivityTask holds the connection open for up to 60 s, so wait longer than that.
+    sfn = boto3.client("stepfunctions", config=Config(read_timeout=70))
+    while True:
+        try:
+            serve_one(sfn, activity_arn, handler)
+        except Exception as error:  # a dropped connection or an expired token must not stop the worker
+            log("worker_error", activity=activity_arn, level="ERROR", error=str(error))
+            time.sleep(5)
+
+
+def main() -&gt; None:
+    for activity_arn, handler in HANDLERS.items():
+        threading.Thread(target=serve, args=(activity_arn, handler), daemon=True).start()
+    log("worker_started", activities=list(HANDLERS))
+    try:
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        log("worker_stopped")
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p class="substep"><strong>3. Run a renamed-column execution:</strong></p>
+      <p>Start the worker in its own window. It now serves three Activities:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main</pre>
+      <p>Tonight’s file still has the renamed column from step 3, so start an execution straight away, in a second window:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
+    --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-pipeline --region ap-southeast-2</pre>
+      <p class="subexpect">expect, in the worker’s window, <code>task_failed</code> for the load, then the incident task: the Detector’s tool calls and its answer, and <code>task_succeeded</code> with the finding. Then the publish</p>
+      <p>Check how it ended, with its <code>executionArn</code>:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions describe-execution --execution-arn &lt;executionArn&gt; --query "[status, error, cause]" --region ap-southeast-2</pre>
+      <p class="subexpect">expect <code>"FAILED"</code> with the load’s error, as in Phase 1. In the console, the execution’s graph shows Run load → Run incident → Publish-stale → Fail, and Run incident’s output holds <code>incident.finding</code>: the Detector’s report</p>
+    </div>
+
+    <div class="step"><h4><span class="n">7</span>Open PR 11: the Detector</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/phase-2-detector</code> · Commit: the rest of steps 1 to 6, as PR 11</p>
+      <p><strong>What you’re doing and why.</strong> You send the Detector to <code>main</code>. The stack change already went out in PR 10, so this pull request changes nothing in AWS.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add -A projects/apa
+$ git status --short
+$ git commit -m "apa: Phase 2: the Detector on the failure branch"
+$ git push -u origin feature/phase-2-detector</pre>
+      <p class="subexpect"><code>git status</code> lists the new <code>runner.py</code> and the changed <code>src/worker/main.py</code>: the rest went in at step 5. Both previews say <code>no changes</code>. Merge, then approve <em>Deploy apa</em>’s prod step, which changes nothing</p>
     </div>
 
     <h3>Check yourself — Phase 2 is done when all of these are true</h3>
     <ul class="check">
       <li>Given a failed run, the Detector reports the missing column and cites the <code>get_table_schema</code> result.</li>
-      <li>Adding a third tool needs no change to the Detector's code (only the server and the allow-list).</li>
-      <li>The brief-size test passes, and fails when you deliberately break the brief.</li>
-      <li><code>docs/loop-note.md</code> exists and you can explain the loop in your own words.</li>
+      <li>A renamed-column execution runs the incident task, and its output holds the Detector’s finding.</li>
+      <li>Adding a third tool would need no change to the Detector’s code, only to the server and the allow-list.</li>
+      <li>The brief test passes, and fails when you deliberately break the brief.</li>
+      <li><code>docs/loop-note.md</code> exists, and you can explain the loop in your own words.</li>
+      <li>PRs 10 and 11 are merged.</li>
     </ul>
     <div class="callout warn">
       <span class="kicker">Watch out</span>
-      <p style="margin-top:6px">If the Detector “knows” the answer without calling tools, it is guessing from training data — check that your prompt and brief don't contain it. If a tool call fails, read the MCP server's error first: most failures are a wrong working directory or a missing <code>env=</code> value. Bedrock throttling shows as a rate-limit error — wait a minute; at learning volumes it is rare.</p>
+      <ul class="prose" style="margin-top:6px">
+        <li>If the Detector “knows” the answer without calling tools, it is guessing from training data. Check that your prompt and brief don’t contain the answer.</li>
+        <li>If a tool call fails, read the tool server’s error first. Most failures are a wrong working directory or a missing environment variable.</li>
+        <li>Bedrock throttling shows as a <code>ThrottlingException</code>: wait a minute and try again. At learning volumes it is rare.</li>
+      </ul>
     </div>
   </div>
 </section>
