@@ -222,6 +222,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
   </nav>
   <nav class="docnav" aria-label="Learning guide pages">
     <a href="Overview.html">Overview</a>
+    <a href="permissions-widening.html">Permissions widening</a>
     <a href="Phase_0.html">Phase 0</a>
     <a href="Phase_1.html">Phase 1</a>
     <a href="Phase_2.html">Phase 2</a>
@@ -266,9 +267,9 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       <p style="margin-top:8px">Merge each pull request before you start the next. Steps 2 and 3 work on <code>feature/phase-4-stack</code>. Steps 4 to 9 work on one branch, <code>feature/phase-4-fixer</code>, which step 10 sends as one pull request.</p>
     </div>
 
-    <div class="step"><h4><span class="n">1</span>Let the pipeline create SNS topics (PR 15, a platform change)</h4>
+    <div class="step" id="p4-s1"><h4><span class="n">1</span>Let the pipeline create SNS topics (PR 15, a platform change)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/platform-sns</code> (new) · Commit: yes, as PR 15</p>
-      <p><strong>What you’re doing and why.</strong> The approval email goes out through an SNS topic, which step 2 creates. The pipeline’s service role may not create SNS topics yet, so you add that permission in a pull request of its own and deploy it yourself, as in Phase 3 step 1. Nothing else in this phase needs a platform change: Lambda, including Function URLs and their permissions, has been allowed since Phase 0, DynamoDB since Phase 3, and a state machine needs no new permission to wait for a human.</p>
+      <p><strong>What you’re doing and why.</strong> The approval email goes out through an SNS topic, which step 2 creates. The pipeline’s service role may not create SNS topics yet, so you add that permission in a pull request of its own and deploy it yourself, as in <a href="Phase_3.html#p3-s1">Phase 3 step 1</a>. Nothing else in this phase needs a platform change: Lambda, including Function URLs and their permissions, has been allowed since Phase 0, DynamoDB since Phase 3, and a state machine needs no new permission to wait for a human.</p>
       <p class="substep"><strong>1. Start a branch and add the statement to the service role:</strong></p>
       <pre>$ cd ~/dev/aws-workbench
 $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/platform-sns</pre>
@@ -287,11 +288,11 @@ $ git commit -m "platform: let the pipeline create SNS topics"
 $ git push -u origin feature/platform-sns</pre>
       <p>Open the pull request and merge it. Merging deploys nothing.</p>
       <p class="substep"><strong>3. Deploy it by hand in dev and prod:</strong></p>
-      <p>Follow step 4 of the widening procedure near the top of this guide.</p>
+      <p>Follow <a href="permissions-widening.html#widen-s4">step 4 of the widening procedure</a>.</p>
       <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>
     </div>
 
-    <div class="step"><h4><span class="n">2</span>Write the approve endpoint and its stack</h4>
+    <div class="step" id="p4-s2"><h4><span class="n">2</span>Write the approve endpoint and its stack</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-4-stack</code> (new) · Commit: <code>src/approve/app.py</code> and the three <code>04-approval</code> files, in PR 16 at step 3</p>
       <p><strong>What you’re doing and why.</strong> A human approves the swap by clicking a link in an email. You write the small Lambda function that answers that link, the approve endpoint, and a new stack, <code>04-approval</code>, that creates it with the approvals table and the email topic. The endpoint is the only code that can write the approvals table: not your Mac, and not any agent.</p>
       <p>An email link can’t approve in one click, because mail scanners and link previewers open links on their own. So opening the link shows a confirmation page that changes nothing, and only a deliberate click on that page approves. The link carries three things: the incident’s ID, the hash of the test copy, and Step Functions’ own task token, which AWS issues, nobody can guess, and Step Functions accepts once.</p>
@@ -769,7 +770,7 @@ Outputs:
 ]</pre>
     </div>
 
-    <div class="step"><h4><span class="n">3</span>Make the state machine wait for you, then open PR 16</h4>
+    <div class="step" id="p4-s3"><h4><span class="n">3</span>Make the state machine wait for you, then open PR 16</h4>
       <p class="state">Folder: repo root, then <code>projects/apa</code> for <code>.env</code> · Branch: <code>feature/phase-4-stack</code> · Commit: the two template changes and step 2’s files, as PR 16 (never <code>.env</code>)</p>
       <p><strong>What you’re doing and why.</strong> When the incident task has built a test copy that loads cleanly, the state machine emails you the approval request and waits for your answer, for up to 30 minutes. The wait lives in Step Functions, not in a Lambda function, so a human who takes 18 minutes never hits Lambda’s 15-minute limit. If you approve, the state machine runs the incident task again, to swap the copy into live. If you reject, or don’t answer, live stays as it is: doing nothing must be safe, never a silent approval.</p>
       <p class="substep"><strong>1. Change the state machine, <code>projects/apa/stacks/01-pipeline/template.yml</code>:</strong></p>
@@ -1267,11 +1268,11 @@ ENV</pre>
       <p class="substep"><strong>7. Prove your Mac can’t approve its own work:</strong></p>
       <pre>$ AWS_PROFILE=kazi-dev-apa aws dynamodb put-item --table-name kazi-dev-apa-approvals \
     --item '{"PK":{"S":"incident#test"},"SK":{"S":"approval#test"}}' --region ap-southeast-2</pre>
-      <p class="subexpect">expect <code>AccessDeniedException</code>. IAM does apply to DynamoDB, so this proves that your Mac, and any agent running on it, can’t approve its own work. It only means something because Phase 0 step 11 gave you a profile that isn’t admin</p>
+      <p class="subexpect">expect <code>AccessDeniedException</code>. IAM does apply to DynamoDB, so this proves that your Mac, and any agent running on it, can’t approve its own work. It only means something because <a href="Phase_0.html#p0-s11">Phase 0 step 11</a> gave you a profile that isn’t admin</p>
       <div class="why"><span class="kicker">Why a confirm page and a token</span><p>The confirm page means approving needs a deliberate click. The single-use token means that click approves only this incident, this test copy, once, before it expires.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">4</span>Give each agent its own Postgres role</h4>
+    <div class="step" id="p4-s4"><h4><span class="n">4</span>Give each agent its own Postgres role</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-4-fixer</code> (new) · Commit: <code>scripts/roles.sql</code> and the seeder’s change, in PR 17 at step 10</p>
       <p><strong>What you’re doing and why.</strong> The database itself now enforces what each agent may do. Every agent gets a Postgres role. The Detector, the Diagnoser and the Verifier (Phase 5) may only read. The Fixer may read live, but write only the test copy, <code>customers_test</code>. A fifth role, the swapper, owns the tables it swaps, and only <code>swap_tables</code> uses it, after its approval check in step 8. In step 5 the tool servers start logging in as <code>apa_tools</code>, a login that can do nothing on its own and takes on the calling agent’s role. IAM roles don’t control Postgres writes, and mean nothing to the database in Docker: the Postgres role is what says no at the database.</p>
       <p class="substep"><strong>1. Start the phase’s branch:</strong></p>
@@ -1502,7 +1503,7 @@ $ docker compose exec postgres psql -U apa -d assurance -c "SET ROLE apa_fixer; 
       <div class="why"><span class="kicker">Why identity is a safety layer</span><p>Least privilege bounds the damage of a compromised or confused agent. The database role works even when all your code is wrong, because it lives in the database.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">5</span>Teach the tool servers who is calling</h4>
+    <div class="step" id="p4-s5"><h4><span class="n">5</span>Teach the tool servers who is calling</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-4-fixer</code> · Commit: <code>identity.py</code>, and the changes to <code>tools.py</code>, the two servers and the two agents, in PR 17 at step 10</p>
       <p><strong>What you’re doing and why.</strong> The tool servers stop using the owner’s login. Each server now knows which agent started it, and connects as that agent’s role, so the database enforces the boundary. The agent’s code names the agent when it starts a server, and the model can’t change that name. The owner’s <code>DATABASE_URL</code> is no longer passed to the servers at all, so “agents never hold database credentials” now holds in the code.</p>
       <p class="substep"><strong>1. Write <code>src/tools/identity.py</code>:</strong></p>
@@ -1644,7 +1645,7 @@ $ APA_AGENT=detector-01 uv run --env-file .env python -c "from src.tools.logs_se
       <p class="subexpect">expect <code>{'table': 'customers', 'columns': ['customer_id', 'name', 'email', 'cust_status', 'signup_date', 'orders']}</code></p>
     </div>
 
-    <div class="step"><h4><span class="n">6</span>Build the sandbox: <code>write_test_copy</code></h4>
+    <div class="step" id="p4-s6"><h4><span class="n">6</span>Build the sandbox: <code>write_test_copy</code></h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-4-fixer</code> · Commit: <code>src/tools/swap_server.py</code>, in PR 17 at step 10</p>
       <p><strong>What you’re doing and why.</strong> The Fixer never repairs live directly. It builds the fix in a test copy: <code>write_test_copy</code> clones live into <code>customers_test</code>, loads tonight’s file into the copy through the changed mapping, and reports the copy’s rows, errors and hash. Cloning live first makes the copy a true copy, so swapping it in later is safe. The hash is what the approval will be bound to.</p>
       <p class="substep"><strong>1. Write the Fixer’s tool server, <code>src/tools/swap_server.py</code>:</strong></p>
@@ -1727,7 +1728,7 @@ $ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM
       <div class="why"><span class="kicker">Why a sandbox, not “be careful”</span><p>“Be careful” is not a control. A table you can drop and rebuild is: the blast radius of any mistake is a table nobody depends on.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">7</span>Add the Fixer and the guardrail hook, then test each layer on its own</h4>
+    <div class="step" id="p4-s7"><h4><span class="n">7</span>Add the Fixer and the guardrail hook, then test each layer on its own</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-4-fixer</code> · Commit: <code>guardrails.py</code>, <code>fixer.py</code>, the rest of <code>tools.py</code>, <code>tests/test_guardrails.py</code> and the moto change, in PR 17 at step 10</p>
       <p><strong>What you’re doing and why.</strong> Three layers refuse a live overwrite, each in a different place: a hook in the agent (layer 1), the tool server’s check (layer 2, from step 6) and the Fixer’s Postgres role (layer 3, from step 4). You add the hook and the Fixer it guards, then test each layer on its own. With the other two out of the way, each must still refuse, and live must stay byte-identical.</p>
       <p class="substep"><strong>1. Write the hook, <code>src/shared/guardrails.py</code>:</strong></p>
@@ -1908,7 +1909,7 @@ $ uv run --env-file .env pytest tests/test_guardrails.py</pre>
       <div class="why"><span class="kicker">Why three layers</span><p>If the hook had a bug, the server would still refuse; if the server had a bug, Postgres would still refuse. So your tests must try to break in one layer at a time.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">8</span>Put the policy in the tool: <code>swap_tables</code></h4>
+    <div class="step" id="p4-s8"><h4><span class="n">8</span>Put the policy in the tool: <code>swap_tables</code></h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-4-fixer</code> · Commit: the rest of <code>swap_server.py</code>, <code>fixer.py</code> and <code>test_guardrails.py</code>, in PR 17 at step 10</p>
       <p><strong>What you’re doing and why.</strong> Swapping the test copy into live needs a human’s approval, and the check lives in the tool, not in the prompt. Before anything else, <code>swap_tables</code> reads the approvals table itself. A record matches only if it names this incident and the hash of the test copy as it is right now, hasn’t expired, and isn’t in <code>applied_approvals</code> yet. All four, or no swap. The swap records the approval in <code>applied_approvals</code> in the same transaction, so a replay fails on the key. The tool only ever reads approvals, never writes them.</p>
       <p class="substep"><strong>1. Add the swap, <code>src/tools/swap_server.py</code>:</strong></p>
@@ -2257,7 +2258,7 @@ $ uv run --env-file .env pytest tests/test_guardrails.py</pre>
       <div class="why"><span class="kicker">Why the check lives in the tool</span><p>Prompts are suggestions to a model that is good at finding reasons to proceed. Code in the tool server is a gate.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">9</span>Add the human: the approval email, and all three answers</h4>
+    <div class="step" id="p4-s9"><h4><span class="n">9</span>Add the human: the approval email, and all three answers</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-4-fixer</code> · Commit: <code>src/agents/runner.py</code>, in PR 17 at step 10</p>
       <p><strong>What you’re doing and why.</strong> The incident task now runs three agents: the Detector, the Diagnoser, then the Fixer, which builds the test copy. When the copy loads with 0 errors, the task’s result says <code>approval_needed</code> and carries the email: what broke, what was tested, exactly what changes, and what happens if you do nothing. The state machine sends it and waits. When you approve, it runs the task again with <code>job: resume</code>, and the Fixer swaps.</p>
       <p class="substep"><strong>1. Add the Fixer to the runner, <code>src/agents/runner.py</code>:</strong></p>
@@ -2384,7 +2385,7 @@ $ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM
       <p class="subexpect">expect <code>This approval link has already been used.</code></p>
     </div>
 
-    <div class="step"><h4><span class="n">10</span>Open PR 17: the Fixer</h4>
+    <div class="step" id="p4-s10"><h4><span class="n">10</span>Open PR 17: the Fixer</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/phase-4-fixer</code> · Commit: everything from steps 4 to 9, as PR 17</p>
       <p><strong>What you’re doing and why.</strong> You send the Fixer and its safety layers to <code>main</code>. The approval stack already went out in PR 16, so this pull request adds nothing in AWS.</p>
       <pre>$ cd ~/dev/aws-workbench

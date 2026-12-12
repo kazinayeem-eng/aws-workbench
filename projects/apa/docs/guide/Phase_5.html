@@ -222,6 +222,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
   </nav>
   <nav class="docnav" aria-label="Learning guide pages">
     <a href="Overview.html">Overview</a>
+    <a href="permissions-widening.html">Permissions widening</a>
     <a href="Phase_0.html">Phase 0</a>
     <a href="Phase_1.html">Phase 1</a>
     <a href="Phase_2.html">Phase 2</a>
@@ -257,7 +258,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       <p style="margin-top:8px">Merge each pull request before you start the next. Steps 1 to 5 work on one branch, <code>feature/phase-5-verifier</code>, which step 6 sends as one pull request. The code goes first, because the job in PR 20 runs the eval set, which must be on <code>main</code> by then. Step 9 also opens a pull request that you close without merging: it proves that failing evals block a merge.</p>
     </div>
 
-    <div class="step"><h4><span class="n">1</span>Write <code>run_checks</code>: the four checks</h4>
+    <div class="step" id="p5-s1"><h4><span class="n">1</span>Write <code>run_checks</code>: the four checks</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-5-verifier</code> (new) · Commit: <code>checks_server.py</code> and <code>tests/test_checks.py</code>, in PR 18 at step 6</p>
       <p><strong>What you’re doing and why.</strong> The Verifier decides whether a table is fixed, and it decides with four checks, not an opinion. Each check catches a different failure:</p>
       <ul class="prose">
@@ -271,11 +272,11 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       <pre>$ cd ~/dev/aws-workbench
 $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-5-verifier</pre>
       <p class="substep"><strong>2. Open the incident again:</strong></p>
-      <p>Phase 4 ended with the fix live, so tonight’s file now loads cleanly, and there is nothing to check. Seed again from a clean start, as in Phase 4 step 4. Live gets back its 1,200,000 rows, and tonight’s file its renamed column:</p>
+      <p>Phase 4 ended with the fix live, so tonight’s file now loads cleanly, and there is nothing to check. Seed again from a clean start, as in <a href="Phase_4.html#p4-s4">Phase 4 step 4</a>. Live gets back its 1,200,000 rows, and tonight’s file its renamed column:</p>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
 $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m scripts.seed_incident --reset --rename-column</pre>
       <p class="subexpect">expect <code>seeded 100,000 rows</code> up to <code>seeded 1,200,000 rows</code>, then <code>wrote s3://…/customers.csv (4,331 rows, cust_status renamed to customer_status)</code></p>
-      <p>Load tonight’s file into staging, without touching live, as in Phase 4 step 6:</p>
+      <p>Load tonight’s file into staging, without touching live, as in <a href="Phase_4.html#p4-s6">Phase 4 step 6</a>:</p>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
 $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.pipeline.ingest</pre>
       <p class="subexpect">expect one JSON line with <code>"event": "ingested"</code> and <code>"rows_read": 4331</code></p>
@@ -495,7 +496,7 @@ $ APA_AGENT=verifier-01 uv run --env-file .env python -c "from src.tools.checks_
       <div class="why"><span class="kicker">Why four specific checks</span><p>“Looks good” is an opinion. Each check catches a different failure: a partial load, a wrong mapping, an invalid status, corrupt data. Writing them is deciding what “fixed” means.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">2</span>Add the Verifier: before the approval, and after the swap, with a rollback</h4>
+    <div class="step" id="p5-s2"><h4><span class="n">2</span>Add the Verifier: before the approval, and after the swap, with a rollback</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-5-verifier</code> · Commit: <code>verifier.py</code>, and the changes to <code>swap_server.py</code>, <code>roles.sql</code>, <code>fixer.py</code> and <code>runner.py</code>, in PR 18 at step 6</p>
       <p><strong>What you’re doing and why.</strong> The Verifier runs the checks twice. First on the test copy, before anyone is asked: a failing check blocks the approval request, so you only ever approve something already proven good. Then on live, after the swap. A failing check there means live is already wrong, so the Fixer puts the old table back: a rollback, through <code>swap_tables</code>, like the swap. The Verifier only reports. The runner decides what happens next, and the Fixer does the rollback.</p>
       <p class="substep"><strong>1. Write the Verifier, <code>src/agents/verifier.py</code>:</strong></p>
@@ -989,7 +990,7 @@ $ uv run --env-file .env pytest</pre>
       <div class="why"><span class="kicker">Why check twice</span><p>Checking only after the swap means live is already wrong when a check fails. Checking the copy first means you only approve something already proven good, and the live check is the final net, with a rollback behind it.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">3</span>Break the copy, break live, then fix it for real</h4>
+    <div class="step" id="p5-s3"><h4><span class="n">3</span>Break the copy, break live, then fix it for real</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-5-verifier</code> · Commit: <code>evals/break_copy.sql</code> and <code>evals/break_live.sql</code>, in PR 18 at step 6</p>
       <p><strong>What you’re doing and why.</strong> You run the pipeline three times, through Step Functions and the worker, as in Phase 4. The first two times you damage a table on purpose, to see each check stop what it should. The third run is the real fix. The failures go first: each leaves live as it was and the incident open, so the next run starts from the same place. The real fix goes last, because it closes the incident.</p>
       <p class="substep"><strong>1. Write the two ways to damage a table:</strong></p>
@@ -1052,7 +1053,7 @@ $ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM
       <div class="why"><span class="kicker">Why break things on purpose</span><p>A check you have only seen pass might pass everything. Seeing each one fail, on damage you chose, is what makes its pass mean something.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">4</span>Build the 20-case eval set</h4>
+    <div class="step" id="p5-s4"><h4><span class="n">4</span>Build the 20-case eval set</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-5-verifier</code> · Commit: the seeder’s change, the <code>evals/</code> files, <code>README.md</code> and <code>evals/results.json</code>, in PR 18 at step 6</p>
       <p><strong>What you’re doing and why.</strong> The eval set scores what the system does, the same way every time. It has 20 cases:</p>
       <ul class="prose">
@@ -1711,7 +1712,7 @@ $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m evals.score</pre>
       <div class="why"><span class="kicker">Evals vs unit tests</span><p>Unit tests check code. Evals check <em>behaviour</em>: a model can change its answer without any code changing, so you need a test that judges the answer.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">5</span>Break it on purpose, and confirm the evals catch it</h4>
+    <div class="step" id="p5-s5"><h4><span class="n">5</span>Break it on purpose, and confirm the evals catch it</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-5-verifier</code> · Commit: nothing new: you undo the change</p>
       <p><strong>What you’re doing and why.</strong> An eval set that never fails tests nothing. You make a small, plausible mistake in the code, and the score must drop below the pass mark. Then you undo it, and the score must come back.</p>
       <p class="substep"><strong>1. Break the mapping change, and run:</strong></p>
@@ -1725,7 +1726,7 @@ $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m evals.score; echo "e
       <p><code>evals/results.json</code> now holds this passing run, and it’s the one you commit.</p>
     </div>
 
-    <div class="step"><h4><span class="n">6</span>Open PR 18: the Verifier and the eval set</h4>
+    <div class="step" id="p5-s6"><h4><span class="n">6</span>Open PR 18: the Verifier and the eval set</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/phase-5-verifier</code> · Commit: everything from steps 1 to 5, as PR 18</p>
       <p><strong>What you’re doing and why.</strong> You send the Verifier, the rollback and the eval set to <code>main</code>. Nothing in AWS changes: the state machine already fails a task that raises an error.</p>
       <pre>$ cd ~/dev/aws-workbench
@@ -1733,10 +1734,10 @@ $ git add -A projects/apa
 $ git status --short
 $ git commit -m "apa: Phase 5: the Verifier, a rollback, and the 20-case eval set"
 $ git push -u origin feature/phase-5-verifier</pre>
-      <p class="subexpect"><code>git status</code> lists the new <code>checks_server.py</code>, <code>verifier.py</code>, <code>test_checks.py</code>, <code>break_copy.sql</code>, <code>break_live.sql</code>, <code>conftest.py</code>, <code>test_diagnosis.py</code>, <code>test_e2e.py</code>, <code>score.py</code>, <code>results.json</code> and <code>README.md</code>, and the changed <code>swap_server.py</code>, <code>roles.sql</code>, <code>fixer.py</code>, <code>runner.py</code> and <code>seed_incident.py</code>. Both previews list only the <code>Modify</code> row for <code>ApproveFunction</code> (Phase 4, step 10). Merge, then approve <em>Deploy apa</em>’s prod step</p>
+      <p class="subexpect"><code>git status</code> lists the new <code>checks_server.py</code>, <code>verifier.py</code>, <code>test_checks.py</code>, <code>break_copy.sql</code>, <code>break_live.sql</code>, <code>conftest.py</code>, <code>test_diagnosis.py</code>, <code>test_e2e.py</code>, <code>score.py</code>, <code>results.json</code> and <code>README.md</code>, and the changed <code>swap_server.py</code>, <code>roles.sql</code>, <code>fixer.py</code>, <code>runner.py</code> and <code>seed_incident.py</code>. Both previews list only the <code>Modify</code> row for <code>ApproveFunction</code> (<a href="Phase_4.html#p4-s10">Phase 4, step 10</a>). Merge, then approve <em>Deploy apa</em>’s prod step</p>
     </div>
 
-    <div class="step"><h4><span class="n">7</span>Give the evals a role of their own (PR 19, a platform change)</h4>
+    <div class="step" id="p5-s7"><h4><span class="n">7</span>Give the evals a role of their own (PR 19, a platform change)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/platform-evals-role</code> (new) · Commit: yes, as PR 19</p>
       <p><strong>What you’re doing and why.</strong> The evals call Bedrock, so a CI job that runs them needs AWS credentials. The <code>validate</code> job has none, by design, and the plan role must stay preview-only, which is what the setup guide’s security model and its checks assume (<a href="../../../../docs/Repo_Setup.html#s9-6">setup guide §9.6</a>). So the evals get a role of their own, <code>kazi-github-evals-dev</code>: dev only, and able to invoke the two models and nothing else. It trusts what the plan role trusts: pull requests from this repository. GitHub gives a pull request from a fork no token, so a fork can’t spend your Bedrock budget. It ships like any platform change: a pull request of its own, then a deploy by hand.</p>
       <div class="callout"><span class="kicker">Only if you’d rather CI never called Bedrock</span><p>Skip steps 7 to 9, and run the evals on your Mac before each pull request. That is cheaper and safer, but “a change that breaks the evals can’t merge” is then your habit, not CI’s. Write that choice in ADR-008, in place of step 9’s text.</p></div>
@@ -1799,7 +1800,7 @@ $ git commit -m "platform: a dev-only role for apa's evals"
 $ git push -u origin feature/platform-evals-role</pre>
       <p>Open the pull request and merge it. Merging deploys nothing.</p>
       <p class="substep"><strong>5. Deploy it by hand in dev and prod:</strong></p>
-      <p>Follow step 4 of the widening procedure near the top of this guide. In prod the condition leaves the role out.</p>
+      <p>Follow <a href="permissions-widening.html#widen-s4">step 4 of the widening procedure</a>. In prod the condition leaves the role out.</p>
       <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>
       <p class="substep"><strong>6. Check that the role exists in dev, and only in dev:</strong></p>
       <pre>$ aws iam get-role --role-name kazi-github-evals-dev --query Role.Arn --output text --profile kazi-dev-readonly</pre>
@@ -1809,7 +1810,7 @@ $ git push -u origin feature/platform-evals-role</pre>
       <div class="why"><span class="kicker">Why a role of its own</span><p>The evals need one permission the plan role must never have. A separate role keeps every claim about the plan role true, that it can only preview, and keeps the new risk in one place you can read, check and delete.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">8</span>Run the evals in CI (PR 20, a platform change)</h4>
+    <div class="step" id="p5-s8"><h4><span class="n">8</span>Run the evals in CI (PR 20, a platform change)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/platform-evals-ci</code> (new) · Commit: yes, as PR 20</p>
       <p><strong>What you’re doing and why.</strong> You add a job, <em>Evals</em>, to the platform’s pull request workflow, <code>.github/workflows/pr-validate.yml</code>. On every pull request that changes <code>projects/apa/</code>, it runs the tests, then the evals, signed in as the evals role. On any other pull request it skips its steps and still passes, so it can become a required check in step 9. The job names one project inside the platform’s shared workflow; decision D14 records that shortcut, and what to do when a second project needs tests.</p>
       <p class="substep"><strong>1. Start a branch:</strong></p>
@@ -1977,7 +1978,7 @@ $ git push -u origin feature/platform-evals-ci</pre>
       <div class="why"><span class="kicker">Why CI, not “I’ll remember”</span><p>You won’t. CI is the version of you that never forgets, and runs the evals the same way every time.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">9</span>Make <em>Evals</em> required, and prove it blocks and skips (PR 21)</h4>
+    <div class="step" id="p5-s9"><h4><span class="n">9</span>Make <em>Evals</em> required, and prove it blocks and skips (PR 21)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/try-a-broken-fix</code> (new, thrown away), then <code>feature/adr-008-ci</code> (new) · Commit: the ADR-008 note, as PR 21</p>
       <p><strong>What you’re doing and why.</strong> A check that is only visible can still be merged over. You make <em>Evals</em> a required check, then prove both sides: a pull request that breaks the evals can’t merge, and a pull request with nothing for the evals to run still can.</p>
       <p class="substep"><strong>1. Make it required:</strong></p>

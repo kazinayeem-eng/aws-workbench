@@ -1,0 +1,309 @@
+<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agentic Pipeline Assurance — Learning Guide · Permissions widening</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Patrick+Hand&family=Permanent+Marker&display=swap">
+<style>
+:root{
+  --bg:#EEF0EE; --board:#FCFCF9; --sys:#E8ECEE; --ink:#1D2433; --muted:#566170; --line:#CDD2D6;
+  --agent:#2457C5; --agent-soft:#DCE7FB; --ok:#17803F; --ok-soft:#D8F0E1;
+  --bad:#CC3326; --bad-soft:#FADFDA; --warn:#8F5B00; --warn-soft:#FBEBC8;
+  --note:#FFE680; --note-ink:#2E2800;
+  --font-display:'Permanent Marker','Marker Felt','Comic Sans MS',cursive;
+  --font-hand:'Patrick Hand','Segoe Print','Comic Sans MS',cursive;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1714; --board:#15231E; --sys:#1F3029; --ink:#EDEFE8; --muted:#A6B5AD; --line:#2E4239;
+    --agent:#8DBBFF; --agent-soft:#1B3050; --ok:#7EE0A0; --ok-soft:#16392A;
+    --bad:#FF8D7B; --bad-soft:#4A211B; --warn:#EBB24D; --warn-soft:#382B0D;
+    --note:#F2D96B; --note-ink:#2A2300; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--font-body);padding:28px max(16px,env(safe-area-inset-left,0px)) 48px max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1020px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:44px}
+h1,h2,h3,p,ol,ul,dl,dd,table{margin:0}
+ul,ol{padding:0;list-style:none}
+.kicker{font:500 12px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font:400 clamp(30px,5vw,46px)/1.1 var(--font-display);text-wrap:balance;margin-top:10px}
+h2{font:400 clamp(22px,3.4vw,30px)/1.2 var(--font-display);text-wrap:balance;margin-top:8px}
+h3{font:600 17px/1.3 var(--font-body);margin-top:20px}
+.lede{margin-top:16px;max-width:66ch;font-size:17px}
+.prose{max-width:68ch}
+.prose p+p{margin-top:12px}
+.prose li{margin-top:8px;padding-left:18px;position:relative}
+.prose li::before{content:"—";position:absolute;left:0;color:var(--muted)}
+section{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.sk{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board)}
+.box{padding:18px clamp(14px,3vw,24px)}
+.box p+p{margin-top:10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font:500 13px/1.5 var(--font-mono);color:var(--muted)}
+.meta b{color:var(--ink)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font:500 12px/1.4 var(--font-mono)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.agent{background:var(--agent-soft);color:var(--agent)}
+.callout{padding:14px 16px;border:1.5px dashed var(--agent);border-radius:8px}
+.callout.warn{border-color:var(--warn)}
+.callout.bad{border-color:var(--bad)}
+.callout.ok{border-color:var(--ok)}
+.callout .kicker{color:var(--agent)}
+.callout.warn .kicker{color:var(--warn)}
+.callout.bad .kicker{color:var(--bad)}
+.callout.ok .kicker{color:var(--ok)}
+table.rows{border-collapse:collapse;width:100%;font-size:14px}
+table.rows th{text-align:left;font:500 12px/1.4 var(--font-mono);color:var(--muted);padding:8px 10px;border-bottom:1.5px solid var(--ink)}
+table.rows td{padding:9px 10px;vertical-align:top;border-bottom:1px solid var(--line)}
+table.rows td.mono,td.mono{font:400 13px/1.5 var(--font-mono)}
+.tablewrap{overflow-x:auto;background:var(--board);border:1.5px solid var(--ink);border-radius:8px;padding:4px 6px}
+pre{margin:6px 0 0;padding:12px 14px;background:var(--sys);border-radius:8px;font:400 12.5px/1.6 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
+.fig{background:var(--board);border:2px solid var(--ink);border-radius:8px 16px 8px 14px/14px 8px 16px 8px;padding:14px 6px 6px;overflow-x:auto}
+.fig svg{display:block;min-width:640px;width:100%;height:auto}
+.figcap{padding:10px 14px 12px;font-size:14px;color:var(--muted)}
+.figcap b{color:var(--ink)}
+.toc a{color:var(--agent);text-decoration:none}
+.toc li{margin-top:6px}
+.docnav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.docnav a{font:500 12px/1.4 var(--font-mono);padding:7px 11px;border:1.5px solid var(--line);border-radius:999px;color:var(--muted);text-decoration:none;background:var(--board)}
+.docnav a:hover{color:var(--ink);border-color:var(--ink)}
+.docnav a[aria-current]{color:var(--board);background:var(--ink);border-color:var(--ink)}
+.phase{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board);padding:18px clamp(14px,3vw,24px)}
+.phase h3{margin-top:0}
+.phase .meta{margin-top:8px}
+.check li{margin-top:8px;padding-left:26px;position:relative}
+.check li::before{content:"☐";position:absolute;left:0;color:var(--muted)}
+.step{border-left:3px solid var(--agent);padding:2px 0 2px 16px;margin-top:18px}
+.step h4{font:600 15.5px/1.35 var(--font-body);margin:0}
+.step h4 .n{display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--agent);color:#fff;font:600 13px/26px var(--font-mono);margin-right:8px}
+.step p{margin-top:8px;max-width:68ch}
+.step pre{margin-top:10px}
+.step .substep{margin-top:14px;font-weight:600}
+.step .subexpect{margin-top:6px;font-size:14.5px;color:var(--muted)}
+.state{width:fit-content;max-width:68ch;margin-top:8px;padding:5px 12px;border-radius:8px;background:var(--sys);font-size:14px}
+.why{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--agent);border-radius:8px;background:var(--agent-soft)}
+.why .kicker{color:var(--agent)}
+.why p{margin-top:6px;font-size:14.5px}
+.expect{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--ok);border-radius:8px;background:var(--ok-soft)}
+.expect .kicker{color:var(--ok)}
+.expect p{margin-top:6px;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--sys);color:var(--muted);font:500 12px/1.7 var(--font-mono)}
+.chip.learn{background:var(--agent-soft);color:var(--agent)}
+@media (max-width:760px){.meta{gap:6px 14px}}
+
+/* ---- Figures: phone layouts, phase links ---- */
+.fig svg.fig-tall{display:none}
+@media (max-width:760px){
+  .fig svg.fig-wide{display:none}
+  .fig svg.fig-tall{display:block;min-width:0;max-width:440px;margin:0 auto}
+}
+.fig a.plink{cursor:pointer}
+.fig a.plink rect{transition:stroke-width .15s}
+.fig a.plink:hover rect{stroke-width:2.6}
+.fig a.plink:focus{outline:none}
+.fig a.plink:focus-visible rect{stroke:var(--agent);stroke-width:3}
+
+/* ---- Step-through panel (shared with the Build Plan) ---- */
+/* ---- Step-through figures (Figure 2b approval path, Figure 4 sequence) ---- */
+.fig.stepfig{padding:0;overflow:clip}
+.fig.stepfig svg{min-width:0}
+.fig.stepfig .sp-hdr svg,.fig.stepfig .seqwrap svg{width:auto;max-width:none}
+.stepper{outline:none}
+.sp-panel{background:var(--board);border-bottom:1.5px solid var(--line);border-radius:6px 14px 0 0/12px 6px 0 0}
+.sp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 16px 6px}
+.sp-title{font:600 15px/1.3 var(--font-body)}
+.sp-sub{font-size:13px;color:var(--muted)}
+.sp-opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.seg{display:inline-flex;align-items:center;gap:8px;font:600 11px/1 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.seg .sw-wrap{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--board);color:var(--muted);font:600 12.5px/1 var(--font-body);letter-spacing:0;text-transform:none;padding:0 12px;min-height:34px;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--board)}
+.seg button:focus-visible,.sp-btn:focus-visible,.chap:focus-visible,.sp-more:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+.sp-chapters{display:flex;gap:6px;padding:4px 16px 10px;overflow-x:auto;scrollbar-width:none}
+.sp-chapters::-webkit-scrollbar{display:none}
+.chap{flex:1 0 auto;min-width:92px;min-height:44px;border:1.5px solid var(--line);background:var(--board);border-radius:10px;padding:6px 9px 7px;text-align:left;cursor:pointer;font-family:var(--font-body);color:var(--muted)}
+.chap .cname{display:block;font-size:12.5px;font-weight:600;white-space:nowrap}
+.chap .dots{display:flex;gap:3px;margin-top:6px}
+.chap .dots i{height:4px;flex:1;min-width:7px;border-radius:4px;background:var(--line)}
+.chap .dots i.done{background:var(--agent);opacity:.4}
+.chap .dots i.cur{background:var(--agent)}
+.chap.on{border-color:var(--agent);color:var(--ink);box-shadow:0 0 0 3px var(--agent-soft)}
+.sp-now{display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:start;padding:12px 16px;background:var(--sys);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sp-time{font:700 20px/1 var(--font-mono);color:var(--ink)}
+.sp-time small{display:block;margin-top:5px;font:600 11px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sp-ttl{font:700 16px/1.25 var(--font-body)}
+.sp-short{font-size:15px;margin-top:4px}
+.sp-more{appearance:none;border:0;background:none;color:var(--agent);font:600 13px var(--font-body);padding:2px 0;margin-top:4px;min-height:30px;cursor:pointer}
+.sp-more::before{content:"＋ "}
+.sp-more[aria-expanded="true"]::before{content:"－ "}
+.sp-full{margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:75ch}
+.sp-ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
+.sp-ctrl .spacer{flex:1}
+.sp-btn{appearance:none;border:1.5px solid var(--line);background:var(--board);color:var(--ink);min-height:40px;padding:0 16px;border-radius:999px;font:600 14px/1 var(--font-body);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.sp-btn.primary{background:var(--ink);border-color:var(--ink);color:var(--board)}
+.sp-btn:disabled{opacity:.45;cursor:default}
+.sp-btn:active{transform:translateY(1px)}
+.sp-speedcycle{display:none}
+.sp-cd{height:3px;background:var(--sys)}
+.sp-cd i{display:block;height:100%;width:0;background:var(--agent)}
+.sp-hdr{overflow:hidden;background:var(--board)}
+.sp-hdr svg,.sp-wrap svg{display:block}
+.sp-wrap{position:relative;overflow:auto;overscroll-behavior:contain;background:var(--board)}
+.sp-wrap.seqwrap{max-height:clamp(300px,calc(100svh - 300px),640px)}
+.sp-fresh{animation:spIn .28s ease-out}
+@keyframes spIn{from{opacity:0}to{opacity:1}}
+
+/* Phones */
+@media (max-width:760px){
+  .sp-head{padding:10px 12px 4px}
+  .sp-head .sp-titles{display:none}
+  .sp-head .sp-speed{display:none}
+  .sp-chapters{padding:4px 12px 8px}
+  .chap{min-width:82px;padding:5px 8px 6px}
+  .sp-now{grid-template-columns:1fr;gap:2px;padding:10px 14px}
+  .sp-time{display:flex;gap:10px;align-items:baseline;font-size:14px}
+  .sp-time small{margin-top:0}
+  .sp-ttl{font-size:15px}
+  .sp-short{font-size:14px}
+  .sp-ctrl{padding:8px 12px;gap:6px;flex-wrap:nowrap}
+  .sp-btn.icon{padding:0;width:42px;justify-content:center;font-size:16px}
+  .sp-btn .lbl{display:none}
+  .sp-speedcycle{display:inline-flex;padding:0 12px;font-size:13px}
+  .sp-head.only-speed{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .node.arrive rect{animation:none}
+  .sp-fresh{animation:none}
+}
+/* ---- What each phase adds (build map) ---- */
+.sp-go{display:inline-block;margin-top:6px;font:600 13px var(--font-body);color:var(--agent);text-decoration:none;min-height:30px;line-height:30px}
+.sp-go:hover{text-decoration:underline}
+.sp-go[hidden]{display:none}
+.sp-wrap.bmwrap{max-height:clamp(320px,calc(100svh - 290px),760px)}
+.bm{padding:6px 16px 16px}
+.bm-layer{display:grid;grid-template-columns:128px minmax(0,1fr);gap:4px 12px;align-items:start;padding:10px 0;border-top:1.5px dashed var(--line)}
+.bm-layer:first-child{border-top:0}
+.bm-layer.ground{border-bottom:3px solid var(--ink);border-radius:0 0 2px 2px}
+.bm-label{font:500 11px/1.3 var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding-top:9px}
+.bm-bricks{display:flex;flex-wrap:wrap;gap:6px}
+.bk{appearance:none;display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:4px 10px 4px 5px;border:1.5px solid var(--ink);border-radius:8px;background:var(--board);color:var(--ink);font:500 12.5px/1.2 var(--font-body);text-align:left;cursor:pointer;transition:opacity .3s,background-color .3s,border-color .3s,box-shadow .3s}
+.bk.mono .bk-t{font-family:var(--font-mono);font-size:11.5px}
+.bk-n{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--sys);color:var(--muted);font:700 10.5px/1 var(--font-mono);transition:background-color .3s,color .3s}
+.bk.st-todo{border-style:dashed;border-color:var(--line);background:transparent;color:var(--muted)}
+.bk.st-todo .bk-t{opacity:.6}
+.bk.st-todo .bk-n{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.bk.st-now{border-color:var(--agent);background:var(--agent-soft);box-shadow:0 0 0 2px var(--agent-soft);font-weight:600;animation:bkPop .55s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(var(--k, 0) * 90ms)}
+.bk.st-now .bk-n{background:var(--agent);color:var(--board)}
+.bk:hover{border-color:var(--agent)}
+.bk:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+@keyframes bkPop{from{opacity:0;transform:translateY(6px) scale(.86)}to{opacity:1;transform:none}}
+@media (max-width:760px){
+  .bm{padding:4px 12px 14px}
+  .bm-layer{grid-template-columns:minmax(0,1fr);gap:6px;padding:9px 0}
+  .bm-label{padding-top:0}
+  .bm-layer{padding:8px 0}
+  .bm-bricks{gap:5px}
+  .bk{font-size:12px;min-height:28px;padding:3px 9px 3px 4px;gap:6px}
+  .bk-n{width:18px;height:18px;font-size:10px}
+  .bk.mono .bk-t{font-size:10.5px}
+}
+@media (prefers-reduced-motion: reduce){ .bk.st-now{animation:none} }
+</style>
+<div class="wrap">
+
+<header>
+  <nav class="docnav" aria-label="Project documents">
+    <a href="../../../../docs/Repo_Setup.html">0 · Repo setup</a>
+    <a href="../1_Architecture_Agentic_AI_Pipeline.html">1 · Architecture</a>
+    <a href="../2_Plan_Agentic_AI_Pipeline.html">2 · Build plan</a>
+    <a href="Overview.html" aria-current="page">3 · Learning guide</a>
+  </nav>
+  <nav class="docnav" aria-label="Learning guide pages">
+    <a href="Overview.html">Overview</a>
+    <a href="permissions-widening.html" aria-current="page">Permissions widening</a>
+    <a href="Phase_0.html">Phase 0</a>
+    <a href="Phase_1.html">Phase 1</a>
+    <a href="Phase_2.html">Phase 2</a>
+    <a href="Phase_3.html">Phase 3</a>
+    <a href="Phase_4.html">Phase 4</a>
+    <a href="Phase_5.html">Phase 5</a>
+    <a href="Phase_6.html">Phase 6</a>
+    <a href="Phase_7.html">Phase 7</a>
+    <a href="Phase_8.html">Phase 8</a>
+    <a href="Appendix.html">Appendix</a>
+  </nav>
+  <p class="kicker">Learning guide &middot; v3.4</p>
+  <h1>Learning guide &middot; Permissions widening</h1>
+</header>
+
+<section aria-labelledby="widen-h">
+  <div>
+    <p class="kicker">Reference &middot; used by Phases 0, 1, 3, 4, 5, 7 and 8</p>
+    <h2 id="widen-h">The widening procedure (same every time)</h2>
+  </div>
+  <p class="state">Folder: repo root · Branch: a new <code>feature/…</code> branch for the pull request, then <code>main</code> for the deploy · Commit: <code>pipeline-identity.yml</code> only, in its own pull request</p>
+  <div class="prose">
+    <p><strong>What you’re doing and why.</strong> You let the service role create a new kind of AWS resource, before any stack asks for one. A phase that needs a new kind of resource starts with this procedure. The table at the end of this section lists each phase’s starting statement.</p>
+    <p id="widen-s1"><strong>1.</strong> Find the permissions CloudFormation needs for the new resource type (<a href="../../../../docs/Repo_Setup.html#s9-5">setup guide §9.5.1</a>).</p>
+    <p id="widen-s2"><strong>2.</strong> On a new branch, add one statement per service to the service role’s <code>stack-resources</code> policy in <code>bootstrap/workload/pipeline-identity.yml</code>. Nothing else goes in this pull request. Scope every new statement by these rules:</p>
+    <ul>
+      <li>Never <code>*</code> to clear an error.</li>
+      <li>One statement per service, with a <code>Sid</code> that says what it is for, and resources scoped to <code>kazi-&lt;env&gt;-*</code> names, for example <code>…:function:kazi-&lt;env&gt;-*</code> or <code>…:table/kazi-&lt;env&gt;-*</code>. The pipeline’s own roles are named <code>kazi-github-…</code> and <code>kazi-cfn-…</code>, so they never match <code>kazi-&lt;env&gt;-*</code>.</li>
+      <li>A few read-only actions only work on <code>*</code>: give each its own statement, with a <code>Sid</code> that says why.</li>
+      <li>IAM needs no widening: the platform already lets stacks create roles named <code>kazi-&lt;env&gt;-…</code> that carry the permissions boundary, and refuses any other role.</li>
+      <li>EC2 cannot be scoped by name, so scope it by tag instead. The pipeline tags every stack with <code>Environment</code>, <code>Project</code>, <code>ManagedBy</code> and <code>Repository</code>, and CloudFormation copies the tags onto what it creates. <a href="Phase_8.html#p8-s1">Phase 8 step 1</a> scopes EC2 by <code>Environment</code>: create calls by the request’s tag, and changes and deletes by the resource’s.</li>
+      <li>The statements in the table at the end of this section are the <em>starting set</em>: if a deploy event names one more action, add it the same way.</li>
+    </ul>
+    <p id="widen-s3" style="margin-top:12px"><strong>3.</strong> Check the template with cfn-lint, which looks for mistakes in CloudFormation templates:</p>
+  </div>
+  <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint bootstrap/workload/pipeline-identity.yml</pre>
+  <div class="prose">
+    <p>No output means it passed. Then open the pull request and merge it. Merging deploys nothing.</p>
+    <p id="widen-s4"><strong>4.</strong> Deploy it by hand, dev first, with your admin profiles. Only then open the phase’s stack pull request. To deploy, first update <code>main</code> and sign in:</p>
+  </div>
+  <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull
+$ aws sso login --sso-session kazi</pre>
+  <div class="prose">
+    <p>The deploy passes <code>GitHubSubjectPrefix</code>, your repository’s numeric identity: the value you deployed in the setup guide. A wrong one breaks the pipeline’s sign-in to AWS. To compare it with what is deployed, use your read-only profile:</p>
+  </div>
+  <pre>$ aws cloudformation describe-stacks --stack-name kazi-pipeline-identity --query "Stacks[0].Parameters" --output table --region ap-southeast-2 --profile kazi-dev-readonly</pre>
+  <div class="prose">
+    <p>Then deploy it, dev first:</p>
+  </div>
+  <pre>$ cd ~/dev/aws-workbench
+$ for env in dev prod; do
+    aws cloudformation deploy --stack-name kazi-pipeline-identity --template-file bootstrap/workload/pipeline-identity.yml --parameter-overrides OrgPrefix=kazi Environment=$env "GitHubSubjectPrefix=repo:kazinayeem-eng@341929870/aws-workbench@1427661841" --capabilities CAPABILITY_NAMED_IAM --region ap-southeast-2 --profile kazi-$env-admin
+  done</pre>
+  <div class="prose">
+    <p>Expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice.</p>
+  </div>
+  <h3>What each phase needs widened</h3>
+  <div class="tablewrap"><table class="rows">
+    <tr><th>Phase</th><th>New services</th><th>Starting statement for the service role</th></tr>
+    <tr><td>0</td><td>Lambda, CloudWatch Logs, Step Functions</td><td class="mono">lambda:* on function:kazi-&lt;env&gt;-*; logs:* on log-group:/aws/lambda/kazi-&lt;env&gt;-*, plus logs:DescribeLogGroups on * (it only works on *); states:* on stateMachine:kazi-&lt;env&gt;-* and activity:kazi-&lt;env&gt;-*. <a href="Phase_0.html#p0-s9">Phase 0 step 9</a> shows the YAML.</td></tr>
+    <tr><td>1</td><td>EventBridge Scheduler</td><td class="mono">scheduler:* on schedule/*/kazi-&lt;env&gt;-*. The schedule’s own role is already covered by the platform. <a href="Phase_1.html#p1-s1">Phase 1 step 1</a> shows the YAML.</td></tr>
+    <tr><td>2</td><td>none</td><td>— nothing to widen. The incident Activity is covered by Phase 0.</td></tr>
+    <tr><td>3</td><td>DynamoDB</td><td class="mono">dynamodb:* on table/kazi-&lt;env&gt;-*. <a href="Phase_3.html#p3-s1">Phase 3 step 1</a> shows the YAML.</td></tr>
+    <tr><td>4</td><td>SNS</td><td class="mono">sns:* on kazi-&lt;env&gt;-* topics. Function URLs and their permissions are covered by Phase 0’s lambda:*. <a href="Phase_4.html#p4-s1">Phase 4 step 1</a> shows the YAML.</td></tr>
+    <tr><td>5</td><td>A role for the CI evals (if you choose them)</td><td>Not the service role, and never the <strong>plan role</strong>: a new dev-only role, <code>kazi-github-evals-dev</code>, that can only invoke the two model ARNs (<a href="../../../../docs/Repo_Setup.html#s9-6">setup guide §9.6</a>). See <a href="Phase_5.html#p5-s7">Phase 5 step 7</a>.</td></tr>
+    <tr><td>6</td><td>none</td><td>— nothing to widen. Orchestration is code and local A2A.</td></tr>
+    <tr><td>7</td><td>CloudWatch dashboards</td><td class="mono">cloudwatch:* on dashboard/kazi-&lt;env&gt;-* (dashboard ARNs have no Region). <a href="Phase_7.html#p7-s1">Phase 7 step 1</a> shows the YAML.</td></tr>
+    <tr><td>8</td><td>RDS, VPC networking, Secrets Manager</td><td class="mono">rds:* on kazi-&lt;env&gt;-* instances, subnet groups and snapshots, and creating an instance with RDS’s default parameter and option groups; iam:CreateServiceLinkedRole only for rds.amazonaws.com; secretsmanager:* on secret:rds!* (RDS names the managed password itself); EC2 create calls scoped by the Environment request tag, changes and deletes by the Environment resource tag, plus the EC2 Describe* reads on *. <a href="Phase_8.html#p8-s1">Phase 8 step 1</a> shows the YAML.</td></tr>
+  </table></div>
+</section>
+
+<nav class="docnav" aria-label="Previous and next page">
+  <a href="Overview.html">← Overview</a>
+  <a href="Phase_0.html">Phase 0 →</a>
+</nav>
+
+<footer>
+  <p class="kicker">Agentic Pipeline Assurance — Learning Guide v3.4 — 11 Dec 2026</p>
+  <p style="margin-top:8px;font-size:14px;color:var(--muted)">Companion to the <em>Build Plan v2.4</em> (12 ADRs; ADR-011 and ADR-012 draft until the plan is approved), built on the repo setup guide. The plan is the map — architecture, decisions, cost model. This guide is the route — one step at a time, with the why attached.</p>
+</footer>
+</div>
+</body></html>

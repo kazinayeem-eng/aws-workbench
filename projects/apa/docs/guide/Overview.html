@@ -222,6 +222,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
   </nav>
   <nav class="docnav" aria-label="Learning guide pages">
     <a href="Overview.html" aria-current="page">Overview</a>
+    <a href="permissions-widening.html">Permissions widening</a>
     <a href="Phase_0.html">Phase 0</a>
     <a href="Phase_1.html">Phase 1</a>
     <a href="Phase_2.html">Phase 2</a>
@@ -265,7 +266,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
     <p><strong>Conventions:</strong></p>
     <ul>
       <li><strong>Commands.</strong> A line that starts with <code>$</code> is a command you type in your Mac’s terminal (zsh). Type it without the <code>$</code>.</li>
-      <li><strong>Folders.</strong> The widening procedure below and every step start with a grey line that names the folder to work in, the branch to be on and what gets committed. Every command block that depends on the folder starts with its own <code>cd</code>: the repo root is <code>~/dev/aws-workbench</code>, and the project folder is <code>~/dev/aws-workbench/projects/apa</code>.</li>
+      <li><strong>Folders.</strong> The <a href="permissions-widening.html">widening procedure</a> and every step start with a grey line that names the folder to work in, the branch to be on and what gets committed. Every command block that depends on the folder starts with its own <code>cd</code>: the repo root is <code>~/dev/aws-workbench</code>, and the project folder is <code>~/dev/aws-workbench/projects/apa</code>.</li>
       <li><strong>Region.</strong> <code>ap-southeast-2</code> (Sydney) is the region everywhere. If a console page shows another region, switch it first.</li>
       <li><strong>Secrets.</strong> Never paste AWS keys, passwords or tokens into the repo, a chat or a screenshot.</li>
     </ul>
@@ -274,7 +275,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
   <div class="tablewrap"><table class="rows">
     <tr><th>Profile</th><th>What it is</th><th>Use it for</th></tr>
     <tr><td class="mono" style="white-space:nowrap">kazi-dev-admin</td><td>The human administrator of the dev account</td><td>Platform deploys and one-off checks. Never agent code.</td></tr>
-    <tr><td class="mono" style="white-space:nowrap">kazi-dev-apa</td><td>The scoped runtime role. You add this profile in Phase 0, step 11</td><td>Everything the system does: Bedrock, S3, DynamoDB, Step Functions</td></tr>
+    <tr><td class="mono" style="white-space:nowrap">kazi-dev-apa</td><td>The scoped runtime role. You add this profile in <a href="Phase_0.html#p0-s11">Phase 0, step 11</a></td><td>Everything the system does: Bedrock, S3, DynamoDB, Step Functions</td></tr>
     <tr><td class="mono" style="white-space:nowrap">kazi-dev-readonly</td><td>Read-only access to the dev account</td><td>Looking</td></tr>
   </table></div>
   <div class="prose">
@@ -342,66 +343,14 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
   <div class="prose">
     <p><strong>What starts a deploy.</strong> <em>Deploy apa</em> runs after a merge to <code>main</code> that changes any of these (<a href="../../../../docs/Repo_Setup.html#s8-2">setup guide §8.2</a> explains the list):</p>
     <ul>
-      <li><code>projects/apa/</code>, except its Markdown files and its <code>docs/</code> folder. That includes Python-only changes: the stacks then report no changes, apart from the approve endpoint’s code from Phase 4 on (Phase 4, step 10), and you approve the prod step anyway.</li>
+      <li><code>projects/apa/</code>, except its Markdown files and its <code>docs/</code> folder. That includes Python-only changes: the stacks then report no changes, apart from the approve endpoint’s code from Phase 4 on (<a href="Phase_4.html#p4-s10">Phase 4, step 10</a>), and you approve the prod step anyway.</li>
       <li>Anything in the repo root’s <code>scripts/</code> folder, which holds the platform’s preview and deploy scripts.</li>
       <li>The shared deploy workflow, <code>.github/workflows/deploy-project.yml</code>, or this project’s own, <code>.github/workflows/deploy-apa.yml</code>.</li>
     </ul>
     <p style="margin-top:12px">A merge that changes none of these deploys nothing: for example, one that only changes Markdown files in <code>projects/apa/</code>, the <code>projects/apa/docs/</code> folder or this guide. You can also start a deploy by hand: <em>Actions → Deploy apa → Run workflow</em>.</p>
-    <p style="margin-top:12px"><strong>Platform changes are the exception.</strong> The pipeline can’t change its own permissions, by design. When a phase needs a new AWS service, you widen the service role, which is defined in <code>bootstrap/workload/pipeline-identity.yml</code>. That change goes through its own pull request. Merging it deploys nothing: you then deploy it by hand in dev and prod (<a href="../../../../docs/Repo_Setup.html#s9-5">setup guide §9.5</a>). It is still a reviewed CloudFormation deployment, never an ad-hoc console change. The procedure is below.</p>
+    <p style="margin-top:12px"><strong>Platform changes are the exception.</strong> The pipeline can’t change its own permissions, by design. When a phase needs a new AWS service, you widen the service role, which is defined in <code>bootstrap/workload/pipeline-identity.yml</code>. That change goes through its own pull request. Merging it deploys nothing: you then deploy it by hand in dev and prod (<a href="../../../../docs/Repo_Setup.html#s9-5">setup guide §9.5</a>). It is still a reviewed CloudFormation deployment, never an ad-hoc console change. The procedure is on its own page: <a href="permissions-widening.html">Permissions widening</a>.</p>
     <p><strong>What Preview does and doesn’t prove.</strong> Preview checks the template and the names, not whether the service role is <em>allowed</em> to create each resource. A missing permission only shows up at deploy time, as an <code>AccessDenied</code> event. A failed first deploy leaves the stack in <code>ROLLBACK_COMPLETE</code>, and you must delete it by hand before you retry (<a href="../../../../docs/runbooks.md#a-deploy-failed">runbook: A deploy failed</a>). So “widen first, then add the stack” is a habit you keep: CI doesn’t enforce it.</p>
   </div>
-  <h3>The widening procedure (same every time)</h3>
-  <p class="state">Folder: repo root · Branch: a new <code>feature/…</code> branch for the pull request, then <code>main</code> for the deploy · Commit: <code>pipeline-identity.yml</code> only, in its own pull request</p>
-  <div class="prose">
-    <p><strong>What you’re doing and why.</strong> You let the service role create a new kind of AWS resource, before any stack asks for one. A phase that needs a new kind of resource starts with this procedure. The table at the end of this section lists each phase’s starting statement.</p>
-    <p><strong>1.</strong> Find the permissions CloudFormation needs for the new resource type (<a href="../../../../docs/Repo_Setup.html#s9-5">setup guide §9.5.1</a>).</p>
-    <p><strong>2.</strong> On a new branch, add one statement per service to the service role’s <code>stack-resources</code> policy in <code>bootstrap/workload/pipeline-identity.yml</code>. Nothing else goes in this pull request. Scope every new statement by these rules:</p>
-    <ul>
-      <li>Never <code>*</code> to clear an error.</li>
-      <li>One statement per service, with a <code>Sid</code> that says what it is for, and resources scoped to <code>kazi-&lt;env&gt;-*</code> names, for example <code>…:function:kazi-&lt;env&gt;-*</code> or <code>…:table/kazi-&lt;env&gt;-*</code>. The pipeline’s own roles are named <code>kazi-github-…</code> and <code>kazi-cfn-…</code>, so they never match <code>kazi-&lt;env&gt;-*</code>.</li>
-      <li>A few read-only actions only work on <code>*</code>: give each its own statement, with a <code>Sid</code> that says why.</li>
-      <li>IAM needs no widening: the platform already lets stacks create roles named <code>kazi-&lt;env&gt;-…</code> that carry the permissions boundary, and refuses any other role.</li>
-      <li>EC2 cannot be scoped by name, so scope it by tag instead. The pipeline tags every stack with <code>Environment</code>, <code>Project</code>, <code>ManagedBy</code> and <code>Repository</code>, and CloudFormation copies the tags onto what it creates. Phase 8 step 1 scopes EC2 by <code>Environment</code>: create calls by the request’s tag, and changes and deletes by the resource’s.</li>
-      <li>The statements in the table at the end of this section are the <em>starting set</em>: if a deploy event names one more action, add it the same way.</li>
-    </ul>
-    <p style="margin-top:12px"><strong>3.</strong> Check the template with cfn-lint, which looks for mistakes in CloudFormation templates:</p>
-  </div>
-  <pre>$ cd ~/dev/aws-workbench
-$ uv run cfn-lint bootstrap/workload/pipeline-identity.yml</pre>
-  <div class="prose">
-    <p>No output means it passed. Then open the pull request and merge it. Merging deploys nothing.</p>
-    <p><strong>4.</strong> Deploy it by hand, dev first, with your admin profiles. Only then open the phase’s stack pull request. To deploy, first update <code>main</code> and sign in:</p>
-  </div>
-  <pre>$ cd ~/dev/aws-workbench
-$ git switch main &amp;&amp; git pull
-$ aws sso login --sso-session kazi</pre>
-  <div class="prose">
-    <p>The deploy passes <code>GitHubSubjectPrefix</code>, your repository’s numeric identity: the value you deployed in the setup guide. A wrong one breaks the pipeline’s sign-in to AWS. To compare it with what is deployed, use your read-only profile:</p>
-  </div>
-  <pre>$ aws cloudformation describe-stacks --stack-name kazi-pipeline-identity --query "Stacks[0].Parameters" --output table --region ap-southeast-2 --profile kazi-dev-readonly</pre>
-  <div class="prose">
-    <p>Then deploy it, dev first:</p>
-  </div>
-  <pre>$ cd ~/dev/aws-workbench
-$ for env in dev prod; do
-    aws cloudformation deploy --stack-name kazi-pipeline-identity --template-file bootstrap/workload/pipeline-identity.yml --parameter-overrides OrgPrefix=kazi Environment=$env "GitHubSubjectPrefix=repo:kazinayeem-eng@341929870/aws-workbench@1427661841" --capabilities CAPABILITY_NAMED_IAM --region ap-southeast-2 --profile kazi-$env-admin
-  done</pre>
-  <div class="prose">
-    <p>Expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice.</p>
-  </div>
-  <h3>What each phase needs widened</h3>
-  <div class="tablewrap"><table class="rows">
-    <tr><th>Phase</th><th>New services</th><th>Starting statement for the service role</th></tr>
-    <tr><td>0</td><td>Lambda, CloudWatch Logs, Step Functions</td><td class="mono">lambda:* on function:kazi-&lt;env&gt;-*; logs:* on log-group:/aws/lambda/kazi-&lt;env&gt;-*, plus logs:DescribeLogGroups on * (it only works on *); states:* on stateMachine:kazi-&lt;env&gt;-* and activity:kazi-&lt;env&gt;-*. Phase 0 step 9 shows the YAML.</td></tr>
-    <tr><td>1</td><td>EventBridge Scheduler</td><td class="mono">scheduler:* on schedule/*/kazi-&lt;env&gt;-*. The schedule’s own role is already covered by the platform. Phase 1 step 1 shows the YAML.</td></tr>
-    <tr><td>2</td><td>none</td><td>— nothing to widen. The incident Activity is covered by Phase 0.</td></tr>
-    <tr><td>3</td><td>DynamoDB</td><td class="mono">dynamodb:* on table/kazi-&lt;env&gt;-*. Phase 3 step 1 shows the YAML.</td></tr>
-    <tr><td>4</td><td>SNS</td><td class="mono">sns:* on kazi-&lt;env&gt;-* topics. Function URLs and their permissions are covered by Phase 0’s lambda:*. Phase 4 step 1 shows the YAML.</td></tr>
-    <tr><td>5</td><td>A role for the CI evals (if you choose them)</td><td>Not the service role, and never the <strong>plan role</strong>: a new dev-only role, <code>kazi-github-evals-dev</code>, that can only invoke the two model ARNs (<a href="../../../../docs/Repo_Setup.html#s9-6">setup guide §9.6</a>). See Phase 5 step 7.</td></tr>
-    <tr><td>6</td><td>none</td><td>— nothing to widen. Orchestration is code and local A2A.</td></tr>
-    <tr><td>7</td><td>CloudWatch dashboards</td><td class="mono">cloudwatch:* on dashboard/kazi-&lt;env&gt;-* (dashboard ARNs have no Region). Phase 7 step 1 shows the YAML.</td></tr>
-    <tr><td>8</td><td>RDS, VPC networking, Secrets Manager</td><td class="mono">rds:* on kazi-&lt;env&gt;-* instances, subnet groups and snapshots, and creating an instance with RDS’s default parameter and option groups; iam:CreateServiceLinkedRole only for rds.amazonaws.com; secretsmanager:* on secret:rds!* (RDS names the managed password itself); EC2 create calls scoped by the Environment request tag, changes and deletes by the Environment resource tag, plus the EC2 Describe* reads on *. Phase 8 step 1 shows the YAML.</td></tr>
-  </table></div>
 </section>
 
 <section aria-labelledby="map-h">
@@ -471,7 +420,7 @@ $ for env in dev prod; do
 </section>
 
 <nav class="docnav" aria-label="Previous and next page">
-  <a href="Phase_0.html">Phase 0 →</a>
+  <a href="permissions-widening.html">Permissions widening →</a>
 </nav>
 
 <footer>

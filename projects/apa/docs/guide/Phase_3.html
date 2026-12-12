@@ -222,6 +222,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
   </nav>
   <nav class="docnav" aria-label="Learning guide pages">
     <a href="Overview.html">Overview</a>
+    <a href="permissions-widening.html">Permissions widening</a>
     <a href="Phase_0.html">Phase 0</a>
     <a href="Phase_1.html">Phase 1</a>
     <a href="Phase_2.html">Phase 2</a>
@@ -263,9 +264,9 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       <p style="margin-top:8px">Merge each pull request before you start the next. Steps 3 to 8 work on one branch, <code>feature/phase-3-diagnoser</code>, which step 9 sends as one pull request.</p>
     </div>
 
-    <div class="step"><h4><span class="n">1</span>Let the pipeline create DynamoDB tables (PR 12, a platform change)</h4>
+    <div class="step" id="p3-s1"><h4><span class="n">1</span>Let the pipeline create DynamoDB tables (PR 12, a platform change)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/platform-dynamodb</code> (new) · Commit: yes, as PR 12</p>
-      <p><strong>What you’re doing and why.</strong> The Diagnoser’s memory lives in a DynamoDB table, which step 2 creates. The pipeline’s service role may not create DynamoDB tables yet, so you add that permission in a pull request of its own and deploy it yourself, as in Phase 1 step 1. Titan, the embedding model, needs no platform change: your Mac calls it as the runtime role, which may already call it.</p>
+      <p><strong>What you’re doing and why.</strong> The Diagnoser’s memory lives in a DynamoDB table, which step 2 creates. The pipeline’s service role may not create DynamoDB tables yet, so you add that permission in a pull request of its own and deploy it yourself, as in <a href="Phase_1.html#p1-s1">Phase 1 step 1</a>. Titan, the embedding model, needs no platform change: your Mac calls it as the runtime role, which may already call it.</p>
       <p class="substep"><strong>1. Start a branch and add the statement to the service role:</strong></p>
       <pre>$ cd ~/dev/aws-workbench
 $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/platform-dynamodb</pre>
@@ -284,11 +285,11 @@ $ git commit -m "platform: let the pipeline create DynamoDB tables"
 $ git push -u origin feature/platform-dynamodb</pre>
       <p>Open the pull request and merge it. Merging deploys nothing.</p>
       <p class="substep"><strong>3. Deploy it by hand in dev and prod:</strong></p>
-      <p>Follow step 4 of the widening procedure near the top of this guide.</p>
+      <p>Follow <a href="permissions-widening.html#widen-s4">step 4 of the widening procedure</a>.</p>
       <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>
     </div>
 
-    <div class="step"><h4><span class="n">2</span>Create the memory table (PR 13)</h4>
+    <div class="step" id="p3-s2"><h4><span class="n">2</span>Create the memory table (PR 13)</h4>
       <p class="state">Folder: repo root, then <code>projects/apa</code> for <code>.env</code> · Branch: <code>feature/phase-3-stack</code> (new) · Commit: the stack files, as PR 13 (never <code>.env</code>)</p>
       <p><strong>What you’re doing and why.</strong> You create the table the memory tools will use, <code>kazi-&lt;env&gt;-apa-memory</code> (the Plan’s <code>apa-memory</code>), in a new stack, <code>03-memory</code>. It goes first, so the code in steps 3 to 8 has a real table to talk to. It holds two kinds of memory:</p>
       <ul class="prose">
@@ -517,7 +518,7 @@ APA_MEMORY_TABLE=kazi-dev-apa-memory
 ENV</pre>
     </div>
 
-    <div class="step"><h4><span class="n">3</span>Write the runbook and the data contract</h4>
+    <div class="step" id="p3-s3"><h4><span class="n">3</span>Write the runbook and the data contract</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-3-diagnoser</code> (new) · Commit: the two files in <code>docs/</code>, in PR 14 at step 9</p>
       <p><strong>What you’re doing and why.</strong> You write the two documents the Diagnoser retrieves: the runbook for column renames, and the data contract for the <code>customers</code> table. RAG only works if something worth retrieving exists, and these are it. The text below is an example you can use as it is. If you write your own, keep the headings: each heading becomes a searchable section, and step 4’s retrieval test expects these.</p>
       <p class="substep"><strong>1. Start the phase’s branch:</strong></p>
@@ -565,7 +566,7 @@ The customers table is the analytics copy of the source system's customer record
       <div class="why"><span class="kicker">Why write docs for a machine</span><p>A runbook written for the agent is also one for the human, and writing it forces you to decide what the correct procedure actually is.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">4</span>Chunk, embed, and store them in pgvector</h4>
+    <div class="step" id="p3-s4"><h4><span class="n">4</span>Chunk, embed, and store them in pgvector</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-3-diagnoser</code> · Commit: <code>model.py</code>, <code>index_docs.py</code> and <code>evals/test_retrieval.py</code>, in PR 14 at step 9</p>
       <p><strong>What you’re doing and why.</strong> You make the two documents searchable by meaning. Each document is split into chunks, one per section; each chunk is turned into an embedding by Titan, the embedding model in Bedrock; and the chunks and their embeddings go into a Postgres table with a <code>vector</code> column, which the pgvector extension from Phase 0 provides.</p>
       <p class="substep"><strong>1. Add Titan to the model settings, <code>src/shared/model.py</code>:</strong></p>
@@ -773,7 +774,7 @@ $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env pytest evals/test_retrieval.py
       <div class="why"><span class="kicker">What an embedding is</span><p>A list of 1,024 numbers capturing meaning: texts that mean similar things get similar numbers, so the database answers “most similar chunk” with arithmetic instead of keyword matching. Chunking matters because you want the one paragraph that answers the question, not the whole manual.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">5</span>Add the runbook and memory tool servers</h4>
+    <div class="step" id="p3-s5"><h4><span class="n">5</span>Add the runbook and memory tool servers</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-3-diagnoser</code> · Commit: <code>src/shared/tools.py</code>, the Detector’s change and the two servers, in PR 14 at step 9</p>
       <p><strong>What you’re doing and why.</strong> You give the Diagnoser two more tool servers: one that searches the runbook, and one for memory. Memory is reached <strong>only through these tools</strong>, <code>save_note(incident, note)</code> and <code>recall_lessons(topic)</code>, never directly by an agent. The notes are also how the Orchestrator picks an incident back up after the approval wait in Phase 6.</p>
       <p class="substep"><strong>1. Write one helper for every agent’s tools, <code>src/shared/tools.py</code>:</strong></p>
@@ -952,7 +953,7 @@ $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -c "from src.tools.memo
       <div class="why"><span class="kicker">Why two kinds of memory</span><p>If you can’t tell which kind a piece of information is, you can’t design memory at all.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">6</span>Write the Diagnoser, with grounding in code</h4>
+    <div class="step" id="p3-s6"><h4><span class="n">6</span>Write the Diagnoser, with grounding in code</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-3-diagnoser</code> · Commit: <code>src/agents/diagnoser.py</code> and <code>tests/test_grounding.py</code>, in PR 14 at step 9</p>
       <p><strong>What you’re doing and why.</strong> You write the Diagnoser: an agent that retrieves before it explains, and whose answer is checked in code. Every claim in its diagnosis must carry a source, a tool result, a runbook section or a lesson. After the model answers, a small function checks each claim, and any claim without a real source becomes “unknown”.</p>
       <p class="substep"><strong>1. Write <code>src/agents/diagnoser.py</code>:</strong></p>
@@ -1138,7 +1139,7 @@ $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.agents.diagnoser
       <div class="why"><span class="kicker">Why grounding must be code</span><p>A prompt says “please cite sources”; a model under pressure still invents a confident answer. Code that checks the output can’t be talked out of it. This is the pattern of the whole project: important rules live in code, and the prompt is a suggestion.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">7</span>Prove memory is load-bearing: run the Diagnoser without the lesson</h4>
+    <div class="step" id="p3-s7"><h4><span class="n">7</span>Prove memory is load-bearing: run the Diagnoser without the lesson</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-3-diagnoser</code> · Commit: nothing</p>
       <p><strong>What you’re doing and why.</strong> You delete the September lesson for a moment and ask again. If the suggested fix changes, memory is load-bearing, not decorative.</p>
       <p class="substep"><strong>1. Delete the lesson:</strong></p>
@@ -1152,7 +1153,7 @@ $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.agents.diagnoser
       <div class="callout"><span class="kicker">Only if /tmp/lesson.json is gone</span><p>macOS clears <code>/tmp</code> when it restarts. Write the file again with the command in step 5, sub-step 4.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">8</span>Add the Diagnoser to the runner, and the runbook to the brief</h4>
+    <div class="step" id="p3-s8"><h4><span class="n">8</span>Add the Diagnoser to the runner, and the runbook to the brief</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-3-diagnoser</code> · Commit: <code>context.py</code>, <code>test_context.py</code> and <code>runner.py</code>, in PR 14 at step 9</p>
       <p><strong>What you’re doing and why.</strong> The incident task now runs two agents in order: the Detector, then the Diagnoser with the Detector’s finding. And the brief’s runbook item, a stub since Phase 2, now names the section retrieval finds for this kind of failure.</p>
       <p class="substep"><strong>1. Put the runbook in the brief, <code>src/shared/context.py</code>:</strong></p>
@@ -1270,7 +1271,7 @@ $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main</pre
       <p class="subexpect">expect the execution to end <code>FAILED</code>, as in Phase 2, and Run incident’s output in the console to hold both <code>incident.finding</code> and <code>incident.diagnosis</code>, with the diagnosis’s five lines and their sources</p>
     </div>
 
-    <div class="step"><h4><span class="n">9</span>Open PR 14: the Diagnoser</h4>
+    <div class="step" id="p3-s9"><h4><span class="n">9</span>Open PR 14: the Diagnoser</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/phase-3-diagnoser</code> · Commit: everything from steps 3 to 8, as PR 14</p>
       <p><strong>What you’re doing and why.</strong> You send the Diagnoser to <code>main</code>. The table already went out in PR 13, so this pull request changes nothing in AWS.</p>
       <pre>$ cd ~/dev/aws-workbench
