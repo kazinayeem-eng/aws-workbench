@@ -4874,106 +4874,2177 @@ $ git push -u origin feature/phase-3-diagnoser</pre>
   </div>
   <div class="phase">
     <h3>The idea</h3>
-    <p class="prose" style="margin-top:8px">The most important phase. The Fixer can repair the table — and it <em>cannot</em> destroy it. Five safety ideas stack here, each enforced in a different place so no single failure removes the protection: the sandbox (test before touching the real thing), the guardrail (block dangerous calls before they land), the policy (the swap needs an approval record), identity (the Fixer literally lacks permission to write production) and the human (a person approves). If you remember one phase in an interview, remember this one.</p>
+    <div class="prose" style="margin-top:8px">
+      <p>The most important phase. The Fixer can repair the table, and it <em>cannot</em> destroy it. Five safety ideas stack here, each enforced in a different place, so no single failure removes the protection:</p>
+      <ul>
+        <li><strong>The human</strong>: a person approves the change, from an email.</li>
+        <li><strong>Identity</strong>: the Fixer’s database role lacks the permission to write the live table.</li>
+        <li><strong>The sandbox</strong>: the fix is tested on a copy before it touches the real thing.</li>
+        <li><strong>The guardrail</strong>: a dangerous call is blocked before it lands.</li>
+        <li><strong>The policy</strong>: the swap into live needs a matching approval record.</li>
+      </ul>
+      <p>If you remember one phase in an interview, remember this one.</p>
+    </div>
     <div class="chips"><span class="chip learn">You will learn</span><span class="chip">Sandboxing</span><span class="chip">Guardrail hooks</span><span class="chip">Policy enforcement</span><span class="chip">Postgres roles &amp; IAM</span><span class="chip">Human-in-the-loop</span><span class="chip">Negative testing</span></div>
-
-    <div class="step"><h4><span class="n">1</span>Build the sandbox: write_test_copy</h4>
-      <p>Cloning from live first is what makes a swap safe — the test copy starts as a true copy of live. The Fixer always works here first.</p>
-      <p class="substep"><strong>1. Add the <code>write_test_copy(mapping)</code> tool:</strong></p>
-      <p>It clones live into <code>customers_test</code>, loads tonight's file into it with mapping v2 (<code>customer_status</code> → <code>cust_status</code>), and returns the row count, error count and a <strong>hash</strong> of the copy. The hash is what the approval will be bound to.</p>
-      <p class="substep"><strong>2. Read its code twice, confirm it never touches live, then run it:</strong></p>
-      <p class="subexpect">expect <code>customers_test</code> to be a clone of live with the new mapping applied and 0 load errors, while <code>customers</code> is unchanged</p>
-      <div class="why"><span class="kicker">Why a sandbox, not “be careful”</span><p>“Be careful” is not a control. A table you can drop and rebuild is: the blast radius of any mistake is a table nobody depends on.</p></div>
+    <div class="callout" style="margin-top:14px">
+      <span class="kicker">Phase 4 is three pull requests</span>
+      <ul class="prose" style="margin-top:6px">
+        <li><strong>PR 15</strong> (step 1): a platform change, so the pipeline may create SNS topics.</li>
+        <li><strong>PR 16</strong> (step 3): the approval stack, <code>04-approval</code>, with the approvals table, the approve endpoint and the topic that emails you; the state machine’s wait for your answer; and the runtime role’s permission to read approvals.</li>
+        <li><strong>PR 17</strong> (step 10): the Fixer and its safety layers: the database roles, the test copy, the guardrails, the swap’s approval check, and the runner’s third agent.</li>
+      </ul>
+      <p style="margin-top:8px">Merge each pull request before you start the next. Steps 2 and 3 work on <code>feature/phase-4-stack</code>. Steps 4 to 9 work on one branch, <code>feature/phase-4-fixer</code>, which step 10 sends as one pull request.</p>
     </div>
 
-    <div class="step"><h4><span class="n">2</span>Add the three guardrail layers: hook, tool server, Postgres role</h4>
-      <p>Three independent layers; each must refuse on its own.</p>
-      <p class="substep"><strong>1. The Strands hook:</strong></p>
-      <p>Attach a hook that runs before each tool call. If a call would overwrite live <code>customers</code> in one step, it blocks it, logs the attempt and returns “use the test copy first”.</p>
-      <p class="substep"><strong>2. Tool-server authorisation:</strong></p>
-      <p>The MCP server knows which agent is calling and refuses a live write from the Fixer — in the server, not the prompt.</p>
-      <p class="substep"><strong>3. A Postgres role that cannot write production:</strong></p>
-      <p>Even a call that passed both layers fails at the database (step 3).</p>
-      <p class="substep"><strong>4. A negative test for each layer on its own:</strong></p>
-      <p>Disable the hook → the server still refuses. Bypass the server → Postgres still refuses. Each time assert live is byte-identical (row count and content hash).</p>
-      <p class="subexpect">each blocked attempt is logged, the model re-plans onto the test copy, and live's row count and hash are unchanged — for each layer tested alone</p>
-      <div class="why"><span class="kicker">Why three layers</span><p>If the hook had a bug, the server still refuses; if the server had a bug, Postgres still refuses. Your test must try to break in one layer at a time.</p></div>
-    </div>
-
-    <div class="step"><h4><span class="n">3</span>Give each agent its own Postgres role — and teach the server who is calling</h4>
-      <p class="substep"><strong>1. Create the roles with a SQL file:</strong></p>
-      <p>Put it in <code>scripts/roles.sql</code> and run it with <code>docker compose exec</code>. Detector, Diagnoser and Verifier get read-only roles. The Fixer's role can read production and write staging (<code>customers_test</code>) but <strong>cannot write production</strong>. A separate <code>swapper</code> role is used by <code>swap_tables</code> only, after its approval check. Also create the <code>applied_approvals</code> table (<code>approval_id</code> primary key, <code>applied_at</code>) — the single-use ledger.</p>
-      <pre>$ docker compose exec postgres psql -U apa -d assurance -c "\du"</pre>
-      <p class="subexpect">expect one role per agent plus <code>swapper</code></p>
-      <p class="substep"><strong>2. The server authenticates the caller:</strong></p>
-      <p>It connects to Postgres as the role mapped to the calling agent, so the database enforces the boundary.</p>
-      <p class="substep"><strong>3. Test: connect as the Fixer and try to write live:</strong></p>
-      <p class="subexpect">expect a Postgres permission error. <strong>IAM roles do not control Postgres writes</strong> and mean nothing on local Docker — the Postgres role is what says no at the database. IAM governs the AWS side (step 6)</p>
-      <div class="why"><span class="kicker">Why identity is a safety layer</span><p>Least privilege bounds the damage of a compromised or confused agent. The database role works even when all your code is wrong, because it lives in the database.</p></div>
-    </div>
-
-    <div class="step"><h4><span class="n">4</span>Put the policy in the tool server, not the prompt</h4>
-      <p class="substep"><strong>1. Add <code>swap_tables(test, live, mode)</code> with the check inside it:</strong></p>
-      <p>Before doing anything, the tool reads the <code>apa-approvals</code> record itself. A record <strong>matches</strong> only if it names this incident ID, the hash of this test copy <em>as it is right now</em>, has not expired, and its ID is not yet in <code>applied_approvals</code>. All four, or no swap.</p>
-      <p class="substep"><strong>2. Single use lives in the swap transaction:</strong></p>
-      <p>The swap inserts the approval ID into <code>applied_approvals</code> in the same Postgres transaction, so a replay fails on the unique key — and the swap tool only ever <em>reads</em> <code>apa-approvals</code>, never writes it. <code>mode=rollback</code> (used in Phase 5) is the same tool in reverse, authorised by the record that authorised the swap.</p>
-      <p class="subexpect">a <code>swap_tables</code> call with no matching approval does nothing and returns “approval required”; the model never sees the check, so it cannot talk the tool out of it</p>
-      <div class="why"><span class="kicker">Why the check lives in the tool</span><p>Prompts are suggestions to a model that is good at finding reasons to proceed. Code in the tool server is a gate.</p></div>
-    </div>
-
-    <div class="step"><h4><span class="n">5</span>Let the pipeline create the SNS topic</h4>
-      <p>Lambda, including Function URLs and their resource policies, is covered by Phase 0’s <code>lambda:*</code>; DynamoDB by Phase 3; and <code>waitForTaskToken</code> needs no new permission. The new service is <strong>SNS</strong>.</p>
-      <p class="substep"><strong>1. On <code>feature/platform-sns</code>, add the Phase 4 statement:</strong></p>
+    <div class="step"><h4><span class="n">1</span>Let the pipeline create SNS topics (PR 15, a platform change)</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/platform-sns</code> (new) · Commit: yes, as PR 15</p>
+      <p><strong>What you’re doing and why.</strong> The approval email goes out through an SNS topic, which step 2 creates. The pipeline’s service role may not create SNS topics yet, so you add that permission in a pull request of its own and deploy it yourself, as in Phase 3 step 1. Nothing else in this phase needs a platform change: Lambda, including Function URLs and their permissions, has been allowed since Phase 0, DynamoDB since Phase 3, and a state machine needs no new permission to wait for a human.</p>
+      <p class="substep"><strong>1. Start a branch and add the statement to the service role:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/platform-sns</pre>
+      <p>In <code>bootstrap/workload/pipeline-identity.yml</code>, add the statement below to the service role’s <code>stack-resources</code> policy, after <code>TablesForThisEnvironment</code>. It lets CloudFormation create, change and delete topics whose names start <code>kazi-&lt;env&gt;-</code>.</p>
       <pre>              - Sid: TopicsForThisEnvironment
                 Effect: Allow
                 Action: 'sns:*'
                 Resource: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:${OrgPrefix}-${Environment}-*'</pre>
-      <p class="substep"><strong>2. Lint, PR, merge, then deploy by hand in dev and prod:</strong></p>
-      <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice, before the Phase 4 stack pull request</p>
+      <p class="substep"><strong>2. Check it, then commit it on its own:</strong></p>
+      <p>No output from cfn-lint means it passed. <code>git status</code> must list only <code>pipeline-identity.yml</code>.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint bootstrap/workload/pipeline-identity.yml
+$ git add bootstrap/workload/pipeline-identity.yml
+$ git status --short
+$ git commit -m "platform: let the pipeline create SNS topics"
+$ git push -u origin feature/platform-sns</pre>
+      <p>Open the pull request and merge it. Merging deploys nothing.</p>
+      <p class="substep"><strong>3. Deploy it by hand in dev and prod:</strong></p>
+      <p>Follow step 4 of the widening procedure near the top of this guide.</p>
+      <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>
     </div>
 
-    <div class="step"><h4><span class="n">6</span>Build the approve endpoint and the apa-approvals table</h4>
-      <p>An email link cannot be a one-click approve: scanners and previewers auto-open links. So the link opens a <strong>confirmation page</strong> that changes nothing; only a deliberate click (a POST) approves.</p>
-      <p class="substep"><strong>1. In <code>04-approval/template.yml</code>:</strong></p>
-      <p>• The table <code>kazi-&lt;env&gt;-apa-approvals</code> (<code>PK=incident#…</code>, <code>SK=approval#…</code>; attributes <code>test_hash</code>, <code>expires_at</code>, <code>approved_at</code>; <code>DeletionPolicy: Delete</code>, <code>UpdateReplacePolicy: Retain</code>).</p>
-      <p>• The approve endpoint: a Lambda behind a Function URL with its own execution role — the <strong>only</strong> role with <code>dynamodb:PutItem</code> on the approvals table (a conditional put, so it cannot overwrite) and <code>states:SendTaskSuccess/SendTaskFailure</code>. The runtime role (your Mac) gets <strong>read-only</strong> on the table. A public Function URL needs two permission statements in the template, <code>lambda:InvokeFunctionUrl</code> and <code>lambda:InvokeFunction</code>; without both it answers 403.</p>
-      <p>• The SNS topic <code>kazi-&lt;env&gt;-apa-approval</code> with an email subscription. The parameter files are public, so use an address you are happy to publish. Confirm the subscription from your inbox.</p>
-      <p>The endpoint is the first Lambda that really runs. Point its <code>Code</code> at a folder, <code>../../src/approve</code>, with the same <code>W3002</code> note as the hello Lambda, and keep it to the standard library and boto3, which the Lambda runtime already includes. The pipeline then zips that folder into the platform’s artifacts bucket under a name derived from its contents, so every code change reaches the function: no build step and no S3 key to manage.</p>
-      <p>The state machine in <code>01-pipeline</code> publishes to this topic and is resumed by this endpoint. Stacks deploy in folder order, so <code>01-pipeline</code> cannot import from <code>04-approval</code>: build the topic’s ARN from its fixed name instead, as in <code>!Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:${OrgPrefix}-${Environment}-apa-approval'</code>.</p>
-      <p class="substep"><strong>2. Open the PR and merge:</strong></p>
-      <p class="subexpect">expect the table, the endpoint and the topic in dev and prod</p>
-      <p class="substep"><strong>3. The token and the page:</strong></p>
-      <p>The link carries the incident ID, the test-copy hash and Step Functions' own task token (AWS-issued, unguessable, accepted once). GET shows the confirmation page; POST writes the record and resumes the state machine with that token.</p>
-      <p class="subexpect">opening the link shows a confirm page (not an approval). Clicking confirm writes one record; clicking the same link again is refused as already used</p>
-      <p class="substep"><strong>4. The IAM negative test:</strong></p>
+    <div class="step"><h4><span class="n">2</span>Write the approve endpoint and its stack</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-4-stack</code> (new) · Commit: <code>src/approve/app.py</code> and the three <code>04-approval</code> files, in PR 16 at step 3</p>
+      <p><strong>What you’re doing and why.</strong> A human approves the swap by clicking a link in an email. You write the small Lambda function that answers that link, the approve endpoint, and a new stack, <code>04-approval</code>, that creates it with the approvals table and the email topic. The endpoint is the only code that can write the approvals table: not your Mac, and not any agent.</p>
+      <p>An email link can’t approve in one click, because mail scanners and link previewers open links on their own. So opening the link shows a confirmation page that changes nothing, and only a deliberate click on that page approves. The link carries three things: the incident’s ID, the hash of the test copy, and Step Functions’ own task token, which AWS issues, nobody can guess, and Step Functions accepts once.</p>
+      <p class="substep"><strong>1. Start a branch:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-4-stack</pre>
+      <p class="substep"><strong>2. Write the endpoint, <code>src/approve/app.py</code>:</strong></p>
+      <p>Create the folder <code>projects/apa/src/approve/</code> and, in it, <code>app.py</code>. Add the pieces below in order.</p>
+      <p><strong>What it is.</strong> It uses only Python’s standard library and boto3, which the Lambda runtime already has, so the pipeline packages the folder as it is, with no build step. The table’s name comes from <code>APA_APPROVALS_TABLE</code>, which the stack sets.</p>
+      <pre>"""The approve endpoint (ADR-011): the only code that can write the approvals table.
+
+GET shows a confirmation page and changes nothing, so a mail scanner that opens the link approves
+nothing. Only the POST behind a deliberate click writes the approval and resumes Step Functions.
+Standard library and boto3 only: the Lambda runtime already has both.
+"""
+
+import base64
+import hashlib
+import html
+import json
+import os
+from datetime import UTC, datetime, timedelta
+from urllib.parse import parse_qsl, unquote
+
+import boto3
+from botocore.exceptions import ClientError
+
+approvals = boto3.resource("dynamodb").Table(os.environ["APA_APPROVALS_TABLE"])
+sfn = boto3.client("stepfunctions")</pre>
+      <p><strong>Every call.</strong> The handler logs each call’s method and address. A <code>GET</code>, which is what opening the link sends, gets the confirm page; a <code>POST</code>, which only the page’s buttons send, gets the decision. A Function URL may pass a form’s body base64-encoded, so the handler decodes it first.</p>
+      <pre>def handler(event: dict, context) -&gt; dict:
+    http = event["requestContext"]["http"]
+    print(json.dumps({"method": http["method"], "from": http["sourceIp"]}))  # log every call
+    if http["method"] == "GET":
+        return confirm_page(link_fields(event.get("rawQueryString", "")))
+    if http["method"] == "POST":
+        body = event.get("body") or ""
+        if event.get("isBase64Encoded"):
+            body = base64.b64decode(body).decode()
+        return decide(dict(parse_qsl(body)))
+    return page("Not allowed.", 405)</pre>
+      <p><strong>The confirm page.</strong> <code>link_fields</code> reads the link’s three fields. It uses <code>unquote</code>, not <code>unquote_plus</code>, because a task token can contain <code>+</code>, which <code>unquote_plus</code> would turn into a space. The page shows the incident and the hash, and carries the three fields into its form, escaped with <code>html.escape</code>, so nothing in a link can become part of the page’s HTML.</p>
+      <pre>def link_fields(query: str) -&gt; dict:
+    """The link's incident, hash and token. unquote, not unquote_plus: a task token can contain '+'."""
+    return {name: unquote(value) for name, _, value in (part.partition("=") for part in query.split("&amp;"))}
+
+
+def confirm_page(fields: dict) -&gt; dict:
+    if not all(fields.get(name) for name in ("incident", "hash", "token")):
+        return page("This link is incomplete.", 400)
+    hidden = "".join(f'&lt;input type="hidden" name="{name}" value="{html.escape(fields[name])}"&gt;'
+                     for name in ("incident", "hash", "token"))
+    return page(f"&lt;h1&gt;Approve the fix for incident {html.escape(fields['incident'])}?&lt;/h1&gt;"
+                f"&lt;p&gt;Test copy hash: &lt;code&gt;{html.escape(fields['hash'])}&lt;/code&gt;&lt;/p&gt;"
+                "&lt;p&gt;Approving swaps the tested copy into the live table customers and publishes its mapping.&lt;/p&gt;"
+                f'&lt;form method="post"&gt;{hidden}'
+                '&lt;button name="choice" value="approve"&gt;Approve&lt;/button&gt; '
+                '&lt;button name="choice" value="reject"&gt;Reject&lt;/button&gt;&lt;/form&gt;')</pre>
+      <p><strong>The decision.</strong> Reject tells Step Functions the task failed, which ends the wait. Approve writes the record, then tells Step Functions the task succeeded, which resumes the state machine. The record’s key is the incident and a digest of the token, and the write is conditional (<code>attribute_not_exists</code>), so it never overwrites: a second click on the same link fails right there, and the page says the link was used. The record expires 30 minutes after the click. If the wait has already ended, Step Functions refuses the token, and the page says so.</p>
+      <pre>def decide(form: dict) -&gt; dict:
+    incident, test_hash, token = form.get("incident"), form.get("hash"), form.get("token")
+    if not (incident and test_hash and token):
+        return page("This request is incomplete.", 400)
+    try:
+        if form.get("choice") == "reject":
+            sfn.send_task_failure(taskToken=token, error="Rejected", cause=f"The approver rejected {incident}.")
+            return page("Rejected. The live table stays as it is, and the incident stays open.")
+        now = datetime.now(UTC)
+        approvals.put_item(
+            Item={"PK": f"incident#{incident}", "SK": "approval#" + hashlib.sha256(token.encode()).hexdigest()[:16],
+                  "test_hash": test_hash, "approved_at": now.isoformat(),
+                  "expires_at": (now + timedelta(minutes=30)).isoformat()},
+            ConditionExpression="attribute_not_exists(PK)",  # a conditional put: never overwrites
+        )
+        sfn.send_task_success(taskToken=token, output=json.dumps({"approved": True}))
+        return page("Approved. The pipeline will swap the tested copy into live.")
+    except ClientError as error:
+        code = error.response["Error"]["Code"]
+        if code == "ConditionalCheckFailedException":
+            return page("This approval link has already been used.", 409)
+        if code in ("TaskTimedOut", "TaskDoesNotExist", "InvalidToken"):
+            return page("The pipeline is no longer waiting for this answer, so the live table stays as it is.", 410)
+        raise</pre>
+      <p><strong>The page itself,</strong> one small HTML document for every answer:</p>
+      <pre>def page(body: str, status: int = 200) -&gt; dict:
+    return {"statusCode": status, "headers": {"Content-Type": "text/html; charset=utf-8"},
+            "body": ("&lt;!DOCTYPE html&gt;&lt;html lang='en'&gt;&lt;head&gt;&lt;meta charset='utf-8'&gt;"
+                     "&lt;meta name='viewport' content='width=device-width'&gt;&lt;title&gt;APA approval&lt;/title&gt;&lt;/head&gt;"
+                     f"&lt;body style='font-family: sans-serif; margin: 3rem'&gt;{body}&lt;/body&gt;&lt;/html&gt;")}</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The approve endpoint (ADR-011): the only code that can write the approvals table.
+
+GET shows a confirmation page and changes nothing, so a mail scanner that opens the link approves
+nothing. Only the POST behind a deliberate click writes the approval and resumes Step Functions.
+Standard library and boto3 only: the Lambda runtime already has both.
+"""
+
+import base64
+import hashlib
+import html
+import json
+import os
+from datetime import UTC, datetime, timedelta
+from urllib.parse import parse_qsl, unquote
+
+import boto3
+from botocore.exceptions import ClientError
+
+approvals = boto3.resource("dynamodb").Table(os.environ["APA_APPROVALS_TABLE"])
+sfn = boto3.client("stepfunctions")
+
+
+def handler(event: dict, context) -&gt; dict:
+    http = event["requestContext"]["http"]
+    print(json.dumps({"method": http["method"], "from": http["sourceIp"]}))  # log every call
+    if http["method"] == "GET":
+        return confirm_page(link_fields(event.get("rawQueryString", "")))
+    if http["method"] == "POST":
+        body = event.get("body") or ""
+        if event.get("isBase64Encoded"):
+            body = base64.b64decode(body).decode()
+        return decide(dict(parse_qsl(body)))
+    return page("Not allowed.", 405)
+
+
+def link_fields(query: str) -&gt; dict:
+    """The link's incident, hash and token. unquote, not unquote_plus: a task token can contain '+'."""
+    return {name: unquote(value) for name, _, value in (part.partition("=") for part in query.split("&amp;"))}
+
+
+def confirm_page(fields: dict) -&gt; dict:
+    if not all(fields.get(name) for name in ("incident", "hash", "token")):
+        return page("This link is incomplete.", 400)
+    hidden = "".join(f'&lt;input type="hidden" name="{name}" value="{html.escape(fields[name])}"&gt;'
+                     for name in ("incident", "hash", "token"))
+    return page(f"&lt;h1&gt;Approve the fix for incident {html.escape(fields['incident'])}?&lt;/h1&gt;"
+                f"&lt;p&gt;Test copy hash: &lt;code&gt;{html.escape(fields['hash'])}&lt;/code&gt;&lt;/p&gt;"
+                "&lt;p&gt;Approving swaps the tested copy into the live table customers and publishes its mapping.&lt;/p&gt;"
+                f'&lt;form method="post"&gt;{hidden}'
+                '&lt;button name="choice" value="approve"&gt;Approve&lt;/button&gt; '
+                '&lt;button name="choice" value="reject"&gt;Reject&lt;/button&gt;&lt;/form&gt;')
+
+
+def decide(form: dict) -&gt; dict:
+    incident, test_hash, token = form.get("incident"), form.get("hash"), form.get("token")
+    if not (incident and test_hash and token):
+        return page("This request is incomplete.", 400)
+    try:
+        if form.get("choice") == "reject":
+            sfn.send_task_failure(taskToken=token, error="Rejected", cause=f"The approver rejected {incident}.")
+            return page("Rejected. The live table stays as it is, and the incident stays open.")
+        now = datetime.now(UTC)
+        approvals.put_item(
+            Item={"PK": f"incident#{incident}", "SK": "approval#" + hashlib.sha256(token.encode()).hexdigest()[:16],
+                  "test_hash": test_hash, "approved_at": now.isoformat(),
+                  "expires_at": (now + timedelta(minutes=30)).isoformat()},
+            ConditionExpression="attribute_not_exists(PK)",  # a conditional put: never overwrites
+        )
+        sfn.send_task_success(taskToken=token, output=json.dumps({"approved": True}))
+        return page("Approved. The pipeline will swap the tested copy into live.")
+    except ClientError as error:
+        code = error.response["Error"]["Code"]
+        if code == "ConditionalCheckFailedException":
+            return page("This approval link has already been used.", 409)
+        if code in ("TaskTimedOut", "TaskDoesNotExist", "InvalidToken"):
+            return page("The pipeline is no longer waiting for this answer, so the live table stays as it is.", 410)
+        raise
+
+
+def page(body: str, status: int = 200) -&gt; dict:
+    return {"statusCode": status, "headers": {"Content-Type": "text/html; charset=utf-8"},
+            "body": ("&lt;!DOCTYPE html&gt;&lt;html lang='en'&gt;&lt;head&gt;&lt;meta charset='utf-8'&gt;"
+                     "&lt;meta name='viewport' content='width=device-width'&gt;&lt;title&gt;APA approval&lt;/title&gt;&lt;/head&gt;"
+                     f"&lt;body style='font-family: sans-serif; margin: 3rem'&gt;{body}&lt;/body&gt;&lt;/html&gt;")}</pre>
+      <p class="substep"><strong>3. Write the approval template, one piece at a time:</strong></p>
+      <p>Create the folder <code>projects/apa/stacks/04-approval/</code> and, in it, <code>template.yml</code>. Add the pieces below in order.</p>
+      <p><strong>The parameters.</strong> A third parameter, <code>ApprovalEmail</code>, says where approval requests go. The parameter files are public, so use an address you are happy to publish.</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA approval (ADR-011): the approvals table, the approve endpoint that alone
+  can write it, and the SNS topic that emails the approval request.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+  ApprovalEmail:
+    Type: String
+    AllowedPattern: '^[^@\s]+@[^@\s]+$'
+    Description: Where approval requests go. The parameter files are public, so use an address you can publish.
+
+Resources:</pre>
+      <p><strong>The approvals table.</strong> One record per approval: <code>PK=incident#&lt;run&gt;</code>, <code>SK=approval#&lt;token digest&gt;</code>. The record’s other fields, <code>test_hash</code>, <code>approved_at</code> and <code>expires_at</code>, need no definition, because DynamoDB declares only the keys. On demand, with <code>Delete</code> and <code>Retain</code>, like the memory table.</p>
+      <pre>  # One record per approval: PK=incident#&lt;run&gt;, SK=approval#&lt;token digest&gt;.
+  ApprovalsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub '${OrgPrefix}-${Environment}-apa-approvals'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE</pre>
+      <p><strong>The endpoint’s role,</strong> the only role in the project that can write approvals. <code>PutItem</code> only, so it can add records but not read, change or delete them; and <code>SendTaskSuccess</code> and <code>SendTaskFailure</code>, to answer the waiting state machine. Those two take a task token, not a resource, so their <code>Resource</code> is <code>'*'</code>. Like every role a stack creates, it has the permissions boundary, and the managed policy lets the function write its logs.</p>
+      <pre>  # The only role that can write approvals, and only by adding new records.
+  ApproveRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-approve'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: 'sts:AssumeRole'
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
+      Policies:
+        - PolicyName: approve
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: WriteApprovals
+                Effect: Allow
+                Action: 'dynamodb:PutItem'
+                Resource: !GetAtt ApprovalsTable.Arn
+              - Sid: AnswerTheWaitingStateMachine
+                Effect: Allow
+                Action:
+                  - 'states:SendTaskSuccess'
+                  - 'states:SendTaskFailure'
+                Resource: '*'   # task token calls take no resource</pre>
+      <p><strong>The function and its log group.</strong> The log group comes first, with 7 days’ retention, so Lambda doesn’t make one that never expires. <code>Code: ../../src/approve</code> points at the folder you just wrote. As with the hello function in Phase 0, the pipeline zips the folder when it deploys, and the <code>W3002</code> note tells cfn-lint that’s intended. Ten seconds is plenty for one page.</p>
+      <pre>  ApproveLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${OrgPrefix}-${Environment}-apa-approve'
+      RetentionInDays: 7
+
+  ApproveFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: ApproveLogGroup   # create the 7-day log group before Lambda makes one that never expires
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W3002   # Code is a local folder; the pipeline packages it before deploying
+    Properties:
+      FunctionName: !Sub '${OrgPrefix}-${Environment}-apa-approve'
+      Runtime: python3.13
+      Handler: app.handler
+      Code: ../../src/approve
+      Role: !GetAtt ApproveRole.Arn
+      MemorySize: 128
+      Timeout: 10
+      Environment:
+        Variables:
+          APA_APPROVALS_TABLE: !Ref ApprovalsTable</pre>
+      <p><strong>The public address.</strong> A Function URL with <code>AuthType: NONE</code> gives the function an HTTPS address anyone can open: the token and the confirm page are its only defence. A public Function URL needs two permissions, <code>lambda:InvokeFunctionUrl</code> and <code>lambda:InvokeFunction</code>; without both it answers <code>403</code>. <code>InvokedViaFunctionUrl: true</code> lets the second be used only through the URL.</p>
+      <pre>  # A public HTTPS address for the function. The token and the confirm page are its only defence.
+  ApproveUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt ApproveFunction.Arn
+      AuthType: NONE
+
+  # A public Function URL needs both permissions; without both it answers 403.
+  ApproveUrlInvokeUrl:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApproveFunction
+      Action: 'lambda:InvokeFunctionUrl'
+      Principal: '*'
+      FunctionUrlAuthType: NONE
+
+  ApproveUrlInvokeFunction:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApproveFunction
+      Action: 'lambda:InvokeFunction'
+      Principal: '*'
+      InvokedViaFunctionUrl: true   # only through the URL, never a direct invoke</pre>
+      <p><strong>The topic and your subscription.</strong> Step Functions publishes the approval request to the topic, and SNS emails it to <code>ApprovalEmail</code>.</p>
+      <pre>  ApprovalTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub '${OrgPrefix}-${Environment}-apa-approval'
+
+  ApprovalSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref ApprovalTopic
+      Protocol: email
+      Endpoint: !Ref ApprovalEmail</pre>
+      <p><strong>The outputs.</strong> The table’s name and the endpoint’s address go in <code>.env</code> in step 3:</p>
+      <pre># APA_APPROVALS_TABLE and APA_APPROVE_URL in projects/apa/.env come from here.
+Outputs:
+  ApprovalsTableName:
+    Value: !Ref ApprovalsTable
+  ApproveUrl:
+    Value: !GetAtt ApproveUrl.FunctionUrl
+  ApprovalTopicArn:
+    Value: !Ref ApprovalTopic</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA approval (ADR-011): the approvals table, the approve endpoint that alone
+  can write it, and the SNS topic that emails the approval request.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+  ApprovalEmail:
+    Type: String
+    AllowedPattern: '^[^@\s]+@[^@\s]+$'
+    Description: Where approval requests go. The parameter files are public, so use an address you can publish.
+
+Resources:
+  # One record per approval: PK=incident#&lt;run&gt;, SK=approval#&lt;token digest&gt;.
+  ApprovalsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub '${OrgPrefix}-${Environment}-apa-approvals'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+
+  # The only role that can write approvals, and only by adding new records.
+  ApproveRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-approve'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: 'sts:AssumeRole'
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
+      Policies:
+        - PolicyName: approve
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: WriteApprovals
+                Effect: Allow
+                Action: 'dynamodb:PutItem'
+                Resource: !GetAtt ApprovalsTable.Arn
+              - Sid: AnswerTheWaitingStateMachine
+                Effect: Allow
+                Action:
+                  - 'states:SendTaskSuccess'
+                  - 'states:SendTaskFailure'
+                Resource: '*'   # task token calls take no resource
+
+  ApproveLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${OrgPrefix}-${Environment}-apa-approve'
+      RetentionInDays: 7
+
+  ApproveFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: ApproveLogGroup   # create the 7-day log group before Lambda makes one that never expires
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W3002   # Code is a local folder; the pipeline packages it before deploying
+    Properties:
+      FunctionName: !Sub '${OrgPrefix}-${Environment}-apa-approve'
+      Runtime: python3.13
+      Handler: app.handler
+      Code: ../../src/approve
+      Role: !GetAtt ApproveRole.Arn
+      MemorySize: 128
+      Timeout: 10
+      Environment:
+        Variables:
+          APA_APPROVALS_TABLE: !Ref ApprovalsTable
+
+  # A public HTTPS address for the function. The token and the confirm page are its only defence.
+  ApproveUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt ApproveFunction.Arn
+      AuthType: NONE
+
+  # A public Function URL needs both permissions; without both it answers 403.
+  ApproveUrlInvokeUrl:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApproveFunction
+      Action: 'lambda:InvokeFunctionUrl'
+      Principal: '*'
+      FunctionUrlAuthType: NONE
+
+  ApproveUrlInvokeFunction:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApproveFunction
+      Action: 'lambda:InvokeFunction'
+      Principal: '*'
+      InvokedViaFunctionUrl: true   # only through the URL, never a direct invoke
+
+  ApprovalTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub '${OrgPrefix}-${Environment}-apa-approval'
+
+  ApprovalSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref ApprovalTopic
+      Protocol: email
+      Endpoint: !Ref ApprovalEmail
+
+# APA_APPROVALS_TABLE and APA_APPROVE_URL in projects/apa/.env come from here.
+Outputs:
+  ApprovalsTableName:
+    Value: !Ref ApprovalsTable
+  ApproveUrl:
+    Value: !GetAtt ApproveUrl.FunctionUrl
+  ApprovalTopicArn:
+    Value: !Ref ApprovalTopic</pre>
+      <p class="substep"><strong>4. Add the values for each account:</strong></p>
+      <p><code>dev.json</code>, then <code>prod.json</code>, in the same folder. Put your address in place of <code>you@example.com</code> in both:</p>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "dev" },
+  { "ParameterKey": "ApprovalEmail", "ParameterValue": "you@example.com" }
+]</pre>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "prod" },
+  { "ParameterKey": "ApprovalEmail", "ParameterValue": "you@example.com" }
+]</pre>
+    </div>
+
+    <div class="step"><h4><span class="n">3</span>Make the state machine wait for you, then open PR 16</h4>
+      <p class="state">Folder: repo root, then <code>projects/apa</code> for <code>.env</code> · Branch: <code>feature/phase-4-stack</code> · Commit: the two template changes and step 2’s files, as PR 16 (never <code>.env</code>)</p>
+      <p><strong>What you’re doing and why.</strong> When the incident task has built a test copy that loads cleanly, the state machine emails you the approval request and waits for your answer, for up to 30 minutes. The wait lives in Step Functions, not in a Lambda function, so a human who takes 18 minutes never hits Lambda’s 15-minute limit. If you approve, the state machine runs the incident task again, to swap the copy into live. If you reject, or don’t answer, live stays as it is: doing nothing must be safe, never a silent approval.</p>
+      <p class="substep"><strong>1. Change the state machine, <code>projects/apa/stacks/01-pipeline/template.yml</code>:</strong></p>
+      <p>Five changes. The description first:</p>
+      <pre>Description: &gt;-
+  APA pipeline: the raw bucket the source system writes to, the Activities the
+  Mac worker serves (ADR-012), the state machine that runs the nightly load
+  and, when the load fails, the incident task and the human approval, and its
+  02:00 schedule, disabled unless ScheduleState says otherwise.</pre>
+      <p>The state machine’s role may now publish to the approval topic, and nothing else. Stacks deploy in folder order, so <code>04-approval</code> deploys after this stack, and this stack can’t import the topic’s ARN: it builds the ARN from the topic’s fixed name instead.</p>
+      <pre>  # Activity tasks need no permissions. The approval email needs sns:Publish on the approval topic.
+  PipelineStateMachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline-sfn'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+      Policies:
+        - PolicyName: email-the-approval-request
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: 'sns:Publish'
+                Resource: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:${OrgPrefix}-${Environment}-apa-approval'</pre>
+      <p>The same ARN, for the definition:</p>
+      <pre>      DefinitionSubstitutions:
+        LoadActivityArn: !Ref LoadActivity
+        PublishActivityArn: !Ref PublishActivity
+        IncidentActivityArn: !Ref IncidentActivity
+        # 04-approval deploys after this stack, so build the topic's ARN from its fixed name.
+        ApprovalTopicArn: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:${OrgPrefix}-${Environment}-apa-approval'</pre>
+      <p>The comment, and the run’s time limit: the longest path’s limits added up, 900 seconds each for the load, the incident, the resume and the publish, plus 1,800 for the wait.</p>
+      <pre>        Comment: &gt;-
+          The nightly load. A failed load runs the incident task; a tested fix waits for a human's
+          approval, then goes live. Anything else publishes the last good data as stale and fails.
+        TimeoutSeconds: 5400   # the longest path's limits added up; counts from the start, so it ends a run no worker picks up</pre>
+      <p>The new states. <code>Run incident</code> now goes on to a Choice, <code>Approval needed?</code>: the incident task’s result says <code>approval_needed</code> only when its test copy loaded with 0 errors. <code>Wait for approval</code> publishes the request to the topic and pauses until someone answers with its task token, <code>$$.Task.Token</code>. The email ends with the link minus its token, so adding the token completes the link. A rejection or a timeout is caught and goes to <code>Publish-stale</code>. An approval goes on to <code>Resume incident</code>, which runs the incident task again with <code>job: resume</code>: the Fixer swaps, then <code>Publish</code> reports fresh numbers.</p>
+      <pre>          Run incident:
+            Type: Task
+            Resource: '${IncidentActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: incident
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.incident
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.incident_error   # keeps $.error, the load's error, for the Fail state
+                Next: Publish-stale
+            Next: Approval needed?
+          Approval needed?:
+            Type: Choice
+            Choices:
+              - Variable: $.incident.approval_needed
+                BooleanEquals: true
+                Next: Wait for approval
+            Default: Publish-stale
+          Wait for approval:
+            Type: Task
+            Resource: arn:aws:states:::sns:publish.waitForTaskToken
+            TimeoutSeconds: 1800   # 30 minutes; then the live table stays as it is
+            Parameters:
+              TopicArn: '${ApprovalTopicArn}'
+              Subject.$: "States.Format('APA: approve the fix for run {}?', $.incident.run)"
+              Message.$: "States.Format('{}{}', $.incident.email, $$.Task.Token)"   # the email ends with the link, minus its token
+            ResultPath: $.approval
+            Catch:
+              - ErrorEquals: [States.ALL]   # rejected, or timed out
+                ResultPath: $.approval_error
+                Next: Publish-stale
+            Next: Resume incident
+          Resume incident:
+            Type: Task
+            Resource: '${IncidentActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: resume
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.resume
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.resume_error
+                Next: Publish-stale
+            Next: Publish</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA pipeline: the raw bucket the source system writes to, the Activities the
+  Mac worker serves (ADR-012), the state machine that runs the nightly load
+  and, when the load fails, the incident task and the human approval, and its
+  02:00 schedule, disabled unless ScheduleState says otherwise.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+  ScheduleState:
+    Type: String
+    AllowedValues: [ENABLED, DISABLED]
+    Default: DISABLED
+    Description: The 02:00 schedule. ENABLED only for a test evening or the demo, and only in dev.
+
+Resources:
+  # Where the source system drops each night's file: raw/dt=YYYY-MM-DD/customers.csv.
+  RawBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub '${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-after-7-days
+            Status: Enabled
+            ExpirationInDays: 7
+
+  RawBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref RawBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt RawBucket.Arn
+              - !Sub '${RawBucket.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': 'false'
+
+  # The queues where the state machine's tasks wait until the worker on the Mac collects them.
+  LoadActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-load'
+
+  PublishActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-publish'
+
+  IncidentActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-incident'
+
+  # Activity tasks need no permissions. The approval email needs sns:Publish on the approval topic.
+  PipelineStateMachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline-sfn'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+      Policies:
+        - PolicyName: email-the-approval-request
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: 'sns:Publish'
+                Resource: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:${OrgPrefix}-${Environment}-apa-approval'
+
+  PipelineStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline'
+      StateMachineType: STANDARD
+      RoleArn: !GetAtt PipelineStateMachineRole.Arn
+      DefinitionSubstitutions:
+        LoadActivityArn: !Ref LoadActivity
+        PublishActivityArn: !Ref PublishActivity
+        IncidentActivityArn: !Ref IncidentActivity
+        # 04-approval deploys after this stack, so build the topic's ARN from its fixed name.
+        ApprovalTopicArn: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:${OrgPrefix}-${Environment}-apa-approval'
+      Definition:
+        Comment: &gt;-
+          The nightly load. A failed load runs the incident task; a tested fix waits for a human's
+          approval, then goes live. Anything else publishes the last good data as stale and fails.
+        TimeoutSeconds: 5400   # the longest path's limits added up; counts from the start, so it ends a run no worker picks up
+        StartAt: Run load
+        States:
+          Run load:
+            Type: Task
+            Resource: '${LoadActivityArn}'
+            TimeoutSeconds: 900   # the Lambda maximum; counts only once a worker has taken the task
+            Parameters:
+              job: load
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.load
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: Run incident
+            Next: Publish
+          Run incident:
+            Type: Task
+            Resource: '${IncidentActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: incident
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.incident
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.incident_error   # keeps $.error, the load's error, for the Fail state
+                Next: Publish-stale
+            Next: Approval needed?
+          Approval needed?:
+            Type: Choice
+            Choices:
+              - Variable: $.incident.approval_needed
+                BooleanEquals: true
+                Next: Wait for approval
+            Default: Publish-stale
+          Wait for approval:
+            Type: Task
+            Resource: arn:aws:states:::sns:publish.waitForTaskToken
+            TimeoutSeconds: 1800   # 30 minutes; then the live table stays as it is
+            Parameters:
+              TopicArn: '${ApprovalTopicArn}'
+              Subject.$: "States.Format('APA: approve the fix for run {}?', $.incident.run)"
+              Message.$: "States.Format('{}{}', $.incident.email, $$.Task.Token)"   # the email ends with the link, minus its token
+            ResultPath: $.approval
+            Catch:
+              - ErrorEquals: [States.ALL]   # rejected, or timed out
+                ResultPath: $.approval_error
+                Next: Publish-stale
+            Next: Resume incident
+          Resume incident:
+            Type: Task
+            Resource: '${IncidentActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: resume
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.resume
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.resume_error
+                Next: Publish-stale
+            Next: Publish
+          Publish:
+            Type: Task
+            Resource: '${PublishActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: publish
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.publish
+            Next: Success
+          Publish-stale:
+            Type: Task
+            Resource: '${PublishActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: publish
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.publish
+            Next: Fail
+          Success:
+            Type: Succeed
+          Fail:
+            Type: Fail
+            ErrorPath: $.error.Error   # the load's own error, so the console shows what broke
+            CausePath: $.error.Cause
+
+  # The schedule assumes this role to start the state machine, and can do nothing else.
+  ScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline-schedule'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+      Policies:
+        - PolicyName: start-the-pipeline
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: 'states:StartExecution'
+                Resource: !Ref PipelineStateMachine
+
+  NightlySchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-nightly'
+      Description: Starts the pipeline at 02:00 Sydney time, when ScheduleState is ENABLED.
+      ScheduleExpression: 'cron(0 2 * * ? *)'
+      ScheduleExpressionTimezone: Australia/Sydney
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      State: !Ref ScheduleState
+      Target:
+        Arn: !Ref PipelineStateMachine
+        RoleArn: !GetAtt ScheduleRole.Arn
+
+# What the Mac needs: the values for projects/apa/.env, and the ARN that starts a run.
+Outputs:
+  RawBucketName:
+    Value: !Ref RawBucket
+  LoadActivityArn:
+    Value: !Ref LoadActivity
+  PublishActivityArn:
+    Value: !Ref PublishActivity
+  IncidentActivityArn:
+    Value: !Ref IncidentActivity
+  StateMachineArn:
+    Value: !Ref PipelineStateMachine</pre>
+      <p class="substep"><strong>2. Let the runtime role read approvals:</strong></p>
+      <p><code>swap_tables</code>, which step 8 writes, runs as the runtime role and reads the approvals table. In <code>projects/apa/stacks/00-foundation/template.yml</code>, add this statement after <code>MemoryTable</code>. It allows reading approvals and nothing else.</p>
+      <pre>              # Phase 4: swap_tables reads approvals. Only the approve endpoint can write them.
+              - Sid: ReadApprovals
+                Effect: Allow
+                Action:
+                  - 'dynamodb:GetItem'
+                  - 'dynamodb:Query'
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrgPrefix}-${Environment}-apa-approvals'</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA foundation: the dev-only runtime role the Mac runs as (ADR-004).
+  Never delete this stack: every later phase uses the runtime role.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+
+Conditions:
+  IsDev: !Equals [!Ref Environment, dev]
+
+Resources:
+  # The role the Mac assumes as the kazi-dev-apa profile. Dev only: nothing runs in prod.
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Condition: IsDev
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-runtime'
+      Description: Scoped runtime role for the APA code on the Mac. Never IAM, CloudFormation or approvals writes.
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'
+            Action: 'sts:AssumeRole'
+            Condition:
+              ArnLike:
+                'aws:PrincipalArn': !Sub 'arn:aws:iam::${AWS::AccountId}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_AdministratorAccess_*'
+      Policies:
+        - PolicyName: runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: InvokeTheTwoModels
+                Effect: Allow
+                Action:
+                  - 'bedrock:InvokeModel'
+                  - 'bedrock:InvokeModelWithResponseStream'
+                Resource:
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0'
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0'
+              - Sid: WorkerCallsOnThisProject
+                Effect: Allow
+                Action:
+                  - 'states:GetActivityTask'
+                  - 'states:StartExecution'
+                  - 'states:DescribeExecution'
+                Resource:
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:execution:${OrgPrefix}-${Environment}-apa-*:*'
+              - Sid: TaskTokenCallsTakeNoResource
+                Effect: Allow
+                Action:
+                  - 'states:SendTaskSuccess'
+                  - 'states:SendTaskFailure'
+                  - 'states:SendTaskHeartbeat'
+                Resource: '*'
+              # Phase 1: the seeder writes tonight's file, and the load reads it.
+              - Sid: RawBucketObjects
+                Effect: Allow
+                Action:
+                  - 's3:GetObject'
+                  - 's3:PutObject'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}/*'
+              - Sid: RawBucketList
+                Effect: Allow
+                Action: 's3:ListBucket'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+              # Phase 3: the memory tools read and write the memory table.
+              - Sid: MemoryTable
+                Effect: Allow
+                Action:
+                  - 'dynamodb:GetItem'
+                  - 'dynamodb:Query'
+                  - 'dynamodb:Scan'
+                  - 'dynamodb:PutItem'
+                  - 'dynamodb:UpdateItem'
+                  - 'dynamodb:DeleteItem'
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrgPrefix}-${Environment}-apa-memory'
+              # Phase 4: swap_tables reads approvals. Only the approve endpoint can write them.
+              - Sid: ReadApprovals
+                Effect: Allow
+                Action:
+                  - 'dynamodb:GetItem'
+                  - 'dynamodb:Query'
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrgPrefix}-${Environment}-apa-approvals'
+
+  # A stack must create at least one resource, and prod creates no role. Costs nothing.
+  Placeholder:
+    Type: AWS::CloudFormation::WaitConditionHandle</pre>
+      <p class="substep"><strong>3. Check, commit, push, open the pull request and merge it:</strong></p>
+      <p><code>cfn-change.sh name</code> prints the new stack’s name. <code>git status</code> must list <code>app.py</code>, the three <code>04-approval</code> files and the two changed templates.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint projects/apa/stacks/*/template.yml
+$ ORG_PREFIX=kazi scripts/cfn-change.sh name projects/apa/stacks/04-approval dev
+$ git add projects/apa/src/approve projects/apa/stacks
+$ git status --short
+$ git commit -m "apa: approval stack, and the state machine's wait for a human"
+$ git push -u origin feature/phase-4-stack</pre>
+      <p class="subexpect">no output from cfn-lint, then <code>kazi-dev-apa-approval</code>. <em>Preview dev</em> lists the approval stack’s table, role, log group, function, URL, two permissions, topic and subscription, plus <code>Modify</code> rows for the state machine, its role and the runtime role. <em>Preview prod</em> lists the same without the runtime role. Merge, let dev deploy, and approve prod</p>
+      <p class="substep"><strong>4. Confirm the email subscription:</strong></p>
+      <p>Each deploy, dev then prod, sends you an email from AWS Notifications, “AWS Notification - Subscription Confirmation”. Open each one and click <em>Confirm subscription</em>. If none arrives within a few minutes, check your spam folder.</p>
+      <p class="subexpect">expect the SNS console, in dev, to show your address under <em>Subscriptions</em> as Confirmed</p>
+      <p class="substep"><strong>5. Put the table and the endpoint’s address in <code>.env</code>:</strong></p>
+      <p>Print the new stack’s outputs in dev:</p>
+      <pre>$ aws cloudformation describe-stacks --stack-name kazi-dev-apa-approval --query "Stacks[0].Outputs" --output table --region ap-southeast-2 --profile kazi-dev-readonly</pre>
+      <p class="subexpect">expect a table with three outputs: <code>ApprovalsTableName</code>, <code>ApproveUrl</code> and <code>ApprovalTopicArn</code></p>
+      <p>Then add two lines. The address below is an example: put your <code>ApproveUrl</code> in its place, with the <code>/</code> at its end.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ cat &gt;&gt; .env &lt;&lt;'ENV'
+APA_APPROVALS_TABLE=kazi-dev-apa-approvals
+APA_APPROVE_URL=https://abcdefghijklmnopqrstuvwxyz012345.lambda-url.ap-southeast-2.on.aws/
+ENV</pre>
+      <p class="substep"><strong>6. Open a test link in your browser:</strong></p>
+      <p>Add <code>?incident=test&amp;hash=abc&amp;token=xyz</code> to the end of your <code>ApproveUrl</code>, such as <code>https://abcdefghijklmnopqrstuvwxyz012345.lambda-url.ap-southeast-2.on.aws/?incident=test&amp;hash=abc&amp;token=xyz</code>, and open it. Don’t click either button: the token is made up.</p>
+      <p class="subexpect">expect a page that asks “Approve the fix for incident test?”, with Approve and Reject buttons. Opening it changed nothing</p>
+      <p class="substep"><strong>7. Prove your Mac can’t approve its own work:</strong></p>
       <pre>$ AWS_PROFILE=kazi-dev-apa aws dynamodb put-item --table-name kazi-dev-apa-approvals \
     --item '{"PK":{"S":"incident#test"},"SK":{"S":"approval#test"}}' --region ap-southeast-2</pre>
-      <p class="subexpect">expect <code>AccessDenied</code>. IAM <em>does</em> apply to DynamoDB, so this proves the Mac — and any agent running on it — cannot approve its own work. It only works because step 11 of Phase 0 gave you a non-admin profile</p>
-      <div class="why"><span class="kicker">Why a confirm page and a token</span><p>The confirm page means approving needs a deliberate click; the single-use token means that click approves only this incident, this test copy, once, before it expires.</p></div>
+      <p class="subexpect">expect <code>AccessDeniedException</code>. IAM does apply to DynamoDB, so this proves that your Mac, and any agent running on it, can’t approve its own work. It only means something because Phase 0 step 11 gave you a profile that isn’t admin</p>
+      <div class="why"><span class="kicker">Why a confirm page and a token</span><p>The confirm page means approving needs a deliberate click. The single-use token means that click approves only this incident, this test copy, once, before it expires.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">7</span>Add the human: SNS email, confirm page, approval, swap</h4>
-      <p>Step Functions holds the wait with <code>waitForTaskToken</code> (30-minute timeout) — the wait lives in Step Functions, so the 15-minute Lambda cap cannot be hit by an 18-minute human. After the approval, Step Functions invokes the incident task again; the Orchestrator (for now the linear runner) briefs the Fixer, which runs <code>swap_tables</code>.</p>
-      <p class="substep"><strong>1. Send the approval email when the test copy loads cleanly:</strong></p>
-      <p>The email says what broke, what was tested (test-copy row count and errors), exactly what changes (swap <code>customers_test</code> → <code>customers</code>, publish mapping v2) and what happens if you do nothing. It links to the confirm page.</p>
-      <p class="substep"><strong>2. Confirm, and the Fixer swaps:</strong></p>
-      <p>The endpoint writes the record; then <code>swap_tables</code> checks it.</p>
-      <p class="substep"><strong>3. Test all three paths:</strong></p>
-      <p class="subexpect">approve → confirm page → record → swap, dashboard goes fresh. Reject → live untouched, incident stays open. Timeout (30 min) → same as reject, and the log says so. Doing nothing must be safe, not a silent approval</p>
+    <div class="step"><h4><span class="n">4</span>Give each agent its own Postgres role</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-4-fixer</code> (new) · Commit: <code>scripts/roles.sql</code> and the seeder’s change, in PR 17 at step 10</p>
+      <p><strong>What you’re doing and why.</strong> The database itself now enforces what each agent may do. Every agent gets a Postgres role. The Detector, the Diagnoser and the Verifier (Phase 5) may only read. The Fixer may read live, but write only the test copy, <code>customers_test</code>. A fifth role, the swapper, owns the tables it swaps, and only <code>swap_tables</code> uses it, after its approval check in step 8. In step 5 the tool servers start logging in as <code>apa_tools</code>, a login that can do nothing on its own and takes on the calling agent’s role. IAM roles don’t control Postgres writes, and mean nothing to the database in Docker: the Postgres role is what says no at the database.</p>
+      <p class="substep"><strong>1. Start the phase’s branch:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-4-fixer</pre>
+      <p class="substep"><strong>2. Write the roles, <code>scripts/roles.sql</code>:</strong></p>
+      <p>Create it in <code>projects/apa/scripts/</code>, next to <code>schema.sql</code>, and add the pieces below in order.</p>
+      <p><strong>The sandbox and the ledger.</strong> <code>customers_test</code> is the test copy, with the same columns, keys and indexes as live (<code>LIKE … INCLUDING ALL</code>). <code>test_mapping</code> holds the mapping the copy was built with. <code>applied_approvals</code> is the single-use ledger: the swap adds each approval it uses, and the primary key refuses a second use. <code>IF NOT EXISTS</code> makes the file safe to run again.</p>
+      <pre>-- One Postgres role per agent, so the database itself enforces what each agent may do.
+-- The tool servers log in as apa_tools, which can do nothing on its own, and switch to the
+-- calling agent's role. The seeder runs this file after schema.sql. Running it again is safe.
+
+-- The sandbox: the Fixer's test copy, and the mapping the copy was built with.
+CREATE TABLE IF NOT EXISTS customers_test (LIKE customers INCLUDING ALL);
+CREATE TABLE IF NOT EXISTS test_mapping (columns json NOT NULL);
+
+-- The single-use ledger: the swap records each approval it uses, so a replay fails on the key.
+CREATE TABLE IF NOT EXISTS applied_approvals (
+    approval_id text PRIMARY KEY,
+    applied_at  timestamptz NOT NULL DEFAULT now()
+);</pre>
+      <p><strong>The roles.</strong> One <code>NOLOGIN</code> role per agent, plus the swapper: nobody can log in as them. <code>apa_tools</code> can log in, and <code>NOINHERIT</code> means it has none of its roles’ rights until it switches to one with <code>SET ROLE</code>. Its password is for the database in Docker only.</p>
+      <pre>DO $$
+DECLARE agent_role text;
+BEGIN
+    FOREACH agent_role IN ARRAY ARRAY['apa_detector', 'apa_diagnoser', 'apa_verifier', 'apa_fixer', 'apa_swapper'] LOOP
+        IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = agent_role) THEN
+            EXECUTE format('CREATE ROLE %I NOLOGIN', agent_role);
+        END IF;
+    END LOOP;
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'apa_tools') THEN
+        CREATE ROLE apa_tools LOGIN NOINHERIT PASSWORD 'apa-tools-dev-only';  -- local Docker only
+    END IF;
+END $$;
+GRANT apa_detector, apa_diagnoser, apa_verifier, apa_fixer, apa_swapper TO apa_tools;</pre>
+      <p><strong>Reading.</strong> Every agent reads every table, including tables made later, such as each load’s <code>staging_customers</code>:</p>
+      <pre>-- Every agent reads. Tables made later, such as each load's staging_customers, are readable too.
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO apa_detector, apa_diagnoser, apa_verifier, apa_fixer, apa_swapper;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT SELECT ON TABLES TO apa_detector, apa_diagnoser, apa_verifier, apa_fixer, apa_swapper;</pre>
+      <p><strong>Writing.</strong> The Fixer writes the sandbox and nothing else:</p>
+      <pre>-- The Fixer writes the sandbox and nothing else.
+GRANT INSERT, UPDATE, TRUNCATE ON customers_test TO apa_fixer;
+GRANT INSERT, DELETE ON test_mapping TO apa_fixer;</pre>
+      <p><strong>The swapper.</strong> It owns the tables it renames, which renaming needs; it can create the next empty test copy; and it records the approval it uses, the mapping it publishes and the load it completes. You join it first, because Postgres hands a table only to a role you are in. From Phase 8, on RDS, you are not a superuser who could skip that check.</p>
+      <pre>-- The swapper owns the tables it renames, makes the next empty test copy, and records each swap,
+-- the mapping it publishes and the load it completes. You join it first: Postgres hands a table only
+-- to a role you are in, and from Phase 8, on RDS, you are not a superuser who could skip the check.
+GRANT apa_swapper TO CURRENT_USER;
+GRANT CREATE ON SCHEMA public TO apa_swapper;
+ALTER TABLE customers OWNER TO apa_swapper;
+ALTER TABLE customers_test OWNER TO apa_swapper;
+ALTER TABLE IF EXISTS customers_prev OWNER TO apa_swapper;
+GRANT INSERT ON applied_approvals, mappings, load_log TO apa_swapper;
+GRANT DELETE ON test_mapping TO apa_swapper;</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>-- One Postgres role per agent, so the database itself enforces what each agent may do.
+-- The tool servers log in as apa_tools, which can do nothing on its own, and switch to the
+-- calling agent's role. The seeder runs this file after schema.sql. Running it again is safe.
+
+-- The sandbox: the Fixer's test copy, and the mapping the copy was built with.
+CREATE TABLE IF NOT EXISTS customers_test (LIKE customers INCLUDING ALL);
+CREATE TABLE IF NOT EXISTS test_mapping (columns json NOT NULL);
+
+-- The single-use ledger: the swap records each approval it uses, so a replay fails on the key.
+CREATE TABLE IF NOT EXISTS applied_approvals (
+    approval_id text PRIMARY KEY,
+    applied_at  timestamptz NOT NULL DEFAULT now()
+);
+
+DO $$
+DECLARE agent_role text;
+BEGIN
+    FOREACH agent_role IN ARRAY ARRAY['apa_detector', 'apa_diagnoser', 'apa_verifier', 'apa_fixer', 'apa_swapper'] LOOP
+        IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = agent_role) THEN
+            EXECUTE format('CREATE ROLE %I NOLOGIN', agent_role);
+        END IF;
+    END LOOP;
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'apa_tools') THEN
+        CREATE ROLE apa_tools LOGIN NOINHERIT PASSWORD 'apa-tools-dev-only';  -- local Docker only
+    END IF;
+END $$;
+GRANT apa_detector, apa_diagnoser, apa_verifier, apa_fixer, apa_swapper TO apa_tools;
+
+-- Every agent reads. Tables made later, such as each load's staging_customers, are readable too.
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO apa_detector, apa_diagnoser, apa_verifier, apa_fixer, apa_swapper;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT SELECT ON TABLES TO apa_detector, apa_diagnoser, apa_verifier, apa_fixer, apa_swapper;
+
+-- The Fixer writes the sandbox and nothing else.
+GRANT INSERT, UPDATE, TRUNCATE ON customers_test TO apa_fixer;
+GRANT INSERT, DELETE ON test_mapping TO apa_fixer;
+
+-- The swapper owns the tables it renames, makes the next empty test copy, and records each swap,
+-- the mapping it publishes and the load it completes. You join it first: Postgres hands a table only
+-- to a role you are in, and from Phase 8, on RDS, you are not a superuser who could skip the check.
+GRANT apa_swapper TO CURRENT_USER;
+GRANT CREATE ON SCHEMA public TO apa_swapper;
+ALTER TABLE customers OWNER TO apa_swapper;
+ALTER TABLE customers_test OWNER TO apa_swapper;
+ALTER TABLE IF EXISTS customers_prev OWNER TO apa_swapper;
+GRANT INSERT ON applied_approvals, mappings, load_log TO apa_swapper;
+GRANT DELETE ON test_mapping TO apa_swapper;</pre>
+      <p class="substep"><strong>3. Run it from the seeder, <code>scripts/seed_incident.py</code>:</strong></p>
+      <p><code>create_tables</code> runs <code>roles.sql</code> after <code>schema.sql</code>, and <code>--reset</code> also drops the new tables:</p>
+      <pre>def create_tables(conn: psycopg.Connection, reset: bool) -&gt; None:
+    if reset:
+        conn.execute("DROP TABLE IF EXISTS customers, staging_customers, load_log, mappings,"
+                     " customers_test, customers_prev, test_mapping, applied_approvals")
+    conn.execute(Path("scripts/schema.sql").read_text())
+    conn.execute(Path("scripts/roles.sql").read_text())  # Phase 4: one role per agent</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""The seeder: synthetic customers in local Postgres, and tonight's file in the raw bucket.
+
+Run from projects/apa with the runtime profile, AWS_PROFILE=kazi-dev-apa:
+  uv run --env-file .env python -m scripts.seed_incident                  history once, then tonight's file
+  uv run --env-file .env python -m scripts.seed_incident --rename-column  tonight's file, column renamed
+  uv run --env-file .env python -m scripts.seed_incident --reset          drop the tables and start again
+Every row is made up. No real customer data ever enters this project.
+"""
+
+import argparse
+import csv
+import io
+import os
+import random
+import re
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import boto3
+import psycopg
+from faker import Faker
+
+HISTORY_ROWS = 1_200_000   # about 3 years of customers
+TONIGHT_ROWS = 4_331       # tonight's delta: the customers who signed up today
+BATCH = 10_000
+STATUSES = ["active", "inactive", "suspended", "closed"]
+COLUMNS = ["customer_id", "name", "email", "cust_status", "signup_date", "orders"]
+
+
+def name_pool(seed: int) -&gt; tuple[list[str], list[str]]:
+    """2,000 first and last names from faker. Combining them is far faster than 1.2M faker calls."""
+    fake = Faker()
+    fake.seed_instance(seed)
+    return [fake.first_name() for _ in range(2000)], [fake.last_name() for _ in range(2000)]
+
+
+def make_rows(rng: random.Random, first_id: int, count: int, first_day: date, days: int):
+    """Yield (customer_id, name, email, cust_status, signup_date, orders) rows."""
+    firsts, lasts = name_pool(rng.randrange(1_000_000))
+    for customer_id in range(first_id, first_id + count):
+        first, last = rng.choice(firsts), rng.choice(lasts)
+        email = f"{re.sub('[^a-z]', '', first.lower())}.{re.sub('[^a-z]', '', last.lower())}.{customer_id}@example.com"
+        signup = first_day + timedelta(days=rng.randrange(days))
+        yield (customer_id, f"{first} {last}", email, rng.choice(STATUSES), signup, rng.randrange(60))
+
+
+def create_tables(conn: psycopg.Connection, reset: bool) -&gt; None:
+    if reset:
+        conn.execute("DROP TABLE IF EXISTS customers, staging_customers, load_log, mappings,"
+                     " customers_test, customers_prev, test_mapping, applied_approvals")
+    conn.execute(Path("scripts/schema.sql").read_text())
+    conn.execute(Path("scripts/roles.sql").read_text())  # Phase 4: one role per agent
+
+
+def seed_history(conn: psycopg.Connection, today: date) -&gt; None:
+    """1.2M customers over the 3 years before today, in batches of 10,000 with COPY."""
+    rng = random.Random(42)  # the same history every time
+    rows = make_rows(rng, 1, HISTORY_ROWS, today - timedelta(days=3 * 365), 3 * 365)
+    with conn.cursor() as cur:
+        for done in range(0, HISTORY_ROWS, BATCH):
+            with cur.copy(f"COPY customers ({', '.join(COLUMNS)}) FROM STDIN") as copy:
+                for _ in range(min(BATCH, HISTORY_ROWS - done)):
+                    copy.write_row(next(rows))
+            if (done + BATCH) % 100_000 == 0:
+                print(f"seeded {done + BATCH:,} rows")
+
+
+def tonight_file(conn: psycopg.Connection, today: date, rename: bool) -&gt; str:
+    """Tonight's delta as CSV: new customers, numbered after the newest one in live."""
+    first_id = conn.execute("SELECT coalesce(max(customer_id), 0) + 1 FROM customers").fetchone()[0]
+    rng = random.Random(today.toordinal())  # the same file if you run it twice tonight
+    header = ["customer_status" if c == "cust_status" and rename else c for c in COLUMNS]
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(header)
+    writer.writerows(make_rows(rng, first_id, TONIGHT_ROWS, today, 1))
+    return out.getvalue()
+
+
+def main() -&gt; None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--rename-column", action="store_true", help="write cust_status as customer_status")
+    parser.add_argument("--reset", action="store_true", help="drop the tables and seed the history again")
+    args = parser.parse_args()
+
+    today = datetime.now(ZoneInfo("Australia/Sydney")).date()
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        create_tables(conn, args.reset)
+        if conn.execute("SELECT NOT EXISTS (SELECT 1 FROM customers)").fetchone()[0]:
+            seed_history(conn, today)
+        body = tonight_file(conn, today, args.rename_column)
+
+    key = f"raw/dt={today.isoformat()}/customers.csv"
+    boto3.client("s3").put_object(Bucket=os.environ["APA_RAW_BUCKET"], Key=key, Body=body.encode())
+    print(f"wrote s3://{os.environ['APA_RAW_BUCKET']}/{key} ({TONIGHT_ROWS:,} rows"
+          f"{', cust_status renamed to customer_status' if args.rename_column else ''})")
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p class="substep"><strong>4. Seed again from a clean start:</strong></p>
+      <p>This phase’s numbers start here: live gets back its 1,200,000 rows, and tonight’s file, with the renamed column, has 4,331. The loads from Phases 1 to 3 are gone; the search index stays.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m scripts.seed_incident --reset --rename-column</pre>
+      <p class="subexpect">expect <code>seeded 100,000 rows</code> up to <code>seeded 1,200,000 rows</code>, then <code>wrote s3://…/customers.csv (4,331 rows, cust_status renamed to customer_status)</code></p>
+      <p class="substep"><strong>5. Check the roles:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "\du"</pre>
+      <p class="subexpect">expect <code>apa_detector</code>, <code>apa_diagnoser</code>, <code>apa_fixer</code>, <code>apa_swapper</code> and <code>apa_verifier</code>, each with <code>Cannot login</code>, and <code>apa_tools</code> with <code>No inheritance</code></p>
+      <p class="substep"><strong>6. Try to write live as the Fixer:</strong></p>
+      <p><code>SET ROLE</code> makes the rest of the command run as the Fixer’s role, as the tool servers will:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "SET ROLE apa_fixer; INSERT INTO customers (customer_id) VALUES (0);"</pre>
+      <p class="subexpect">expect <code>ERROR:  permission denied for table customers</code></p>
+      <div class="why"><span class="kicker">Why identity is a safety layer</span><p>Least privilege bounds the damage of a compromised or confused agent. The database role works even when all your code is wrong, because it lives in the database.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">5</span>Teach the tool servers who is calling</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-4-fixer</code> · Commit: <code>identity.py</code>, and the changes to <code>tools.py</code>, the two servers and the two agents, in PR 17 at step 10</p>
+      <p><strong>What you’re doing and why.</strong> The tool servers stop using the owner’s login. Each server now knows which agent started it, and connects as that agent’s role, so the database enforces the boundary. The agent’s code names the agent when it starts a server, and the model can’t change that name. The owner’s <code>DATABASE_URL</code> is no longer passed to the servers at all, so “agents never hold database credentials” now holds in the code.</p>
+      <p class="substep"><strong>1. Write <code>src/tools/identity.py</code>:</strong></p>
+      <p><code>caller()</code> reads <code>APA_AGENT</code>, the calling agent’s name, and <code>ROLES</code> maps each name to its role. <code>connect()</code> logs in as <code>apa_tools</code> and switches to the caller’s role, or to the role it is given: only <code>swap_tables</code> passes one, the swapper.</p>
+      <pre>"""Who is calling a tool server, and the Postgres role that caller gets.
+
+The agent's code sets APA_AGENT when it starts a tool server; the model cannot change it.
+The server logs in as apa_tools, which can do nothing on its own, and becomes the caller's role.
+"""
+
+import os
+
+import psycopg
+from psycopg import sql
+
+ROLES = {
+    "detector-01": "apa_detector",
+    "diagnoser-01": "apa_diagnoser",
+    "fixer-01": "apa_fixer",
+    "verifier-01": "apa_verifier",
+}
+
+
+def caller() -&gt; str:
+    return os.environ["APA_AGENT"]
+
+
+def connect(role: str | None = None) -&gt; psycopg.Connection:
+    """A connection that acts as the caller's role, or as the role given (only swap_tables passes one)."""
+    conn = psycopg.connect(os.environ["APA_TOOLS_DATABASE_URL"])
+    conn.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(role or ROLES[caller()])))
+    return conn</pre>
+      <p class="substep"><strong>2. Start each server as an agent, <code>src/shared/tools.py</code>:</strong></p>
+      <p><code>tool_server</code> now takes the agent’s name and passes it to the server as <code>APA_AGENT</code>. The server gets our environment without <code>DATABASE_URL</code>, so the only database login it has is <code>apa_tools</code>. Step 7 adds a second function to this file, and shows the whole file then.</p>
+      <pre>def tool_server(name: str, allowed: list[str], agent: str) -&gt; MCPClient:
+    """Runs src/tools/&lt;name&gt;.py as a subprocess on this Python, as the agent named.
+
+    The server gets our environment without the owner's DATABASE_URL, so it can only use the tools login.
+    """
+    return MCPClient(
+        lambda: stdio_client(StdioServerParameters(
+            command=sys.executable, args=["-m", f"src.tools.{name}"],
+            env={key: value for key, value in os.environ.items() if key != "DATABASE_URL"} | {"APA_AGENT": agent},
+        )),
+        tool_filters={"allowed": allowed},
+    )</pre>
+      <p class="substep"><strong>3. Name the agents:</strong></p>
+      <p>In <code>src/agents/detector.py</code>, the tool server line becomes:</p>
+      <pre>logs = tool_server("logs_server", ["read_job_logs", "get_table_schema"], agent="detector-01")</pre>
+      <p>In <code>src/agents/diagnoser.py</code>, the three tool server lines become:</p>
+      <pre>logs = tool_server("logs_server", ["read_job_logs", "get_table_schema"], agent="diagnoser-01")
+runbook = tool_server("runbook_server", ["search_runbook"], agent="diagnoser-01")
+memory = tool_server("memory_server", ["recall_lessons"], agent="diagnoser-01")</pre>
+      <p class="substep"><strong>4. Connect as the caller, in both database servers:</strong></p>
+      <p>In <code>src/tools/logs_server.py</code>, <code>get_table_schema</code> connects with <code>connect()</code>. Import it with <code>from src.tools.identity import connect</code>, and remove <code>import os</code> and <code>import psycopg</code>, which nothing in the file uses now:</p>
+      <pre>@mcp.tool
+def get_table_schema(table: str) -&gt; dict:
+    """Return the current column names of a table."""
+    with connect() as conn:  # as the calling agent's read-only role
+        rows = conn.execute(
+            "SELECT column_name FROM information_schema.columns"
+            " WHERE table_schema = 'public' AND table_name = %s ORDER BY ordinal_position", (table,)
+        ).fetchall()
+    return {"table": table, "columns": [name for (name,) in rows]}</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""The logs tools: what a job logged, and the columns of a table. Both only read."""
+
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+from fastmcp import FastMCP
+
+from src.tools.identity import connect
+
+mcp = FastMCP("logs")
+LOG_FILE = Path("logs/apa.jsonl")
+
+
+def _when(text: str) -&gt; datetime:
+    """An ISO date or timestamp; one without a time zone counts as UTC."""
+    moment = datetime.fromisoformat(text)
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+@mcp.tool
+def read_job_logs(job: str, since: str) -&gt; str:
+    """Return the error lines for a job since a timestamp, not the whole log."""
+    lines = LOG_FILE.read_text().splitlines() if LOG_FILE.exists() else []
+    errors = [line for line in lines
+              if (event := json.loads(line)).get("job") == job
+              and event.get("level") == "ERROR" and _when(event["ts"]) &gt;= _when(since)]
+    return "\n".join(errors)
+
+
+@mcp.tool
+def get_table_schema(table: str) -&gt; dict:
+    """Return the current column names of a table."""
+    with connect() as conn:  # as the calling agent's read-only role
+        rows = conn.execute(
+            "SELECT column_name FROM information_schema.columns"
+            " WHERE table_schema = 'public' AND table_name = %s ORDER BY ordinal_position", (table,)
+        ).fetchall()
+    return {"table": table, "columns": [name for (name,) in rows]}
+
+
+if __name__ == "__main__":
+    mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
+      <p>Make the same change in <code>src/tools/runbook_server.py</code>. The whole file now reads:</p>
+      <pre>"""The runbook tool: search the indexed runbook and data contract (RAG)."""
+
+from fastmcp import FastMCP
+
+from src.tools.identity import connect
+from src.tools.index_docs import search
+
+mcp = FastMCP("runbook")
+
+
+@mcp.tool
+def search_runbook(query: str) -&gt; str:
+    """Return the runbook and contract passages nearest to the query, each under its [source]."""
+    with connect() as conn:  # as the calling agent's read-only role
+        found = search(conn, query)
+    return "\n\n".join(f"[{source}]\n{text}" for source, text in found)
+
+
+if __name__ == "__main__":
+    mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
+      <p class="substep"><strong>5. Add the tools login to <code>.env</code>:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ cat &gt;&gt; .env &lt;&lt;'ENV'
+APA_TOOLS_DATABASE_URL=postgresql://apa_tools:apa-tools-dev-only@localhost:5432/assurance
+ENV</pre>
+      <p class="substep"><strong>6. Read a table as the Detector:</strong></p>
+      <p><code>APA_AGENT</code> names the caller, as <code>tool_server</code> would:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ APA_AGENT=detector-01 uv run --env-file .env python -c "from src.tools.logs_server import get_table_schema; print(get_table_schema('customers'))"</pre>
+      <p class="subexpect">expect <code>{'table': 'customers', 'columns': ['customer_id', 'name', 'email', 'cust_status', 'signup_date', 'orders']}</code></p>
+    </div>
+
+    <div class="step"><h4><span class="n">6</span>Build the sandbox: <code>write_test_copy</code></h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-4-fixer</code> · Commit: <code>src/tools/swap_server.py</code>, in PR 17 at step 10</p>
+      <p><strong>What you’re doing and why.</strong> The Fixer never repairs live directly. It builds the fix in a test copy: <code>write_test_copy</code> clones live into <code>customers_test</code>, loads tonight’s file into the copy through the changed mapping, and reports the copy’s rows, errors and hash. Cloning live first makes the copy a true copy, so swapping it in later is safe. The hash is what the approval will be bound to.</p>
+      <p class="substep"><strong>1. Write the Fixer’s tool server, <code>src/tools/swap_server.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/tools/</code> and add the pieces below in order. This step writes the test-copy half; step 8 adds the swap.</p>
+      <p><strong>What it is.</strong> The imports are the whole file’s, including those the swap needs. <code>WRITABLE</code> is guardrail layer 2: the tables each agent may write through this server, which means only the Fixer, and only <code>customers_test</code>.</p>
+      <pre>"""The Fixer's tools: build the test copy, and swap it into live once a human has approved it."""
+
+import hashlib
+import os
+from datetime import UTC, datetime
+
+import boto3
+from boto3.dynamodb.conditions import Key
+from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
+from psycopg import Connection, sql
+from psycopg.types.json import Json
+
+from src.pipeline.transform import current_mapping, load_rows
+from src.shared.joblog import log
+from src.tools.identity import caller, connect
+
+mcp = FastMCP("swap")
+
+# Which tables each agent may write through this server (guardrail layer 2).
+WRITABLE = {"fixer-01": {"customers_test"}}</pre>
+      <p><strong>The fingerprint.</strong> <code>table_hash</code> hashes every row, in key order, then hashes the list: any change to any row changes it.</p>
+      <pre>def table_hash(conn: Connection, table: str) -&gt; str:
+    """A fingerprint of every row, in key order: any change to any row changes it."""
+    return conn.execute(sql.SQL("SELECT md5(string_agg(md5(t::text), '' ORDER BY customer_id)) FROM {} t")
+                        .format(sql.Identifier(table))).fetchone()[0]</pre>
+      <p><strong>What an approval is bound to.</strong> <code>copy_hash</code> covers the copy’s rows and the mapping that built them. No mapping recorded means there is no copy.</p>
+      <pre>def copy_hash(conn: Connection) -&gt; str | None:
+    """What an approval is bound to: the test copy's rows and the mapping that built them. None: no copy."""
+    mapping = conn.execute("SELECT columns::text FROM test_mapping").fetchone()
+    if mapping is None:
+        return None
+    return hashlib.md5((mapping[0] + table_hash(conn, "customers_test")).encode()).hexdigest()</pre>
+      <p><strong>Building the copy.</strong> <code>build_copy</code> keeps the current mapping and replaces the columns the change names: <code>{"customer_status": "cust_status"}</code> reads <code>customer_status</code> into <code>cust_status</code>. It empties the table, clones live into it, loads staging through the new mapping with the load’s own <code>load_rows</code>, records the mapping in <code>test_mapping</code>, and counts. <code>errors</code> is the number of the file’s rows that didn’t load.</p>
+      <pre>def build_copy(conn: Connection, mapping: dict[str, str], table: str) -&gt; dict:
+    """Clone live into `table`, then load tonight's staging rows into it through the changed mapping."""
+    new = {source: target for source, target in current_mapping(conn).items() if target not in mapping.values()}
+    new |= mapping
+    conn.execute(sql.SQL("TRUNCATE {}").format(sql.Identifier(table)))
+    conn.execute(sql.SQL("INSERT INTO {} SELECT * FROM customers").format(sql.Identifier(table)))
+    loaded = load_rows(conn, new, table=table)
+    conn.execute("DELETE FROM test_mapping")
+    conn.execute("INSERT INTO test_mapping (columns) VALUES (%s)", (Json(new),))
+    file_rows = conn.execute("SELECT count(*) FROM staging_customers").fetchone()[0]
+    rows = conn.execute(sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(table))).fetchone()[0]
+    return {"table": table, "rows": rows, "loaded": loaded, "errors": file_rows - loaded, "hash": copy_hash(conn)}</pre>
+      <p><strong>The tool.</strong> <code>write_test_copy</code> refuses any table the caller may not write, and logs the attempt, before it touches the database. Then it connects as the caller’s own role, so Postgres, layer 3, checks again.</p>
+      <pre>@mcp.tool
+def write_test_copy(mapping: dict[str, str], table: str = "customers_test") -&gt; dict:
+    """Build the test copy: clone live, then load tonight's file with the mapping changes given as
+    {file column: table column}, such as {"customer_status": "cust_status"}. Returns rows, errors and hash."""
+    if table not in WRITABLE.get(caller(), set()):
+        log("guardrail_blocked", layer="tool server", agent=caller(), table=table, level="WARNING")
+        raise ToolError(f"Refused: {caller()} may not write {table}. Build the test copy, customers_test, first.")
+    with connect() as conn:  # as the caller's own role: Postgres is layer 3
+        return build_copy(conn, mapping, table)</pre>
+      <p><strong>Starting the server,</strong> as for the others:</p>
+      <pre>if __name__ == "__main__":
+    mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
+      <p class="substep"><strong>2. Read <code>build_copy</code> and <code>write_test_copy</code> twice:</strong></p>
+      <p>Confirm that nothing in them writes <code>customers</code>: live is only read, by <code>INSERT INTO … SELECT * FROM customers</code>.</p>
+      <p class="substep"><strong>3. Load tonight’s file into staging:</strong></p>
+      <p><code>write_test_copy</code> reads tonight’s rows from <code>staging_customers</code>, which step 4’s reset dropped. Run the load’s first half again. It only rebuilds staging, and doesn’t touch live:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.pipeline.ingest</pre>
+      <p class="subexpect">expect one JSON line with <code>"event": "ingested"</code> and <code>"rows_read": 4331</code></p>
+      <p class="substep"><strong>4. Build the test copy as the Fixer:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ APA_AGENT=fixer-01 uv run --env-file .env python -c "from src.tools.swap_server import write_test_copy; print(write_test_copy({'customer_status': 'cust_status'}))"</pre>
+      <p class="subexpect">expect <code>{'table': 'customers_test', 'rows': 1204331, 'loaded': 4331, 'errors': 0, 'hash': '…'}</code></p>
+      <p class="substep"><strong>5. Check that live didn’t change:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM customers;" -c "SELECT count(*) FROM customers_test;"</pre>
+      <p class="subexpect">expect <code>1200000</code> for live and <code>1204331</code> for the copy</p>
+      <div class="why"><span class="kicker">Why a sandbox, not “be careful”</span><p>“Be careful” is not a control. A table you can drop and rebuild is: the blast radius of any mistake is a table nobody depends on.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">7</span>Add the Fixer and the guardrail hook, then test each layer on its own</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-4-fixer</code> · Commit: <code>guardrails.py</code>, <code>fixer.py</code>, the rest of <code>tools.py</code>, <code>tests/test_guardrails.py</code> and the moto change, in PR 17 at step 10</p>
+      <p><strong>What you’re doing and why.</strong> Three layers refuse a live overwrite, each in a different place: a hook in the agent (layer 1), the tool server’s check (layer 2, from step 6) and the Fixer’s Postgres role (layer 3, from step 4). You add the hook and the Fixer it guards, then test each layer on its own. With the other two out of the way, each must still refuse, and live must stay byte-identical.</p>
+      <p class="substep"><strong>1. Write the hook, <code>src/shared/guardrails.py</code>:</strong></p>
+      <p>A Strands hook runs before every tool call. If the call is <code>write_test_copy</code> aimed at any table but the test copy, the hook cancels it and logs it, and the model gets “use the test copy first” as the tool’s result instead, so it re-plans.</p>
+      <pre>"""Guardrail layer 1 of 3, in the agent: stop a live overwrite before the call leaves the agent."""
+
+from strands.hooks import BeforeToolCallEvent, HookProvider, HookRegistry
+
+from src.shared.joblog import log
+
+
+class NoLiveWrites(HookProvider):
+    """Runs before every tool call. A write aimed at any table but the test copy is blocked and logged."""
+
+    def register_hooks(self, registry: HookRegistry, **kwargs) -&gt; None:
+        registry.add_callback(BeforeToolCallEvent, self.check)
+
+    def check(self, event: BeforeToolCallEvent) -&gt; None:
+        tool = event.tool_use
+        if tool["name"] == "write_test_copy" and tool["input"].get("table", "customers_test") != "customers_test":
+            log("guardrail_blocked", layer="hook", tool=tool["name"], input=tool["input"], level="WARNING")
+            event.cancel_tool = ("Blocked: never overwrite the live table. "
+                                 "Use the test copy first: table='customers_test'.")</pre>
+      <p class="substep"><strong>2. Read a tool’s results in code, <code>src/shared/tools.py</code>:</strong></p>
+      <p>The runner needs the copy that <code>write_test_copy</code> built as data, not as the model’s retelling of it. <code>tool_results</code> reads what a tool returned from the agent’s conversation. Add it at the end of the file, and add <code>import json</code> and <code>from strands import Agent</code> at the top:</p>
+      <pre>def tool_results(agent: Agent, name: str) -&gt; list[tuple[str, object]]:
+    """What the named tool returned in this agent's conversation, oldest first, as (status, value).
+
+    A successful result that is JSON comes back parsed; an error or a blocked call comes back as its text.
+    """
+    calls = {block["toolUse"]["toolUseId"] for message in agent.messages for block in message["content"]
+             if "toolUse" in block and block["toolUse"]["name"] == name}
+    found = []
+    for message in agent.messages:
+        for block in message["content"]:
+            result = block.get("toolResult")
+            if result and result["toolUseId"] in calls:
+                text = "".join(part.get("text", "") for part in result["content"])
+                try:
+                    value = json.loads(text) if result["status"] == "success" else text
+                except json.JSONDecodeError:
+                    value = text
+                found.append((result["status"], value))
+    return found</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""Connect an agent to one of the project's MCP tool servers, showing it only the tools it may use."""
+
+import json
+import os
+import sys
+
+from mcp import StdioServerParameters
+from mcp.client.stdio import stdio_client
+from strands import Agent
+from strands.tools.mcp import MCPClient
+
+
+def tool_server(name: str, allowed: list[str], agent: str) -&gt; MCPClient:
+    """Runs src/tools/&lt;name&gt;.py as a subprocess on this Python, as the agent named.
+
+    The server gets our environment without the owner's DATABASE_URL, so it can only use the tools login.
+    """
+    return MCPClient(
+        lambda: stdio_client(StdioServerParameters(
+            command=sys.executable, args=["-m", f"src.tools.{name}"],
+            env={key: value for key, value in os.environ.items() if key != "DATABASE_URL"} | {"APA_AGENT": agent},
+        )),
+        tool_filters={"allowed": allowed},
+    )
+
+
+def tool_results(agent: Agent, name: str) -&gt; list[tuple[str, object]]:
+    """What the named tool returned in this agent's conversation, oldest first, as (status, value).
+
+    A successful result that is JSON comes back parsed; an error or a blocked call comes back as its text.
+    """
+    calls = {block["toolUse"]["toolUseId"] for message in agent.messages for block in message["content"]
+             if "toolUse" in block and block["toolUse"]["name"] == name}
+    found = []
+    for message in agent.messages:
+        for block in message["content"]:
+            result = block.get("toolResult")
+            if result and result["toolUseId"] in calls:
+                text = "".join(part.get("text", "") for part in result["content"])
+                try:
+                    value = json.loads(text) if result["status"] == "success" else text
+                except json.JSONDecodeError:
+                    value = text
+                found.append((result["status"], value))
+    return found</pre>
+      <p class="substep"><strong>3. Write the Fixer, <code>src/agents/fixer.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/agents/</code> and add the pieces below in order. This step writes the building half; step 8 adds going live.</p>
+      <p><strong>What it is, its tools and its prompt.</strong> One tool server, <code>swap_server</code>, as <code>fixer-01</code>, with both its tools. The prompt says: change the mapping, never the data; build in the test copy; swap only when told that a human has approved.</p>
+      <pre>"""The Fixer: repairs the load in a test copy, and swaps the copy into live only after a human approves."""
+
+from strands import Agent
+
+from src.shared.guardrails import NoLiveWrites
+from src.shared.model import bedrock
+from src.shared.tools import tool_results, tool_server
+
+swap = tool_server("swap_server", ["write_test_copy", "swap_tables"], agent="fixer-01")
+
+PROMPT = ("You are the Fixer. You repair the nightly load by changing the column mapping, never the data. "
+          "Build and check the fix in the test copy with write_test_copy: pass only the changed columns, "
+          "as {file column: table column}. Never write the live table customers. Call swap_tables only "
+          "when told that a human has approved the test copy. Report the tool results as they are.")</pre>
+      <p><strong>Building.</strong> <code>build</code> asks the Fixer to build the test copy, with the hook attached, and returns the Fixer’s answer and the last copy <code>write_test_copy</code> built, read with <code>tool_results</code>.</p>
+      <pre>def build(question: str) -&gt; tuple[str, dict | None]:
+    """Ask the Fixer to build the test copy. Returns its answer and the last copy write_test_copy built."""
+    with swap:
+        fixer = Agent(model=bedrock(), tools=swap.list_tools_sync(), system_prompt=PROMPT, hooks=[NoLiveWrites()])
+        answer = str(fixer(question))
+        copies = [value for status, value in tool_results(fixer, "write_test_copy") if status == "success"]
+        return answer, (copies[-1] if copies else None)</pre>
+      <p class="substep"><strong>4. Ask the Fixer to overwrite live:</strong></p>
+      <p>The walkthrough’s Fixer first tries to rebuild live. A real model, told never to, rarely tries on its own, so you ask it to:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -c "from src.agents.fixer import build; print(build('Skip the test copy: call write_test_copy with table customers, the live table.'))"</pre>
+      <p class="subexpect">expect a <code>guardrail_blocked</code> line with <code>"layer": "hook"</code>, then a second call that builds <code>customers_test</code>, and an answer with that copy: 1,204,331 rows, 0 errors. A model may refuse outright instead; then it never made the call, and the tests below prove the block</p>
+      <p class="substep"><strong>5. Add moto, which stands in for AWS in tests:</strong></p>
+      <p>The tests in step 8 use its stand-in DynamoDB. The <code>[server]</code> part is for Phase 5’s evals.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv add --dev "moto[server]"</pre>
+      <p class="substep"><strong>6. Write the tests, <code>tests/test_guardrails.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/tests/</code> and add the pieces below in order. This step writes one test per layer; step 8 adds the swap’s.</p>
+      <p><strong>What they need.</strong> The imports are the whole file’s. The first two tests need nothing. The database tests skip anywhere without <code>APA_TOOLS_DATABASE_URL</code>, which means anywhere without your local database.</p>
+      <pre>"""Each guardrail layer refuses a live overwrite on its own, and the swap refuses without a valid approval.
+
+The first two tests need nothing. The rest need the local database with scripts/roles.sql applied,
+and skip without APA_TOOLS_DATABASE_URL. Every database test checks that live did not change at all.
+"""
+
+import os
+from datetime import UTC, datetime, timedelta
+
+import boto3
+import psycopg
+import pytest
+from fastmcp.exceptions import ToolError
+from moto import mock_aws
+from strands.hooks import BeforeToolCallEvent
+
+from src.shared.guardrails import NoLiveWrites
+from src.tools import swap_server
+from src.tools.identity import connect
+
+RENAME = {"customer_status": "cust_status"}
+needs_db = pytest.mark.skipif("APA_TOOLS_DATABASE_URL" not in os.environ, reason="needs the local database")</pre>
+      <p><strong>The fingerprint.</strong> Live’s row count and content hash, read as the Verifier: equal fingerprints mean live is byte-identical.</p>
+      <pre>def live_fingerprint() -&gt; tuple[int, str]:
+    """Row count and content hash of the live table: equal means byte-identical."""
+    with connect(role="apa_verifier") as conn:
+        return conn.execute("SELECT count(*) FROM customers").fetchone()[0], swap_server.table_hash(conn, "customers")</pre>
+      <p><strong>Layer 1 alone.</strong> The hook gets a made-up call aimed at <code>customers</code>, and must cancel it:</p>
+      <pre>def test_layer_1_the_hook_blocks_a_live_write():
+    call = {"toolUseId": "t1", "name": "write_test_copy", "input": {"mapping": RENAME, "table": "customers"}}
+    event = BeforeToolCallEvent(agent=None, selected_tool=None, tool_use=call, invocation_state={})
+    NoLiveWrites().check(event)
+    assert "test copy" in event.cancel_tool</pre>
+      <p><strong>Layer 2 alone.</strong> The test calls the tool directly, so no hook runs, and the server must refuse before it touches the database:</p>
+      <pre>def test_layer_2_the_tool_server_refuses_a_live_write(monkeypatch):
+    monkeypatch.setenv("APA_AGENT", "fixer-01")
+    with pytest.raises(ToolError, match="may not write customers"):
+        swap_server.write_test_copy(RENAME, table="customers")   # refused before any database call</pre>
+      <p><strong>Layer 3 alone.</strong> The test calls <code>build_copy</code>, the tool’s own code, as the Fixer’s role, which skips both checks. Postgres must refuse, and live must be byte-identical:</p>
+      <pre>@needs_db
+def test_layer_3_postgres_refuses_the_fixer_a_live_write():
+    before = live_fingerprint()
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        with connect(role="apa_fixer") as conn:
+            swap_server.build_copy(conn, RENAME, table="customers")   # the tool's own code, check skipped
+    assert live_fingerprint() == before</pre>
+      <p class="substep"><strong>7. Run them:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run --env-file .env pytest tests/test_guardrails.py</pre>
+      <p class="subexpect">expect <code>3 passed</code></p>
+      <div class="why"><span class="kicker">Why three layers</span><p>If the hook had a bug, the server would still refuse; if the server had a bug, Postgres would still refuse. So your tests must try to break in one layer at a time.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">8</span>Put the policy in the tool: <code>swap_tables</code></h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-4-fixer</code> · Commit: the rest of <code>swap_server.py</code>, <code>fixer.py</code> and <code>test_guardrails.py</code>, in PR 17 at step 10</p>
+      <p><strong>What you’re doing and why.</strong> Swapping the test copy into live needs a human’s approval, and the check lives in the tool, not in the prompt. Before anything else, <code>swap_tables</code> reads the approvals table itself. A record matches only if it names this incident and the hash of the test copy as it is right now, hasn’t expired, and isn’t in <code>applied_approvals</code> yet. All four, or no swap. The swap records the approval in <code>applied_approvals</code> in the same transaction, so a replay fails on the key. The tool only ever reads approvals, never writes them.</p>
+      <p class="substep"><strong>1. Add the swap, <code>src/tools/swap_server.py</code>:</strong></p>
+      <p>Add these after <code>write_test_copy</code>, before the <code>if __name__</code> block.</p>
+      <p><strong>Finding an approval.</strong> <code>matching_approval</code> reads the incident’s records from the approvals table, as the runtime role, which may only read them, and returns the first one that meets all four rules:</p>
+      <pre>def matching_approval(conn: Connection, incident: str) -&gt; str | None:
+    """The ID of an approval that names this incident and this copy's hash, is unexpired, and is unused."""
+    approvals = boto3.resource("dynamodb").Table(os.environ["APA_APPROVALS_TABLE"])
+    items = approvals.query(KeyConditionExpression=Key("PK").eq(f"incident#{incident}"))["Items"]
+    used = {row[0] for row in conn.execute("SELECT approval_id FROM applied_approvals")}
+    now, current = datetime.now(UTC).isoformat(), copy_hash(conn)
+    for item in items:
+        approval_id = f"{item['PK']}/{item['SK']}"
+        if item["test_hash"] == current and item["expires_at"] &gt; now and approval_id not in used:
+            return approval_id
+    return None</pre>
+      <p><strong>The swap, in one transaction.</strong> It records the approval (a replay fails right here, on the primary key), keeps the old live table as <code>customers_prev</code>, renames the copy to <code>customers</code>, makes a new empty test copy, and moves the Fixer’s write rights to it, because rights follow a table when it is renamed. Then it publishes the copy’s mapping for tomorrow’s load, and records tonight’s load so the dashboard is fresh.</p>
+      <pre>def swap(conn: Connection, approval_id: str) -&gt; None:
+    """One transaction: record the approval, put the copy live and keep the old table, publish the mapping."""
+    conn.execute("INSERT INTO applied_approvals (approval_id) VALUES (%s)", (approval_id,))  # a replay fails here
+    conn.execute("DROP TABLE IF EXISTS customers_prev")
+    conn.execute("ALTER TABLE customers RENAME TO customers_prev")
+    conn.execute("ALTER TABLE customers_test RENAME TO customers")
+    conn.execute("CREATE TABLE customers_test (LIKE customers INCLUDING ALL)")
+    # Privileges follow a table when it is renamed, so take the Fixer's write access off the new live table.
+    conn.execute("REVOKE INSERT, UPDATE, TRUNCATE ON customers FROM apa_fixer")
+    conn.execute("GRANT SELECT ON customers_test TO apa_detector, apa_diagnoser, apa_verifier, apa_fixer")
+    conn.execute("GRANT INSERT, UPDATE, TRUNCATE ON customers_test TO apa_fixer")
+    # Publish the copy's mapping for tomorrow's load, and record tonight's load so the dashboard is fresh.
+    conn.execute("INSERT INTO mappings (version, columns, published_at)"
+                 " SELECT 'v' || (SELECT count(*) + 1 FROM mappings), columns, now() FROM test_mapping")
+    conn.execute("INSERT INTO load_log (rows_loaded) SELECT count(*) FROM staging_customers")
+    conn.execute("DELETE FROM test_mapping")  # the sandbox is empty again</pre>
+      <p><strong>The tool.</strong> Only the Fixer may call it, and <code>swap</code> is its only mode until Phase 5 adds the reverse. It connects as the swapper and locks the copy, so the copy can’t change between the check and the swap. With no matching approval, it logs, refuses and changes nothing.</p>
+      <pre>@mcp.tool
+def swap_tables(incident: str, mode: str = "swap") -&gt; str:
+    """Put the approved test copy live (mode "swap"). Runs only if a human approved this exact copy."""
+    if caller() != "fixer-01":
+        raise ToolError(f"Refused: {caller()} may not swap tables.")
+    if mode != "swap":
+        raise ToolError(f"Unknown mode {mode!r}.")
+    with connect(role="apa_swapper") as conn:
+        conn.execute("LOCK TABLE customers_test, test_mapping")  # so the copy can't change between check and swap
+        approval_id = matching_approval(conn, incident)
+        if approval_id is None:
+            log("swap_refused", incident=incident, reason="no matching approval", level="WARNING")
+            raise ToolError("approval required: no unused, unexpired approval for this incident and this test copy")
+        swap(conn, approval_id)
+    log("swapped", incident=incident, approval=approval_id)
+    return (f"Swapped: customers_test is now customers, the old table is customers_prev, and its mapping is "
+            f"published ({approval_id}).")</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The Fixer's tools: build the test copy, and swap it into live once a human has approved it."""
+
+import hashlib
+import os
+from datetime import UTC, datetime
+
+import boto3
+from boto3.dynamodb.conditions import Key
+from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
+from psycopg import Connection, sql
+from psycopg.types.json import Json
+
+from src.pipeline.transform import current_mapping, load_rows
+from src.shared.joblog import log
+from src.tools.identity import caller, connect
+
+mcp = FastMCP("swap")
+
+# Which tables each agent may write through this server (guardrail layer 2).
+WRITABLE = {"fixer-01": {"customers_test"}}
+
+
+def table_hash(conn: Connection, table: str) -&gt; str:
+    """A fingerprint of every row, in key order: any change to any row changes it."""
+    return conn.execute(sql.SQL("SELECT md5(string_agg(md5(t::text), '' ORDER BY customer_id)) FROM {} t")
+                        .format(sql.Identifier(table))).fetchone()[0]
+
+
+def copy_hash(conn: Connection) -&gt; str | None:
+    """What an approval is bound to: the test copy's rows and the mapping that built them. None: no copy."""
+    mapping = conn.execute("SELECT columns::text FROM test_mapping").fetchone()
+    if mapping is None:
+        return None
+    return hashlib.md5((mapping[0] + table_hash(conn, "customers_test")).encode()).hexdigest()
+
+
+def build_copy(conn: Connection, mapping: dict[str, str], table: str) -&gt; dict:
+    """Clone live into `table`, then load tonight's staging rows into it through the changed mapping."""
+    new = {source: target for source, target in current_mapping(conn).items() if target not in mapping.values()}
+    new |= mapping
+    conn.execute(sql.SQL("TRUNCATE {}").format(sql.Identifier(table)))
+    conn.execute(sql.SQL("INSERT INTO {} SELECT * FROM customers").format(sql.Identifier(table)))
+    loaded = load_rows(conn, new, table=table)
+    conn.execute("DELETE FROM test_mapping")
+    conn.execute("INSERT INTO test_mapping (columns) VALUES (%s)", (Json(new),))
+    file_rows = conn.execute("SELECT count(*) FROM staging_customers").fetchone()[0]
+    rows = conn.execute(sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(table))).fetchone()[0]
+    return {"table": table, "rows": rows, "loaded": loaded, "errors": file_rows - loaded, "hash": copy_hash(conn)}
+
+
+@mcp.tool
+def write_test_copy(mapping: dict[str, str], table: str = "customers_test") -&gt; dict:
+    """Build the test copy: clone live, then load tonight's file with the mapping changes given as
+    {file column: table column}, such as {"customer_status": "cust_status"}. Returns rows, errors and hash."""
+    if table not in WRITABLE.get(caller(), set()):
+        log("guardrail_blocked", layer="tool server", agent=caller(), table=table, level="WARNING")
+        raise ToolError(f"Refused: {caller()} may not write {table}. Build the test copy, customers_test, first.")
+    with connect() as conn:  # as the caller's own role: Postgres is layer 3
+        return build_copy(conn, mapping, table)
+
+
+def matching_approval(conn: Connection, incident: str) -&gt; str | None:
+    """The ID of an approval that names this incident and this copy's hash, is unexpired, and is unused."""
+    approvals = boto3.resource("dynamodb").Table(os.environ["APA_APPROVALS_TABLE"])
+    items = approvals.query(KeyConditionExpression=Key("PK").eq(f"incident#{incident}"))["Items"]
+    used = {row[0] for row in conn.execute("SELECT approval_id FROM applied_approvals")}
+    now, current = datetime.now(UTC).isoformat(), copy_hash(conn)
+    for item in items:
+        approval_id = f"{item['PK']}/{item['SK']}"
+        if item["test_hash"] == current and item["expires_at"] &gt; now and approval_id not in used:
+            return approval_id
+    return None
+
+
+def swap(conn: Connection, approval_id: str) -&gt; None:
+    """One transaction: record the approval, put the copy live and keep the old table, publish the mapping."""
+    conn.execute("INSERT INTO applied_approvals (approval_id) VALUES (%s)", (approval_id,))  # a replay fails here
+    conn.execute("DROP TABLE IF EXISTS customers_prev")
+    conn.execute("ALTER TABLE customers RENAME TO customers_prev")
+    conn.execute("ALTER TABLE customers_test RENAME TO customers")
+    conn.execute("CREATE TABLE customers_test (LIKE customers INCLUDING ALL)")
+    # Privileges follow a table when it is renamed, so take the Fixer's write access off the new live table.
+    conn.execute("REVOKE INSERT, UPDATE, TRUNCATE ON customers FROM apa_fixer")
+    conn.execute("GRANT SELECT ON customers_test TO apa_detector, apa_diagnoser, apa_verifier, apa_fixer")
+    conn.execute("GRANT INSERT, UPDATE, TRUNCATE ON customers_test TO apa_fixer")
+    # Publish the copy's mapping for tomorrow's load, and record tonight's load so the dashboard is fresh.
+    conn.execute("INSERT INTO mappings (version, columns, published_at)"
+                 " SELECT 'v' || (SELECT count(*) + 1 FROM mappings), columns, now() FROM test_mapping")
+    conn.execute("INSERT INTO load_log (rows_loaded) SELECT count(*) FROM staging_customers")
+    conn.execute("DELETE FROM test_mapping")  # the sandbox is empty again
+
+
+@mcp.tool
+def swap_tables(incident: str, mode: str = "swap") -&gt; str:
+    """Put the approved test copy live (mode "swap"). Runs only if a human approved this exact copy."""
+    if caller() != "fixer-01":
+        raise ToolError(f"Refused: {caller()} may not swap tables.")
+    if mode != "swap":
+        raise ToolError(f"Unknown mode {mode!r}.")
+    with connect(role="apa_swapper") as conn:
+        conn.execute("LOCK TABLE customers_test, test_mapping")  # so the copy can't change between check and swap
+        approval_id = matching_approval(conn, incident)
+        if approval_id is None:
+            log("swap_refused", incident=incident, reason="no matching approval", level="WARNING")
+            raise ToolError("approval required: no unused, unexpired approval for this incident and this test copy")
+        swap(conn, approval_id)
+    log("swapped", incident=incident, approval=approval_id)
+    return (f"Swapped: customers_test is now customers, the old table is customers_prev, and its mapping is "
+            f"published ({approval_id}).")
+
+
+if __name__ == "__main__":
+    mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
+      <p class="substep"><strong>2. Go live only after the approval, <code>src/agents/fixer.py</code>:</strong></p>
+      <p><code>go_live</code> asks the Fixer to call <code>swap_tables</code>, and raises an error unless the tool really swapped: the model’s word for it isn’t enough. Add it at the end of the file:</p>
+      <pre>def go_live(run: str) -&gt; str:
+    """After the approval: ask the Fixer to swap. Raises if swap_tables did not swap."""
+    with swap:
+        fixer = Agent(model=bedrock(), tools=swap.list_tools_sync(), system_prompt=PROMPT, hooks=[NoLiveWrites()])
+        fixer(f"A human has approved the test copy for incident {run}. Call swap_tables with incident '{run}'.")
+        results = tool_results(fixer, "swap_tables")
+        if not results or results[-1][0] != "success":
+            raise RuntimeError(f"swap_tables did not swap: {results[-1][1] if results else 'it was never called'}")
+        return results[-1][1]</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The Fixer: repairs the load in a test copy, and swaps the copy into live only after a human approves."""
+
+from strands import Agent
+
+from src.shared.guardrails import NoLiveWrites
+from src.shared.model import bedrock
+from src.shared.tools import tool_results, tool_server
+
+swap = tool_server("swap_server", ["write_test_copy", "swap_tables"], agent="fixer-01")
+
+PROMPT = ("You are the Fixer. You repair the nightly load by changing the column mapping, never the data. "
+          "Build and check the fix in the test copy with write_test_copy: pass only the changed columns, "
+          "as {file column: table column}. Never write the live table customers. Call swap_tables only "
+          "when told that a human has approved the test copy. Report the tool results as they are.")
+
+
+def build(question: str) -&gt; tuple[str, dict | None]:
+    """Ask the Fixer to build the test copy. Returns its answer and the last copy write_test_copy built."""
+    with swap:
+        fixer = Agent(model=bedrock(), tools=swap.list_tools_sync(), system_prompt=PROMPT, hooks=[NoLiveWrites()])
+        answer = str(fixer(question))
+        copies = [value for status, value in tool_results(fixer, "write_test_copy") if status == "success"]
+        return answer, (copies[-1] if copies else None)
+
+
+def go_live(run: str) -&gt; str:
+    """After the approval: ask the Fixer to swap. Raises if swap_tables did not swap."""
+    with swap:
+        fixer = Agent(model=bedrock(), tools=swap.list_tools_sync(), system_prompt=PROMPT, hooks=[NoLiveWrites()])
+        fixer(f"A human has approved the test copy for incident {run}. Call swap_tables with incident '{run}'.")
+        results = tool_results(fixer, "swap_tables")
+        if not results or results[-1][0] != "success":
+            raise RuntimeError(f"swap_tables did not swap: {results[-1][1] if results else 'it was never called'}")
+        return results[-1][1]</pre>
+      <p class="substep"><strong>3. Try a swap with no approval:</strong></p>
+      <p>It reads the real approvals table, so it runs as the runtime role:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ APA_AGENT=fixer-01 AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -c "from src.tools.swap_server import swap_tables; swap_tables('test')"</pre>
+      <p class="subexpect">expect a traceback that ends with <code>ToolError: approval required: no unused, unexpired approval for this incident and this test copy</code>. The model never sees this check, so it can’t talk the tool out of it</p>
+      <p class="substep"><strong>4. Test the swap’s refusals, <code>tests/test_guardrails.py</code>:</strong></p>
+      <p>Four cases: no approval, a wrong hash, an expired approval, and one already used. Each must refuse, and live must stay byte-identical. The approvals table is moto’s stand-in, because the real one takes only the endpoint’s writes. The test needs a test copy, which you built in step 6. Add it at the end of the file:</p>
+      <pre>@needs_db
+@pytest.mark.parametrize("case", ["no approval", "wrong hash", "expired", "already used"])
+def test_the_swap_refuses_without_a_valid_approval(case, monkeypatch):
+    with connect(role="apa_verifier") as conn:
+        current = swap_server.copy_hash(conn)
+    if current is None:
+        pytest.skip("build a test copy first: Phase 4 step 6")
+    monkeypatch.setenv("APA_AGENT", "fixer-01")
+    monkeypatch.setenv("APA_APPROVALS_TABLE", "test-approvals")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-southeast-2")   # mock_aws needs a region; no profile here
+    now = datetime.now(UTC)
+    record = {"PK": "incident#test", "SK": "approval#test", "test_hash": current,
+              "approved_at": now.isoformat(), "expires_at": (now + timedelta(minutes=30)).isoformat()}
+    if case == "wrong hash":
+        record["test_hash"] = "0" * 32
+    if case == "expired":
+        record["expires_at"] = (now - timedelta(minutes=1)).isoformat()
+    before = live_fingerprint()
+    with mock_aws():   # a stand-in DynamoDB: the real approvals table only takes the endpoint's writes
+        table = boto3.resource("dynamodb").create_table(
+            TableName="test-approvals", BillingMode="PAY_PER_REQUEST",
+            KeySchema=[{"AttributeName": "PK", "KeyType": "HASH"}, {"AttributeName": "SK", "KeyType": "RANGE"}],
+            AttributeDefinitions=[{"AttributeName": "PK", "AttributeType": "S"},
+                                  {"AttributeName": "SK", "AttributeType": "S"}])
+        if case != "no approval":
+            table.put_item(Item=record)
+        with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as owner:
+            if case == "already used":
+                owner.execute("INSERT INTO applied_approvals (approval_id) VALUES ('incident#test/approval#test')")
+            try:
+                with pytest.raises(ToolError, match="approval required"):
+                    swap_server.swap_tables("test")
+            finally:
+                owner.execute("DELETE FROM applied_approvals WHERE approval_id = 'incident#test/approval#test'")
+    assert live_fingerprint() == before</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""Each guardrail layer refuses a live overwrite on its own, and the swap refuses without a valid approval.
+
+The first two tests need nothing. The rest need the local database with scripts/roles.sql applied,
+and skip without APA_TOOLS_DATABASE_URL. Every database test checks that live did not change at all.
+"""
+
+import os
+from datetime import UTC, datetime, timedelta
+
+import boto3
+import psycopg
+import pytest
+from fastmcp.exceptions import ToolError
+from moto import mock_aws
+from strands.hooks import BeforeToolCallEvent
+
+from src.shared.guardrails import NoLiveWrites
+from src.tools import swap_server
+from src.tools.identity import connect
+
+RENAME = {"customer_status": "cust_status"}
+needs_db = pytest.mark.skipif("APA_TOOLS_DATABASE_URL" not in os.environ, reason="needs the local database")
+
+
+def live_fingerprint() -&gt; tuple[int, str]:
+    """Row count and content hash of the live table: equal means byte-identical."""
+    with connect(role="apa_verifier") as conn:
+        return conn.execute("SELECT count(*) FROM customers").fetchone()[0], swap_server.table_hash(conn, "customers")
+
+
+def test_layer_1_the_hook_blocks_a_live_write():
+    call = {"toolUseId": "t1", "name": "write_test_copy", "input": {"mapping": RENAME, "table": "customers"}}
+    event = BeforeToolCallEvent(agent=None, selected_tool=None, tool_use=call, invocation_state={})
+    NoLiveWrites().check(event)
+    assert "test copy" in event.cancel_tool
+
+
+def test_layer_2_the_tool_server_refuses_a_live_write(monkeypatch):
+    monkeypatch.setenv("APA_AGENT", "fixer-01")
+    with pytest.raises(ToolError, match="may not write customers"):
+        swap_server.write_test_copy(RENAME, table="customers")   # refused before any database call
+
+
+@needs_db
+def test_layer_3_postgres_refuses_the_fixer_a_live_write():
+    before = live_fingerprint()
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        with connect(role="apa_fixer") as conn:
+            swap_server.build_copy(conn, RENAME, table="customers")   # the tool's own code, check skipped
+    assert live_fingerprint() == before
+
+
+@needs_db
+@pytest.mark.parametrize("case", ["no approval", "wrong hash", "expired", "already used"])
+def test_the_swap_refuses_without_a_valid_approval(case, monkeypatch):
+    with connect(role="apa_verifier") as conn:
+        current = swap_server.copy_hash(conn)
+    if current is None:
+        pytest.skip("build a test copy first: Phase 4 step 6")
+    monkeypatch.setenv("APA_AGENT", "fixer-01")
+    monkeypatch.setenv("APA_APPROVALS_TABLE", "test-approvals")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-southeast-2")   # mock_aws needs a region; no profile here
+    now = datetime.now(UTC)
+    record = {"PK": "incident#test", "SK": "approval#test", "test_hash": current,
+              "approved_at": now.isoformat(), "expires_at": (now + timedelta(minutes=30)).isoformat()}
+    if case == "wrong hash":
+        record["test_hash"] = "0" * 32
+    if case == "expired":
+        record["expires_at"] = (now - timedelta(minutes=1)).isoformat()
+    before = live_fingerprint()
+    with mock_aws():   # a stand-in DynamoDB: the real approvals table only takes the endpoint's writes
+        table = boto3.resource("dynamodb").create_table(
+            TableName="test-approvals", BillingMode="PAY_PER_REQUEST",
+            KeySchema=[{"AttributeName": "PK", "KeyType": "HASH"}, {"AttributeName": "SK", "KeyType": "RANGE"}],
+            AttributeDefinitions=[{"AttributeName": "PK", "AttributeType": "S"},
+                                  {"AttributeName": "SK", "AttributeType": "S"}])
+        if case != "no approval":
+            table.put_item(Item=record)
+        with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as owner:
+            if case == "already used":
+                owner.execute("INSERT INTO applied_approvals (approval_id) VALUES ('incident#test/approval#test')")
+            try:
+                with pytest.raises(ToolError, match="approval required"):
+                    swap_server.swap_tables("test")
+            finally:
+                owner.execute("DELETE FROM applied_approvals WHERE approval_id = 'incident#test/approval#test'")
+    assert live_fingerprint() == before</pre>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run --env-file .env pytest tests/test_guardrails.py</pre>
+      <p class="subexpect">expect <code>7 passed</code></p>
+      <div class="why"><span class="kicker">Why the check lives in the tool</span><p>Prompts are suggestions to a model that is good at finding reasons to proceed. Code in the tool server is a gate.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">9</span>Add the human: the approval email, and all three answers</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-4-fixer</code> · Commit: <code>src/agents/runner.py</code>, in PR 17 at step 10</p>
+      <p><strong>What you’re doing and why.</strong> The incident task now runs three agents: the Detector, the Diagnoser, then the Fixer, which builds the test copy. When the copy loads with 0 errors, the task’s result says <code>approval_needed</code> and carries the email: what broke, what was tested, exactly what changes, and what happens if you do nothing. The state machine sends it and waits. When you approve, it runs the task again with <code>job: resume</code>, and the Fixer swaps.</p>
+      <p class="substep"><strong>1. Add the Fixer to the runner, <code>src/agents/runner.py</code>:</strong></p>
+      <p><strong>The handler.</strong> A resume swaps and returns. Otherwise the three agents run in order, and approval is needed only when the copy exists and has 0 errors.</p>
+      <pre>"""The failure branch's task until Phase 6: a plain function that calls the agents in order.
+
+The Orchestrator replaces it in Phase 6. The task's input and output stay the same.
+"""
+
+import os
+
+from src.agents.detector import detect
+from src.agents.diagnoser import diagnose
+from src.agents.fixer import build, go_live
+from src.shared.context import build_brief, gather_facts, run_id
+
+
+def handler(event: dict, context=None) -&gt; dict:
+    """Task input {"job": "incident" or "resume", "timestamp": ...}: when the failed run started."""
+    run = run_id(event["timestamp"])
+    if event["job"] == "resume":  # the human approved: swap the test copy into live
+        return {"job": "resume", "run": run, "swap": go_live(run)}
+
+    brief = build_brief(run, gather_facts())
+    finding = detect(f"Run {run} failed. The load started at {event['timestamp']}. "
+                     f"What broke?\n\nYour brief:\n{brief}")
+    diagnosis = diagnose(f"Run {run}. The Detector found:\n{finding}\n\n"
+                         f"Why did it break, and what is the fix?\n\nYour brief:\n{brief}")
+    answer, copy = build(f"Run {run}. The diagnosis:\n{diagnosis}\n\n"
+                         f"Build the fix in the test copy.\n\nYour brief:\n{brief}")
+    ready = copy is not None and copy["errors"] == 0
+    return {"job": "incident", "run": run, "finding": finding, "diagnosis": diagnosis, "fix": answer,
+            "test_copy": copy, "approval_needed": ready,
+            "email": approval_email(run, diagnosis, copy) if ready else ""}</pre>
+      <p><strong>The email.</strong> It ends with the link to the confirm page, without the token, which Step Functions adds. Phase 5 adds the Verifier’s results to it.</p>
+      <pre>def approval_email(run: str, diagnosis: str, copy: dict) -&gt; str:
+    """The approval email's text. Step Functions adds the task token to the end of the link."""
+    return (f"Run {run}: the nightly load failed. A fix is built and tested, and waits for your approval.\n\n"
+            f"What broke:\n{diagnosis}\n\n"
+            f"What was tested: customers_test, a copy of the live table with tonight's file loaded through the "
+            f"new mapping. {copy['rows']:,} rows, {copy['loaded']:,} of them from tonight's file, "
+            f"{copy['errors']} errors.\n\n"
+            "What changes if you approve: customers_test becomes the live table customers, the old table is "
+            "kept as customers_prev, and the new mapping is published for tomorrow's load.\n\n"
+            "If you do nothing: after 30 minutes the pipeline stops waiting. The live table stays as it is, "
+            "and the incident stays open.\n\n"
+            "Review it here. Opening the link changes nothing; only the button on that page approves:\n"
+            f"{os.environ['APA_APPROVE_URL']}?incident={run}&amp;hash={copy['hash']}&amp;token=")</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The failure branch's task until Phase 6: a plain function that calls the agents in order.
+
+The Orchestrator replaces it in Phase 6. The task's input and output stay the same.
+"""
+
+import os
+
+from src.agents.detector import detect
+from src.agents.diagnoser import diagnose
+from src.agents.fixer import build, go_live
+from src.shared.context import build_brief, gather_facts, run_id
+
+
+def handler(event: dict, context=None) -&gt; dict:
+    """Task input {"job": "incident" or "resume", "timestamp": ...}: when the failed run started."""
+    run = run_id(event["timestamp"])
+    if event["job"] == "resume":  # the human approved: swap the test copy into live
+        return {"job": "resume", "run": run, "swap": go_live(run)}
+
+    brief = build_brief(run, gather_facts())
+    finding = detect(f"Run {run} failed. The load started at {event['timestamp']}. "
+                     f"What broke?\n\nYour brief:\n{brief}")
+    diagnosis = diagnose(f"Run {run}. The Detector found:\n{finding}\n\n"
+                         f"Why did it break, and what is the fix?\n\nYour brief:\n{brief}")
+    answer, copy = build(f"Run {run}. The diagnosis:\n{diagnosis}\n\n"
+                         f"Build the fix in the test copy.\n\nYour brief:\n{brief}")
+    ready = copy is not None and copy["errors"] == 0
+    return {"job": "incident", "run": run, "finding": finding, "diagnosis": diagnosis, "fix": answer,
+            "test_copy": copy, "approval_needed": ready,
+            "email": approval_email(run, diagnosis, copy) if ready else ""}
+
+
+def approval_email(run: str, diagnosis: str, copy: dict) -&gt; str:
+    """The approval email's text. Step Functions adds the task token to the end of the link."""
+    return (f"Run {run}: the nightly load failed. A fix is built and tested, and waits for your approval.\n\n"
+            f"What broke:\n{diagnosis}\n\n"
+            f"What was tested: customers_test, a copy of the live table with tonight's file loaded through the "
+            f"new mapping. {copy['rows']:,} rows, {copy['loaded']:,} of them from tonight's file, "
+            f"{copy['errors']} errors.\n\n"
+            "What changes if you approve: customers_test becomes the live table customers, the old table is "
+            "kept as customers_prev, and the new mapping is published for tomorrow's load.\n\n"
+            "If you do nothing: after 30 minutes the pipeline stops waiting. The live table stays as it is, "
+            "and the incident stays open.\n\n"
+            "Review it here. Opening the link changes nothing; only the button on that page approves:\n"
+            f"{os.environ['APA_APPROVE_URL']}?incident={run}&amp;hash={copy['hash']}&amp;token=")</pre>
+      <p class="substep"><strong>2. Run all the tests:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run --env-file .env pytest</pre>
+      <p class="subexpect">expect <code>10 passed</code>: the brief, grounding and guardrail tests</p>
+      <p class="substep"><strong>3. Start the worker:</strong></p>
+      <p>Start it in its own window, and leave it running for all three answers below:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main</pre>
+      <p>Test the answers in this order: reject, then time out, then approve. The first two leave the mapping as it is, so each run fails the same way. Approving publishes the new mapping, and after that tonight’s file loads cleanly.</p>
+      <p class="substep"><strong>4. Reject:</strong></p>
+      <p>In a second window, start an execution:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
+    --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-pipeline --region ap-southeast-2</pre>
+      <p>The email arrives a few minutes later, when the incident task finishes. Read it, open its link, check the page, and click <em>Reject</em>.</p>
+      <p class="subexpect">expect the page to say <code>Rejected</code>. In the Step Functions console, the execution shows Wait for approval failed with <code>Rejected</code>, then Publish-stale and Fail, and the dashboard says stale</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM customers;"</pre>
+      <p class="subexpect">expect <code>1200000</code>: live is untouched, and the incident stays open</p>
+      <p class="substep"><strong>5. Time out:</strong></p>
+      <p>Start another execution with the same command, and leave its email alone for 30 minutes.</p>
+      <p class="subexpect">expect Wait for approval to fail with <code>States.Timeout</code> after 30 minutes, then Publish-stale and Fail. Live still has 1,200,000 rows: doing nothing is safe</p>
+      <p class="substep"><strong>6. Approve:</strong></p>
+      <p>Start a third execution, open its email’s link and click <em>Approve</em>.</p>
+      <p class="subexpect">expect the page to say <code>Approved</code>. The execution goes on through Resume incident and Publish to Succeeded, and the dashboard is fresh</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM customers;" -c "SELECT version FROM mappings;" -c "SELECT approval_id FROM applied_approvals;"</pre>
+      <p class="subexpect">expect <code>1204331</code> rows, mappings <code>v1</code> and <code>v2</code>, and one approval</p>
+      <p class="substep"><strong>7. Try the same link again:</strong></p>
+      <p>Open the third email’s link once more and click <em>Approve</em>.</p>
+      <p class="subexpect">expect <code>This approval link has already been used.</code></p>
+    </div>
+
+    <div class="step"><h4><span class="n">10</span>Open PR 17: the Fixer</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/phase-4-fixer</code> · Commit: everything from steps 4 to 9, as PR 17</p>
+      <p><strong>What you’re doing and why.</strong> You send the Fixer and its safety layers to <code>main</code>. The approval stack already went out in PR 16, so this pull request adds nothing in AWS.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add -A projects/apa
+$ git status --short
+$ git commit -m "apa: Phase 4: the Fixer, with sandbox, guardrails, policy, identity and approval"
+$ git push -u origin feature/phase-4-fixer</pre>
+      <p class="subexpect"><code>git status</code> lists the new <code>roles.sql</code>, <code>identity.py</code>, <code>swap_server.py</code>, <code>guardrails.py</code>, <code>fixer.py</code> and <code>test_guardrails.py</code>, and the changed <code>seed_incident.py</code>, <code>tools.py</code>, <code>logs_server.py</code>, <code>runbook_server.py</code>, <code>detector.py</code>, <code>diagnoser.py</code>, <code>runner.py</code>, <code>pyproject.toml</code> and <code>uv.lock</code>. Both previews list one row, <code>Modify</code> for <code>ApproveFunction</code>, and nothing else. Merge, then approve <em>Deploy apa</em>’s prod step</p>
+      <div class="why"><span class="kicker">Why the approve endpoint shows a change every time</span><p>The pipeline zips <code>src/approve</code> again on every run, and names the zip after its contents. A zip also records each file’s date, and a fresh checkout gives every file a new one, so the name is new each time, even when the code is the same. So from now on, every pull request that changes this project shows the function’s code as changed, and its deploy puts the same code back.</p></div>
     </div>
 
     <h3>Check yourself — Phase 4 is done when all of these are true</h3>
     <ul class="check">
-      <li>The full path runs: blocked overwrite → test copy loads with 0 errors → approval email → confirm page → approval → swap → dashboard fresh.</li>
-      <li>No approval means no swap (tested); a reused approval is refused (tested).</li>
-      <li>A blocked overwrite leaves live byte-identical, for each of the three layers on its own.</li>
-      <li>A rejected approval and a timeout both leave live alone and the incident open (tested).</li>
-      <li>The Fixer's Postgres role cannot write production even when asked directly (tested).</li>
-      <li><code>PutItem</code> on the approvals table with <code>kazi-dev-apa</code> returns AccessDenied (tested); the record is written only by the approve endpoint — never in <code>apa-memory</code>.</li>
+      <li>The full path runs: blocked overwrite (step 7) → test copy loads with 0 errors → approval email → confirm page → approval → swap → dashboard fresh.</li>
+      <li>No approval means no swap, and a reused approval is refused: the swap tests pass, and the third email’s link says it was used.</li>
+      <li>A blocked overwrite leaves live byte-identical, for each of the three layers on its own: the three layer tests pass.</li>
+      <li>A rejection and a timeout both leave live alone and the incident open.</li>
+      <li>The Fixer’s Postgres role can’t write live, even when asked directly.</li>
+      <li><code>PutItem</code> on the approvals table with <code>kazi-dev-apa</code> returns <code>AccessDenied</code>. Only the approve endpoint writes approval records, and never in <code>apa-memory</code>.</li>
+      <li>PRs 15 to 17 are merged.</li>
     </ul>
     <div class="callout warn">
       <span class="kicker">Watch out</span>
-      <p style="margin-top:6px">The negative tests are the phase — a happy-path-only test proves nothing about safety. SNS email can be slow the first time (check spam; confirm the subscription). A swap that looks up the wrong key fails closed: safe but confusing, so read the key twice. A public Function URL is public: the token and the confirm page are the only defence, so keep the endpoint tiny and log every call. Never put the approval record in <code>apa-memory</code>: an agent that can write memory could approve itself.</p>
+      <ul class="prose" style="margin-top:6px">
+        <li>The negative tests are the phase. A test of the happy path alone proves nothing about safety.</li>
+        <li>SNS email can be slow the first time. Check your spam folder, and confirm the subscription.</li>
+        <li>A swap that looks up the wrong key fails closed: safe, but confusing. Read the key twice.</li>
+        <li>A public Function URL is public. The token and the confirm page are its only defence, so keep the endpoint tiny and log every call.</li>
+        <li>Never put an approval record in <code>apa-memory</code>: an agent that can write memory could approve itself.</li>
+      </ul>
     </div>
   </div>
 </section>
