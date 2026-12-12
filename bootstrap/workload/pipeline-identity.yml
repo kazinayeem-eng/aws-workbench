@@ -156,6 +156,10 @@ Resources:
                 Resource:
                   - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${OrgPrefix}-${Environment}-*'
                   - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-*'
+              - Sid: SchedulesForThisEnvironment
+                Effect: Allow
+                Action: 'scheduler:*'
+                Resource: !Sub 'arn:aws:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/*/${OrgPrefix}-${Environment}-*'
               - Sid: CreateRolesOnlyWithTheBoundary
                 Effect: Allow
                 Action:
