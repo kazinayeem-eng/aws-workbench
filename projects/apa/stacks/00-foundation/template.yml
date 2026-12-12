@@ -66,6 +66,17 @@ Resources:
                   - 'states:SendTaskFailure'
                   - 'states:SendTaskHeartbeat'
                 Resource: '*'
+              # Phase 1: the seeder writes tonight's file, and the load reads it.
+              - Sid: RawBucketObjects
+                Effect: Allow
+                Action:
+                  - 's3:GetObject'
+                  - 's3:PutObject'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}/*'
+              - Sid: RawBucketList
+                Effect: Allow
+                Action: 's3:ListBucket'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
 
   # A stack must create at least one resource, and prod creates no role. Costs nothing.
   Placeholder:

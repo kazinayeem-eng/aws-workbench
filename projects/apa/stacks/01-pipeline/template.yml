@@ -1,0 +1,196 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  APA pipeline: the raw bucket the source system writes to, the Activities the
+  Mac worker serves (ADR-012), the state machine that runs the nightly load,
+  and its 02:00 schedule, disabled unless ScheduleState says otherwise.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+  ScheduleState:
+    Type: String
+    AllowedValues: [ENABLED, DISABLED]
+    Default: DISABLED
+    Description: The 02:00 schedule. ENABLED only for a test evening or the demo, and only in dev.
+
+Resources:
+  
+  # Where the source system drops each night's file: raw/dt=YYYY-MM-DD/customers.csv.
+  RawBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub '${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-after-7-days
+            Status: Enabled
+            ExpirationInDays: 7
+  RawBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref RawBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt RawBucket.Arn
+              - !Sub '${RawBucket.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': 'false'
+  
+  # The queues where the state machine's tasks wait until the worker on the Mac collects them.
+  LoadActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-load'
+
+  PublishActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-publish'
+  
+  # Activity tasks need no permissions on the state machine's role, but a state machine must have one.
+  PipelineStateMachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline-sfn'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+
+  # Step Functions state machine that runs the nightly load. It waits for the Mac worker to pick up each task, and fails if it takes too long.
+  PipelineStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline'
+      StateMachineType: STANDARD
+      RoleArn: !GetAtt PipelineStateMachineRole.Arn
+      DefinitionSubstitutions:
+        LoadActivityArn: !Ref LoadActivity
+        PublishActivityArn: !Ref PublishActivity
+      Definition:
+        Comment: The nightly load. A failed load publishes the last good data as stale, then fails.
+        TimeoutSeconds: 1800   # every task's 900 added up; counts from the start, so it ends a run no worker picks up
+        StartAt: Run load
+        States:
+          Run load:
+            Type: Task
+            Resource: '${LoadActivityArn}'
+            TimeoutSeconds: 900   # the Lambda maximum; counts only once a worker has taken the task
+            Parameters:
+              job: load
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.load
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: Publish-stale
+            Next: Publish
+          Publish:
+            Type: Task
+            Resource: '${PublishActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: publish
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.publish
+            Next: Success
+          Publish-stale:
+            Type: Task
+            Resource: '${PublishActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: publish
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.publish
+            Next: Fail
+          Success:
+            Type: Succeed
+          Fail:
+            Type: Fail
+            ErrorPath: $.error.Error   # the load's own error, so the console shows what broke
+            CausePath: $.error.Cause
+
+  # The schedule assumes this role to start the state machine, and can do nothing else.
+  ScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline-schedule'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+      Policies:
+        - PolicyName: start-the-pipeline
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: 'states:StartExecution'
+                Resource: !Ref PipelineStateMachine
+
+  # The schedule that starts the nightly load at 02:00 Sydney time, when ScheduleState is ENABLED.
+  NightlySchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-nightly'
+      Description: Starts the pipeline at 02:00 Sydney time, when ScheduleState is ENABLED.
+      ScheduleExpression: 'cron(0 2 * * ? *)'
+      ScheduleExpressionTimezone: Australia/Sydney
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      State: !Ref ScheduleState
+      Target:
+        Arn: !Ref PipelineStateMachine
+        RoleArn: !GetAtt ScheduleRole.Arn
+
+# What the Mac needs: the values for projects/apa/.env, and the ARN that starts a run.
+Outputs:
+  RawBucketName:
+    Value: !Ref RawBucket
+  LoadActivityArn:
+    Value: !Ref LoadActivity
+  PublishActivityArn:
+    Value: !Ref PublishActivity
+  StateMachineArn:
+    Value: !Ref PipelineStateMachine
