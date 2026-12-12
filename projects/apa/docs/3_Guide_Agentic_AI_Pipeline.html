@@ -216,7 +216,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
 
 <header>
   <nav class="docnav" aria-label="Project documents">
-    <a href="0_Repo_Setup.html">0 · Repo setup</a>
+    <a href="../../../docs/Repo_Setup.html">0 · Repo setup</a>
     <a href="1_Architecture_Agentic_AI_Pipeline.html">1 · Architecture</a>
     <a href="2_Plan_Agentic_AI_Pipeline.html">2 · Build plan</a>
     <a href="3_Guide_Agentic_AI_Pipeline.html" aria-current="page">3 · Learning guide</a>
@@ -243,7 +243,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
     <p>This guide is the <em>how</em>: the steps you follow, in order. Two other documents go with it:</p>
     <ul>
       <li><strong>The <a href="2_Plan_Agentic_AI_Pipeline.html">Build Plan</a></strong> is the <em>what and why</em>: the architecture, the decisions and the cost model. Keep it open next to this guide. When a step says “see ADR-004”, it means that decision record (ADR) in §8 of the Plan: read it before you act on the step. The Plan has 12 ADRs. ADR-011 and ADR-012 stay drafts until you approve the Plan.</li>
-      <li><strong>The <a href="0_Repo_Setup.html">repo setup guide</a></strong> built the platform this project runs on: the pipeline that deploys to AWS, the <code>sample</code> project and the budget brake. Finish it through section 8 before you start Phase 0. “Setup guide §9.5” means section 9.5 of that guide.</li>
+      <li><strong>The <a href="../../../docs/Repo_Setup.html">repo setup guide</a></strong> built the platform this project runs on: the pipeline that deploys to AWS, the <code>sample</code> project and the budget brake. Finish it through section 8 before you start Phase 0. “Setup guide §9.5” means section 9.5 of that guide.</li>
     </ul>
     <p style="margin-top:12px">The project lives in your public repo, <code>kazinayeem-eng/aws-workbench</code>, as the folder <code>projects/apa/</code>. The platform deploys it with CloudFormation and GitHub Actions, without SAM.</p>
     <p><strong>Every sitting follows the same loop:</strong></p>
@@ -330,21 +330,21 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
     <tr><td style="white-space:nowrap"><em>Deploy apa</em></td><td>This project’s own workflow. Dev deploys automatically, and prod deploys after you approve it in the GitHub Environment. There is no dev-only switch: every merged change reaches prod too, after your approval.</td></tr>
   </table></div>
   <div class="prose">
-    <p><strong>What starts a deploy.</strong> <em>Deploy apa</em> runs after a merge to <code>main</code> that changes any of these (<a href="0_Repo_Setup.html#s8-2">setup guide §8.2</a> explains the list):</p>
+    <p><strong>What starts a deploy.</strong> <em>Deploy apa</em> runs after a merge to <code>main</code> that changes any of these (<a href="../../../docs/Repo_Setup.html#s8-2">setup guide §8.2</a> explains the list):</p>
     <ul>
       <li><code>projects/apa/</code>, except its Markdown files and its <code>docs/</code> folder. That includes Python-only changes: the stacks then report no changes, apart from the approve endpoint’s code from Phase 4 on (Phase 4, step 10), and you approve the prod step anyway.</li>
       <li>Anything in the repo root’s <code>scripts/</code> folder, which holds the platform’s preview and deploy scripts.</li>
       <li>The shared deploy workflow, <code>.github/workflows/deploy-project.yml</code>, or this project’s own, <code>.github/workflows/deploy-apa.yml</code>.</li>
     </ul>
     <p style="margin-top:12px">A merge that changes none of these deploys nothing: for example, one that only changes Markdown files in <code>projects/apa/</code>, the <code>projects/apa/docs/</code> folder or this guide. You can also start a deploy by hand: <em>Actions → Deploy apa → Run workflow</em>.</p>
-    <p style="margin-top:12px"><strong>Platform changes are the exception.</strong> The pipeline can’t change its own permissions, by design. When a phase needs a new AWS service, you widen the service role, which is defined in <code>bootstrap/workload/pipeline-identity.yml</code>. That change goes through its own pull request. Merging it deploys nothing: you then deploy it by hand in dev and prod (<a href="0_Repo_Setup.html#s9-5">setup guide §9.5</a>). It is still a reviewed CloudFormation deployment, never an ad-hoc console change. The procedure is below.</p>
-    <p><strong>What Preview does and doesn’t prove.</strong> Preview checks the template and the names, not whether the service role is <em>allowed</em> to create each resource. A missing permission only shows up at deploy time, as an <code>AccessDenied</code> event. A failed first deploy leaves the stack in <code>ROLLBACK_COMPLETE</code>, and you must delete it by hand before you retry (<a href="../runbooks.md#a-deploy-failed">runbook: A deploy failed</a>). So “widen first, then add the stack” is a habit you keep: CI doesn’t enforce it.</p>
+    <p style="margin-top:12px"><strong>Platform changes are the exception.</strong> The pipeline can’t change its own permissions, by design. When a phase needs a new AWS service, you widen the service role, which is defined in <code>bootstrap/workload/pipeline-identity.yml</code>. That change goes through its own pull request. Merging it deploys nothing: you then deploy it by hand in dev and prod (<a href="../../../docs/Repo_Setup.html#s9-5">setup guide §9.5</a>). It is still a reviewed CloudFormation deployment, never an ad-hoc console change. The procedure is below.</p>
+    <p><strong>What Preview does and doesn’t prove.</strong> Preview checks the template and the names, not whether the service role is <em>allowed</em> to create each resource. A missing permission only shows up at deploy time, as an <code>AccessDenied</code> event. A failed first deploy leaves the stack in <code>ROLLBACK_COMPLETE</code>, and you must delete it by hand before you retry (<a href="../../../docs/runbooks.md#a-deploy-failed">runbook: A deploy failed</a>). So “widen first, then add the stack” is a habit you keep: CI doesn’t enforce it.</p>
   </div>
   <h3>The widening procedure (same every time)</h3>
   <p class="state">Folder: repo root · Branch: a new <code>feature/…</code> branch for the pull request, then <code>main</code> for the deploy · Commit: <code>pipeline-identity.yml</code> only, in its own pull request</p>
   <div class="prose">
     <p><strong>What you’re doing and why.</strong> You let the service role create a new kind of AWS resource, before any stack asks for one. A phase that needs a new kind of resource starts with this procedure. The table at the end of this section lists each phase’s starting statement.</p>
-    <p><strong>1.</strong> Find the permissions CloudFormation needs for the new resource type (<a href="0_Repo_Setup.html#s9-5">setup guide §9.5.1</a>).</p>
+    <p><strong>1.</strong> Find the permissions CloudFormation needs for the new resource type (<a href="../../../docs/Repo_Setup.html#s9-5">setup guide §9.5.1</a>).</p>
     <p><strong>2.</strong> On a new branch, add one statement per service to the service role’s <code>stack-resources</code> policy in <code>bootstrap/workload/pipeline-identity.yml</code>. Nothing else goes in this pull request. Scope every new statement by these rules:</p>
     <ul>
       <li>Never <code>*</code> to clear an error.</li>
@@ -387,7 +387,7 @@ $ for env in dev prod; do
     <tr><td>2</td><td>none</td><td>— nothing to widen. The incident Activity is covered by Phase 0.</td></tr>
     <tr><td>3</td><td>DynamoDB</td><td class="mono">dynamodb:* on table/kazi-&lt;env&gt;-*. Phase 3 step 1 shows the YAML.</td></tr>
     <tr><td>4</td><td>SNS</td><td class="mono">sns:* on kazi-&lt;env&gt;-* topics. Function URLs and their permissions are covered by Phase 0’s lambda:*. Phase 4 step 1 shows the YAML.</td></tr>
-    <tr><td>5</td><td>A role for the CI evals (if you choose them)</td><td>Not the service role, and never the <strong>plan role</strong>: a new dev-only role, <code>kazi-github-evals-dev</code>, that can only invoke the two model ARNs (<a href="0_Repo_Setup.html#s9-6">setup guide §9.6</a>). See Phase 5 step 7.</td></tr>
+    <tr><td>5</td><td>A role for the CI evals (if you choose them)</td><td>Not the service role, and never the <strong>plan role</strong>: a new dev-only role, <code>kazi-github-evals-dev</code>, that can only invoke the two model ARNs (<a href="../../../docs/Repo_Setup.html#s9-6">setup guide §9.6</a>). See Phase 5 step 7.</td></tr>
     <tr><td>6</td><td>none</td><td>— nothing to widen. Orchestration is code and local A2A.</td></tr>
     <tr><td>7</td><td>CloudWatch dashboards</td><td class="mono">cloudwatch:* on dashboard/kazi-&lt;env&gt;-* (dashboard ARNs have no Region). Phase 7 step 1 shows the YAML.</td></tr>
     <tr><td>8</td><td>RDS, VPC networking, Secrets Manager</td><td class="mono">rds:* on kazi-&lt;env&gt;-* instances, subnet groups and snapshots, and creating an instance with RDS’s default parameter and option groups; iam:CreateServiceLinkedRole only for rds.amazonaws.com; secretsmanager:* on secret:rds!* (RDS names the managed password itself); EC2 create calls scoped by the Environment request tag, changes and deletes by the Environment resource tag, plus the EC2 Describe* reads on *. Phase 8 step 1 shows the YAML.</td></tr>
@@ -671,7 +671,7 @@ $ docker compose exec postgres psql -P pager=off -U apa -d assurance -c "SELECT 
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> · Commit: the working IDs in ADR-002, in PR 1 at step 8</p>
       <p><strong>What you’re doing and why.</strong> Bedrock is AWS’s service for calling AI models. This project uses two: Nova Micro, the language model behind the agents (from Phase 2), and Titan Text Embeddings v2, which turns text into embeddings (from Phase 3). Spike B finds the exact model IDs that work in Sydney. If an ID is wrong, you want to find out now, when the fix is a string, not in Phase 2, when you can’t tell whether the model, the code or the access is broken.</p>
       <p>Bedrock now grants serverless models by default, so there is no access request. (Anthropic models, such as Claude Haiku for Phase 7, still need a one-time usage form.) The only unknown is the <strong>model ID</strong>. Try the plain ID <code>amazon.nova-micro-v1:0</code> first. These calls use your admin profile, because this is a one-off check and the limited runtime profile only arrives in step 11.</p>
-      <div class="callout warn"><span class="kicker">Only if the plain ID fails and only a cross-region profile works</span><p style="margin-top:6px">A cross-region profile (an ID starting <code>apac.…</code> or <code>au.…</code>) sends your call on to other regions, such as Singapore, Tokyo or Melbourne. Your guardrails (an SCP, a policy over the whole AWS organisation) deny every region except Sydney and N. Virginia, so a profile that touches any other region is <strong>refused</strong>, even though your own region is fine. In that case, stop. Either the guardrails SCP gets a deliberate, reviewed change (<a href="0_Repo_Setup.html#s5-2">setup guide §5.2</a>, a human deploy from mgmt), or you pick another model. Record the decision in ADR-002.</p></div>
+      <div class="callout warn"><span class="kicker">Only if the plain ID fails and only a cross-region profile works</span><p style="margin-top:6px">A cross-region profile (an ID starting <code>apac.…</code> or <code>au.…</code>) sends your call on to other regions, such as Singapore, Tokyo or Melbourne. Your guardrails (an SCP, a policy over the whole AWS organisation) deny every region except Sydney and N. Virginia, so a profile that touches any other region is <strong>refused</strong>, even though your own region is fine. In that case, stop. Either the guardrails SCP gets a deliberate, reviewed change (<a href="../../../docs/Repo_Setup.html#s5-2">setup guide §5.2</a>, a human deploy from mgmt), or you pick another model. Record the decision in ADR-002.</p></div>
       <p class="substep"><strong>1. Call Nova Micro with the plain ID:</strong></p>
       <p><code>invoke-model</code> sends one request to the model and saves its reply in a file. AWS CLI v2 needs <code>--cli-binary-format raw-in-base64-out</code> because the request body is plain JSON.</p>
       <pre>$ AWS_PROFILE=kazi-dev-admin aws bedrock-runtime invoke-model \
@@ -795,7 +795,7 @@ $ git push -u origin feature/platform-lambda-logs-states</pre>
       </ul>
       <p>Step 13 removes the hello Lambda and the Spike C resources again. The runtime role and the placeholder stay for every later phase.</p>
       <p class="substep"><strong>1. Start a branch and add the project’s deploy workflow:</strong></p>
-      <p>A workflow is a GitHub Actions file. You copy the sample project’s deploy workflow and rename <code>sample</code> to <code>apa</code>. It deploys this project’s stacks after every merge that changes <code>projects/apa/</code>, the repo root’s <code>scripts/</code> folder or a deploy workflow (the full list is under “What starts a deploy” in <a href="#flow-h">One road to AWS</a>): dev first, then prod after your approval (<a href="0_Repo_Setup.html#s9-3">setup guide §9.3</a>).</p>
+      <p>A workflow is a GitHub Actions file. You copy the sample project’s deploy workflow and rename <code>sample</code> to <code>apa</code>. It deploys this project’s stacks after every merge that changes <code>projects/apa/</code>, the repo root’s <code>scripts/</code> folder or a deploy workflow (the full list is under “What starts a deploy” in <a href="#flow-h">One road to AWS</a>): dev first, then prod after your approval (<a href="../../../docs/Repo_Setup.html#s9-3">setup guide §9.3</a>).</p>
       <pre>$ cd ~/dev/aws-workbench
 $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/apa-foundation
 $ sed 's/sample/apa/g' .github/workflows/deploy-sample.yml &gt; .github/workflows/deploy-apa.yml
@@ -827,7 +827,7 @@ Resources:</pre>
       <ul class="prose">
         <li>It exists only in dev (<code>Condition: IsDev</code>), because nothing runs in prod.</li>
         <li>Only your SSO administrator role in the dev account can assume it, for at most an hour at a time (<code>MaxSessionDuration: 3600</code>).</li>
-        <li>Like every role a stack creates, it carries the platform’s permissions boundary (<a href="0_Repo_Setup.html#s9-4">setup guide §9.4</a>).</li>
+        <li>Like every role a stack creates, it carries the platform’s permissions boundary (<a href="../../../docs/Repo_Setup.html#s9-4">setup guide §9.4</a>).</li>
       </ul>
       <pre>  # The role the Mac assumes as the kazi-dev-apa profile. Dev only: nothing runs in prod.
   RuntimeRole:
@@ -1395,7 +1395,7 @@ $ git push -u origin feature/apa-foundation-cleanup</pre>
       <p class="subexpect">expect <code>Placeholder</code> and <code>RuntimeRole</code> for dev, and only <code>Placeholder</code> for prod</p>
       <p>Never delete the foundation stack itself: it holds the runtime role every later phase uses.</p>
       <div class="why"><span class="kicker">Why deploy something just to delete it</span><p>It is the cheapest proof the whole chain works. If it fails, the failure is in the plumbing, and you fix plumbing now, not in Phase 1 while also debugging a data pipeline.</p></div>
-      <div class="expect"><span class="kicker">You should see</span><p>If a deploy fails, open the stack’s Events tab in CloudFormation: it names the exact failing resource and the missing permission. A first-deploy failure leaves <code>ROLLBACK_COMPLETE</code>: delete that stack with the admin profile (<a href="../runbooks.md#a-deploy-failed">runbook: A deploy failed</a>), fix the cause, and run the deploy again.</p></div>
+      <div class="expect"><span class="kicker">You should see</span><p>If a deploy fails, open the stack’s Events tab in CloudFormation: it names the exact failing resource and the missing permission. A first-deploy failure leaves <code>ROLLBACK_COMPLETE</code>: delete that stack with the admin profile (<a href="../../../docs/runbooks.md#a-deploy-failed">runbook: A deploy failed</a>), fix the cause, and run the deploy again.</p></div>
     </div>
 
     <h3>Check yourself — Phase 0 is done when all of these are true</h3>
@@ -8549,7 +8549,7 @@ $ git push -u origin feature/phase-5-verifier</pre>
 
     <div class="step"><h4><span class="n">7</span>Give the evals a role of their own (PR 19, a platform change)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/platform-evals-role</code> (new) · Commit: yes, as PR 19</p>
-      <p><strong>What you’re doing and why.</strong> The evals call Bedrock, so a CI job that runs them needs AWS credentials. The <code>validate</code> job has none, by design, and the plan role must stay preview-only, which is what the setup guide’s security model and its checks assume (<a href="0_Repo_Setup.html#s9-6">setup guide §9.6</a>). So the evals get a role of their own, <code>kazi-github-evals-dev</code>: dev only, and able to invoke the two models and nothing else. It trusts what the plan role trusts: pull requests from this repository. GitHub gives a pull request from a fork no token, so a fork can’t spend your Bedrock budget. It ships like any platform change: a pull request of its own, then a deploy by hand.</p>
+      <p><strong>What you’re doing and why.</strong> The evals call Bedrock, so a CI job that runs them needs AWS credentials. The <code>validate</code> job has none, by design, and the plan role must stay preview-only, which is what the setup guide’s security model and its checks assume (<a href="../../../docs/Repo_Setup.html#s9-6">setup guide §9.6</a>). So the evals get a role of their own, <code>kazi-github-evals-dev</code>: dev only, and able to invoke the two models and nothing else. It trusts what the plan role trusts: pull requests from this repository. GitHub gives a pull request from a fork no token, so a fork can’t spend your Bedrock budget. It ships like any platform change: a pull request of its own, then a deploy by hand.</p>
       <div class="callout"><span class="kicker">Only if you’d rather CI never called Bedrock</span><p>Skip steps 7 to 9, and run the evals on your Mac before each pull request. That is cheaper and safer, but “a change that breaks the evals can’t merge” is then your habit, not CI’s. Write that choice in ADR-008, in place of step 9’s text.</p></div>
       <p class="substep"><strong>1. Start a branch:</strong></p>
       <pre>$ cd ~/dev/aws-workbench
@@ -11305,7 +11305,7 @@ $ git status --short src/agents</pre>
     <div class="step"><h4><span class="n">6</span>Run the evals on Nova Micro and a second model (PR 25)</h4>
       <p class="state">Folder: repo root, then <code>projects/apa</code> · Branch: <code>feature/phase-7-observability</code>, then <code>feature/phase-7-second-model</code> (new), then back · Commit: the work so far on the phase branch; the <code>00-foundation</code> change as PR 25; then <code>README.md</code>, the ADR and <code>evals/results.json</code>, in PR 26 at step 7</p>
       <p><strong>What you’re doing and why.</strong> You run the same eval set, with the same code, on two models, back to back, with no prompt tuning between the runs. Then you decide whether the default, Nova Micro (ADR-002), stays, with the numbers in front of you. Which second model to compare is your decision. Whatever it is, the runtime role may call only the models it names, so the role needs the new one first, in a pull request of its own.</p>
-      <div class="callout warn"><span class="kicker">Check the SCP before you choose</span><p style="margin-top:6px">Current Claude models in Sydney are normally reached through a cross-Region inference profile (<code>au.…</code> routes between Sydney and Melbourne; others go further). Your guardrails SCP allows only Sydney and N. Virginia, so those calls are refused. Your options: (a) amend the guardrails SCP to allow the extra Region, a deliberate management-account change from <a href="0_Repo_Setup.html#s5-2">setup guide §5.2</a>, recorded in an ADR; (b) an older Claude Haiku, if the test below shows one is available in Sydney; or (c) a second Amazon model that is available in Sydney. For an Anthropic model, file Anthropic’s one-time usage form first.</p></div>
+      <div class="callout warn"><span class="kicker">Check the SCP before you choose</span><p style="margin-top:6px">Current Claude models in Sydney are normally reached through a cross-Region inference profile (<code>au.…</code> routes between Sydney and Melbourne; others go further). Your guardrails SCP allows only Sydney and N. Virginia, so those calls are refused. Your options: (a) amend the guardrails SCP to allow the extra Region, a deliberate management-account change from <a href="../../../docs/Repo_Setup.html#s5-2">setup guide §5.2</a>, recorded in an ADR; (b) an older Claude Haiku, if the test below shows one is available in Sydney; or (c) a second Amazon model that is available in Sydney. For an Anthropic model, file Anthropic’s one-time usage form first.</p></div>
       <p class="substep"><strong>1. Test the model you chose, as in Spike B:</strong></p>
       <p>Put its model ID in place of <code>&lt;second model ID&gt;</code>. <code>converse</code> sends one message in the same format for every model, which is how Strands calls Bedrock. It uses the admin profile, because the runtime role may not call this model yet:</p>
       <pre>$ AWS_PROFILE=kazi-dev-admin aws bedrock-runtime converse \
@@ -14230,8 +14230,8 @@ flowchart LR
   by the Postgres role.
 - **A person approves.** An approval is bound to the fix's hash, expires, and can be used once.
 
-The design, the build plan and the step-by-step guide are in `docs/Agentic_AI_Pipeline/` at the repository's root:
-download the HTML files and open them in a browser. The decisions are in [docs/adr](docs/adr).
+The design, the build plan and the step-by-step guide are in [docs](docs), next to the decisions in [docs/adr](docs/adr):
+download the HTML files and open them in a browser.
 
 ## Run it on your machine
 
@@ -14409,8 +14409,8 @@ $ git push origin apa-v1.0</pre>
     <p><strong>Bisect.</strong> If something worked and now doesn't, find the last change and undo it. If a step fails, re-run the step before it to learn whether the problem is here or upstream.</p>
     <p><strong>Check the account, region and session first.</strong> <code>aws sts get-caller-identity</code> and the console region. <code>ExpiredToken</code> means the 1-hour admin session ended: <code>aws sso login --sso-session kazi</code>.</p>
     <p><strong>“Explicit deny in a service control policy”</strong> means a guardrail, not a missing permission: you tried a region other than Sydney or N. Virginia — often a Bedrock cross-region profile.</p>
-    <p><strong>A deploy failed after Preview passed.</strong> Preview doesn't test the service role. Read the failed event in the stack's Events tab; a missing action means widening the service role (the procedure at the top). A first-time failure leaves <code>ROLLBACK_COMPLETE</code>: delete the stack with the admin profile, then redeploy (<a href="../runbooks.md#a-deploy-failed">runbook: A deploy failed</a>).</p>
-    <p><strong>Everything is denied, even simple reads.</strong> The budget brake may be attached: the month’s spend reached $5. Follow the <a href="../runbooks.md#the-budget-brake-fired">budget brake runbook</a> to see why and to release it.</p>
+    <p><strong>A deploy failed after Preview passed.</strong> Preview doesn't test the service role. Read the failed event in the stack's Events tab; a missing action means widening the service role (the procedure at the top). A first-time failure leaves <code>ROLLBACK_COMPLETE</code>: delete the stack with the admin profile, then redeploy (<a href="../../../docs/runbooks.md#a-deploy-failed">runbook: A deploy failed</a>).</p>
+    <p><strong>Everything is denied, even simple reads.</strong> The budget brake may be attached: the month’s spend reached $5. Follow the <a href="../../../docs/runbooks.md#the-budget-brake-fired">budget brake runbook</a> to see why and to release it.</p>
     <p><strong>Ask the plan.</strong> Re-read the relevant ADR — it usually names the fallback. Bring the exact error, not a summary of it.</p>
     <p><strong>Take the win.</strong> If a sitting ends with one small thing working that didn't before, that was a good sitting. Write down what changed.</p>
   </div>
