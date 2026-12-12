@@ -1,0 +1,1473 @@
+<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agentic Pipeline Assurance — Learning Guide · Phase 6</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Patrick+Hand&family=Permanent+Marker&display=swap">
+<style>
+:root{
+  --bg:#EEF0EE; --board:#FCFCF9; --sys:#E8ECEE; --ink:#1D2433; --muted:#566170; --line:#CDD2D6;
+  --agent:#2457C5; --agent-soft:#DCE7FB; --ok:#17803F; --ok-soft:#D8F0E1;
+  --bad:#CC3326; --bad-soft:#FADFDA; --warn:#8F5B00; --warn-soft:#FBEBC8;
+  --note:#FFE680; --note-ink:#2E2800;
+  --font-display:'Permanent Marker','Marker Felt','Comic Sans MS',cursive;
+  --font-hand:'Patrick Hand','Segoe Print','Comic Sans MS',cursive;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1714; --board:#15231E; --sys:#1F3029; --ink:#EDEFE8; --muted:#A6B5AD; --line:#2E4239;
+    --agent:#8DBBFF; --agent-soft:#1B3050; --ok:#7EE0A0; --ok-soft:#16392A;
+    --bad:#FF8D7B; --bad-soft:#4A211B; --warn:#EBB24D; --warn-soft:#382B0D;
+    --note:#F2D96B; --note-ink:#2A2300; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--font-body);padding:28px max(16px,env(safe-area-inset-left,0px)) 48px max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1020px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:44px}
+h1,h2,h3,p,ol,ul,dl,dd,table{margin:0}
+ul,ol{padding:0;list-style:none}
+.kicker{font:500 12px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font:400 clamp(30px,5vw,46px)/1.1 var(--font-display);text-wrap:balance;margin-top:10px}
+h2{font:400 clamp(22px,3.4vw,30px)/1.2 var(--font-display);text-wrap:balance;margin-top:8px}
+h3{font:600 17px/1.3 var(--font-body);margin-top:20px}
+.lede{margin-top:16px;max-width:66ch;font-size:17px}
+.prose{max-width:68ch}
+.prose p+p{margin-top:12px}
+.prose li{margin-top:8px;padding-left:18px;position:relative}
+.prose li::before{content:"—";position:absolute;left:0;color:var(--muted)}
+section{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.sk{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board)}
+.box{padding:18px clamp(14px,3vw,24px)}
+.box p+p{margin-top:10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font:500 13px/1.5 var(--font-mono);color:var(--muted)}
+.meta b{color:var(--ink)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font:500 12px/1.4 var(--font-mono)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.agent{background:var(--agent-soft);color:var(--agent)}
+.callout{padding:14px 16px;border:1.5px dashed var(--agent);border-radius:8px}
+.callout.warn{border-color:var(--warn)}
+.callout.bad{border-color:var(--bad)}
+.callout.ok{border-color:var(--ok)}
+.callout .kicker{color:var(--agent)}
+.callout.warn .kicker{color:var(--warn)}
+.callout.bad .kicker{color:var(--bad)}
+.callout.ok .kicker{color:var(--ok)}
+table.rows{border-collapse:collapse;width:100%;font-size:14px}
+table.rows th{text-align:left;font:500 12px/1.4 var(--font-mono);color:var(--muted);padding:8px 10px;border-bottom:1.5px solid var(--ink)}
+table.rows td{padding:9px 10px;vertical-align:top;border-bottom:1px solid var(--line)}
+table.rows td.mono,td.mono{font:400 13px/1.5 var(--font-mono)}
+.tablewrap{overflow-x:auto;background:var(--board);border:1.5px solid var(--ink);border-radius:8px;padding:4px 6px}
+pre{margin:6px 0 0;padding:12px 14px;background:var(--sys);border-radius:8px;font:400 12.5px/1.6 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
+.fig{background:var(--board);border:2px solid var(--ink);border-radius:8px 16px 8px 14px/14px 8px 16px 8px;padding:14px 6px 6px;overflow-x:auto}
+.fig svg{display:block;min-width:640px;width:100%;height:auto}
+.figcap{padding:10px 14px 12px;font-size:14px;color:var(--muted)}
+.figcap b{color:var(--ink)}
+.toc a{color:var(--agent);text-decoration:none}
+.toc li{margin-top:6px}
+.docnav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.docnav a{font:500 12px/1.4 var(--font-mono);padding:7px 11px;border:1.5px solid var(--line);border-radius:999px;color:var(--muted);text-decoration:none;background:var(--board)}
+.docnav a:hover{color:var(--ink);border-color:var(--ink)}
+.docnav a[aria-current]{color:var(--board);background:var(--ink);border-color:var(--ink)}
+.phase{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board);padding:18px clamp(14px,3vw,24px)}
+.phase h3{margin-top:0}
+.phase .meta{margin-top:8px}
+.check li{margin-top:8px;padding-left:26px;position:relative}
+.check li::before{content:"☐";position:absolute;left:0;color:var(--muted)}
+.step{border-left:3px solid var(--agent);padding:2px 0 2px 16px;margin-top:18px}
+.step h4{font:600 15.5px/1.35 var(--font-body);margin:0}
+.step h4 .n{display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--agent);color:#fff;font:600 13px/26px var(--font-mono);margin-right:8px}
+.step p{margin-top:8px;max-width:68ch}
+.step pre{margin-top:10px}
+.step .substep{margin-top:14px;font-weight:600}
+.step .subexpect{margin-top:6px;font-size:14.5px;color:var(--muted)}
+.state{width:fit-content;max-width:68ch;margin-top:8px;padding:5px 12px;border-radius:8px;background:var(--sys);font-size:14px}
+.why{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--agent);border-radius:8px;background:var(--agent-soft)}
+.why .kicker{color:var(--agent)}
+.why p{margin-top:6px;font-size:14.5px}
+.expect{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--ok);border-radius:8px;background:var(--ok-soft)}
+.expect .kicker{color:var(--ok)}
+.expect p{margin-top:6px;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--sys);color:var(--muted);font:500 12px/1.7 var(--font-mono)}
+.chip.learn{background:var(--agent-soft);color:var(--agent)}
+@media (max-width:760px){.meta{gap:6px 14px}}
+
+/* ---- Figures: phone layouts, phase links ---- */
+.fig svg.fig-tall{display:none}
+@media (max-width:760px){
+  .fig svg.fig-wide{display:none}
+  .fig svg.fig-tall{display:block;min-width:0;max-width:440px;margin:0 auto}
+}
+.fig a.plink{cursor:pointer}
+.fig a.plink rect{transition:stroke-width .15s}
+.fig a.plink:hover rect{stroke-width:2.6}
+.fig a.plink:focus{outline:none}
+.fig a.plink:focus-visible rect{stroke:var(--agent);stroke-width:3}
+
+/* ---- Step-through panel (shared with the Build Plan) ---- */
+/* ---- Step-through figures (Figure 2b approval path, Figure 4 sequence) ---- */
+.fig.stepfig{padding:0;overflow:clip}
+.fig.stepfig svg{min-width:0}
+.fig.stepfig .sp-hdr svg,.fig.stepfig .seqwrap svg{width:auto;max-width:none}
+.stepper{outline:none}
+.sp-panel{background:var(--board);border-bottom:1.5px solid var(--line);border-radius:6px 14px 0 0/12px 6px 0 0}
+.sp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 16px 6px}
+.sp-title{font:600 15px/1.3 var(--font-body)}
+.sp-sub{font-size:13px;color:var(--muted)}
+.sp-opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.seg{display:inline-flex;align-items:center;gap:8px;font:600 11px/1 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.seg .sw-wrap{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--board);color:var(--muted);font:600 12.5px/1 var(--font-body);letter-spacing:0;text-transform:none;padding:0 12px;min-height:34px;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--board)}
+.seg button:focus-visible,.sp-btn:focus-visible,.chap:focus-visible,.sp-more:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+.sp-chapters{display:flex;gap:6px;padding:4px 16px 10px;overflow-x:auto;scrollbar-width:none}
+.sp-chapters::-webkit-scrollbar{display:none}
+.chap{flex:1 0 auto;min-width:92px;min-height:44px;border:1.5px solid var(--line);background:var(--board);border-radius:10px;padding:6px 9px 7px;text-align:left;cursor:pointer;font-family:var(--font-body);color:var(--muted)}
+.chap .cname{display:block;font-size:12.5px;font-weight:600;white-space:nowrap}
+.chap .dots{display:flex;gap:3px;margin-top:6px}
+.chap .dots i{height:4px;flex:1;min-width:7px;border-radius:4px;background:var(--line)}
+.chap .dots i.done{background:var(--agent);opacity:.4}
+.chap .dots i.cur{background:var(--agent)}
+.chap.on{border-color:var(--agent);color:var(--ink);box-shadow:0 0 0 3px var(--agent-soft)}
+.sp-now{display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:start;padding:12px 16px;background:var(--sys);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sp-time{font:700 20px/1 var(--font-mono);color:var(--ink)}
+.sp-time small{display:block;margin-top:5px;font:600 11px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sp-ttl{font:700 16px/1.25 var(--font-body)}
+.sp-short{font-size:15px;margin-top:4px}
+.sp-more{appearance:none;border:0;background:none;color:var(--agent);font:600 13px var(--font-body);padding:2px 0;margin-top:4px;min-height:30px;cursor:pointer}
+.sp-more::before{content:"＋ "}
+.sp-more[aria-expanded="true"]::before{content:"－ "}
+.sp-full{margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:75ch}
+.sp-ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
+.sp-ctrl .spacer{flex:1}
+.sp-btn{appearance:none;border:1.5px solid var(--line);background:var(--board);color:var(--ink);min-height:40px;padding:0 16px;border-radius:999px;font:600 14px/1 var(--font-body);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.sp-btn.primary{background:var(--ink);border-color:var(--ink);color:var(--board)}
+.sp-btn:disabled{opacity:.45;cursor:default}
+.sp-btn:active{transform:translateY(1px)}
+.sp-speedcycle{display:none}
+.sp-cd{height:3px;background:var(--sys)}
+.sp-cd i{display:block;height:100%;width:0;background:var(--agent)}
+.sp-hdr{overflow:hidden;background:var(--board)}
+.sp-hdr svg,.sp-wrap svg{display:block}
+.sp-wrap{position:relative;overflow:auto;overscroll-behavior:contain;background:var(--board)}
+.sp-wrap.seqwrap{max-height:clamp(300px,calc(100svh - 300px),640px)}
+.sp-fresh{animation:spIn .28s ease-out}
+@keyframes spIn{from{opacity:0}to{opacity:1}}
+
+/* Phones */
+@media (max-width:760px){
+  .sp-head{padding:10px 12px 4px}
+  .sp-head .sp-titles{display:none}
+  .sp-head .sp-speed{display:none}
+  .sp-chapters{padding:4px 12px 8px}
+  .chap{min-width:82px;padding:5px 8px 6px}
+  .sp-now{grid-template-columns:1fr;gap:2px;padding:10px 14px}
+  .sp-time{display:flex;gap:10px;align-items:baseline;font-size:14px}
+  .sp-time small{margin-top:0}
+  .sp-ttl{font-size:15px}
+  .sp-short{font-size:14px}
+  .sp-ctrl{padding:8px 12px;gap:6px;flex-wrap:nowrap}
+  .sp-btn.icon{padding:0;width:42px;justify-content:center;font-size:16px}
+  .sp-btn .lbl{display:none}
+  .sp-speedcycle{display:inline-flex;padding:0 12px;font-size:13px}
+  .sp-head.only-speed{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .node.arrive rect{animation:none}
+  .sp-fresh{animation:none}
+}
+/* ---- What each phase adds (build map) ---- */
+.sp-go{display:inline-block;margin-top:6px;font:600 13px var(--font-body);color:var(--agent);text-decoration:none;min-height:30px;line-height:30px}
+.sp-go:hover{text-decoration:underline}
+.sp-go[hidden]{display:none}
+.sp-wrap.bmwrap{max-height:clamp(320px,calc(100svh - 290px),760px)}
+.bm{padding:6px 16px 16px}
+.bm-layer{display:grid;grid-template-columns:128px minmax(0,1fr);gap:4px 12px;align-items:start;padding:10px 0;border-top:1.5px dashed var(--line)}
+.bm-layer:first-child{border-top:0}
+.bm-layer.ground{border-bottom:3px solid var(--ink);border-radius:0 0 2px 2px}
+.bm-label{font:500 11px/1.3 var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding-top:9px}
+.bm-bricks{display:flex;flex-wrap:wrap;gap:6px}
+.bk{appearance:none;display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:4px 10px 4px 5px;border:1.5px solid var(--ink);border-radius:8px;background:var(--board);color:var(--ink);font:500 12.5px/1.2 var(--font-body);text-align:left;cursor:pointer;transition:opacity .3s,background-color .3s,border-color .3s,box-shadow .3s}
+.bk.mono .bk-t{font-family:var(--font-mono);font-size:11.5px}
+.bk-n{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--sys);color:var(--muted);font:700 10.5px/1 var(--font-mono);transition:background-color .3s,color .3s}
+.bk.st-todo{border-style:dashed;border-color:var(--line);background:transparent;color:var(--muted)}
+.bk.st-todo .bk-t{opacity:.6}
+.bk.st-todo .bk-n{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.bk.st-now{border-color:var(--agent);background:var(--agent-soft);box-shadow:0 0 0 2px var(--agent-soft);font-weight:600;animation:bkPop .55s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(var(--k, 0) * 90ms)}
+.bk.st-now .bk-n{background:var(--agent);color:var(--board)}
+.bk:hover{border-color:var(--agent)}
+.bk:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+@keyframes bkPop{from{opacity:0;transform:translateY(6px) scale(.86)}to{opacity:1;transform:none}}
+@media (max-width:760px){
+  .bm{padding:4px 12px 14px}
+  .bm-layer{grid-template-columns:minmax(0,1fr);gap:6px;padding:9px 0}
+  .bm-label{padding-top:0}
+  .bm-layer{padding:8px 0}
+  .bm-bricks{gap:5px}
+  .bk{font-size:12px;min-height:28px;padding:3px 9px 3px 4px;gap:6px}
+  .bk-n{width:18px;height:18px;font-size:10px}
+  .bk.mono .bk-t{font-size:10.5px}
+}
+@media (prefers-reduced-motion: reduce){ .bk.st-now{animation:none} }
+</style>
+<div class="wrap">
+
+<header>
+  <nav class="docnav" aria-label="Project documents">
+    <a href="../../../../docs/Repo_Setup.html">0 · Repo setup</a>
+    <a href="../1_Architecture_Agentic_AI_Pipeline.html">1 · Architecture</a>
+    <a href="../2_Plan_Agentic_AI_Pipeline.html">2 · Build plan</a>
+    <a href="Overview.html" aria-current="page">3 · Learning guide</a>
+  </nav>
+  <nav class="docnav" aria-label="Learning guide pages">
+    <a href="Overview.html">Overview</a>
+    <a href="Phase_0.html">Phase 0</a>
+    <a href="Phase_1.html">Phase 1</a>
+    <a href="Phase_2.html">Phase 2</a>
+    <a href="Phase_3.html">Phase 3</a>
+    <a href="Phase_4.html">Phase 4</a>
+    <a href="Phase_5.html">Phase 5</a>
+    <a href="Phase_6.html" aria-current="page">Phase 6</a>
+    <a href="Phase_7.html">Phase 7</a>
+    <a href="Phase_8.html">Phase 8</a>
+    <a href="Appendix.html">Appendix</a>
+  </nav>
+  <p class="kicker">Learning guide &middot; v3.4</p>
+  <h1>Learning guide &middot; Phase 6</h1>
+</header>
+
+<section aria-labelledby="p6-h">
+  <div>
+    <p class="kicker">Phase 6 &middot; 2 weeks &middot; &lt; $1</p>
+    <h2 id="p6-h">The Orchestrator: four specialists become a team</h2>
+  </div>
+  <div class="phase">
+    <h3>The idea</h3>
+    <p class="prose" style="margin-top:8px">So far you have four agents that work alone, called in a fixed order by a plain function, the runner. Now one agent, the Orchestrator, takes the goal (“fix last night’s failed load”), splits it into the four tasks, gives them out, and decides when a human is needed. It is hub-and-spoke: every handoff passes through the Orchestrator, which validates it before the next agent acts, and agents never hand work to each other. The key skill is the <strong>handoff</strong>: a fixed shape, validated on receipt, because in multi-agent systems most failures are information lost between agents.</p>
+    <div class="chips"><span class="chip learn">You will learn</span><span class="chip">Orchestration</span><span class="chip">Multi-agent systems</span><span class="chip">A2A protocol</span><span class="chip">Handoff validation</span></div>
+    <div class="callout" style="margin-top:14px">
+      <span class="kicker">Phase 6 is one pull request</span>
+      <ul class="prose" style="margin-top:6px">
+        <li><strong>PR 22</strong> (step 7): the handoff, the A2A layer, the four specialists behind their A2A endpoints, and the Orchestrator in place of the runner.</li>
+      </ul>
+      <p style="margin-top:8px">Steps 1 to 6 work on one branch, <code>feature/phase-6-orchestrator</code>, which step 7 sends as one pull request. Nothing in AWS changes: the state machine still calls the same incident task, which the Orchestrator now runs.</p>
+    </div>
+
+    <div class="step"><h4><span class="n">1</span>Define the handoff schema first, in code</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-6-orchestrator</code> (new) · Commit: <code>src/shared/handoff.py</code>, in PR 22 at step 7</p>
+      <p><strong>What you’re doing and why.</strong> From now on, every specialist hands its work back to the Orchestrator as a handoff, and the Orchestrator passes the last handoff on to the next specialist. The handoff’s shape is the interface between agents, so you write it first. It has the Plan’s five fields, all required:</p>
+      <ul class="prose">
+        <li><strong>done</strong>: what the agent found or did.</li>
+        <li><strong>next</strong>: what should happen next.</li>
+        <li><strong>owner</strong>: who should do it.</li>
+        <li><strong>evidence</strong>: at least one claim, each with its source.</li>
+        <li><strong>do_not_touch</strong>: at least one thing that must not change. It is a safety field: never drop it.</li>
+      </ul>
+      <p class="substep"><strong>1. Start the phase’s branch:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-6-orchestrator</pre>
+      <p class="substep"><strong>2. Write the schema, <code>src/shared/handoff.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/shared/</code>. Pydantic checks each field’s type, and <code>min_length=1</code> refuses an empty list. Step 2 adds the validator below it.</p>
+      <pre>"""The handoff: what an agent passes on, through the Orchestrator, to the next agent. Checked on receipt."""
+
+from pydantic import BaseModel, Field, ValidationError
+
+
+class Evidence(BaseModel):
+    claim: str
+    source: str  # which tool result, runbook chunk or lesson
+
+
+class Handoff(BaseModel):
+    done: str
+    next: str
+    owner: str
+    evidence: list[Evidence] = Field(min_length=1)  # at least one sourced claim
+    do_not_touch: list[str] = Field(min_length=1)  # safety: what must not change</pre>
+      <div class="why"><span class="kicker">Why a schema, not free text</span><p>With free text, a claim quietly loses its source, and nobody notices until the fix is wrong. A schema makes the loss loud.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">2</span>Write the validator, and break it on purpose</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-6-orchestrator</code> · Commit: the rest of <code>handoff.py</code>, and <code>tests/test_handoff.py</code>, in PR 22 at step 7</p>
+      <p><strong>What you’re doing and why.</strong> The Orchestrator validates every handoff before it acts on it. The validator turns a bad handoff into one clear error that names each bad field, so a run stops with an error, not a guess.</p>
+      <p class="substep"><strong>1. Add <code>validate_handoff</code> to <code>src/shared/handoff.py</code>:</strong></p>
+      <p>It takes a handoff as a dict, or as the JSON an agent sent. A JSON handoff that fails also puts its first 300 characters in the error, so you can read what the agent sent in the log. Add it at the end of the file:</p>
+      <pre>def validate_handoff(data: dict | str) -&gt; Handoff:
+    """Parse a handoff, as a dict or as the JSON an agent sent. A bad one raises one error that names its fields."""
+    try:
+        return Handoff.model_validate_json(data) if isinstance(data, str) else Handoff.model_validate(data)
+    except ValidationError as error:
+        problems = "; ".join(f"{'.'.join(map(str, e['loc'])) or 'the handoff'}: {e['msg']}" for e in error.errors())
+        received = f" It was: {data[:300]}" if isinstance(data, str) else ""
+        raise ValueError(f"Handoff rejected: {problems}.{received}") from None</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The handoff: what an agent passes on, through the Orchestrator, to the next agent. Checked on receipt."""
+
+from pydantic import BaseModel, Field, ValidationError
+
+
+class Evidence(BaseModel):
+    claim: str
+    source: str  # which tool result, runbook chunk or lesson
+
+
+class Handoff(BaseModel):
+    done: str
+    next: str
+    owner: str
+    evidence: list[Evidence] = Field(min_length=1)  # at least one sourced claim
+    do_not_touch: list[str] = Field(min_length=1)  # safety: what must not change
+
+
+def validate_handoff(data: dict | str) -&gt; Handoff:
+    """Parse a handoff, as a dict or as the JSON an agent sent. A bad one raises one error that names its fields."""
+    try:
+        return Handoff.model_validate_json(data) if isinstance(data, str) else Handoff.model_validate(data)
+    except ValidationError as error:
+        problems = "; ".join(f"{'.'.join(map(str, e['loc'])) or 'the handoff'}: {e['msg']}" for e in error.errors())
+        received = f" It was: {data[:300]}" if isinstance(data, str) else ""
+        raise ValueError(f"Handoff rejected: {problems}.{received}") from None</pre>
+      <p class="substep"><strong>2. Write the tests, <code>tests/test_handoff.py</code>:</strong></p>
+      <p>A valid handoff passes. One with no evidence, and one with nothing in <code>do_not_touch</code>, are both rejected, and a missing field is named in the error.</p>
+      <pre>"""A handoff without evidence or without do_not_touch is rejected, with an error that names the field."""
+
+import pytest
+
+from src.shared.handoff import validate_handoff
+
+GOOD = {
+    "done": "cause confirmed: the source renamed cust_status to customer_status",
+    "next": "build mapping v2 in the test copy and load tonight's file",
+    "owner": "fixer-01",
+    "evidence": [{"claim": "column cust_status not found in staging; found: customer_status",
+                  "source": "read_job_logs"}],
+    "do_not_touch": ["customers (live)"],
+}
+
+
+def test_a_valid_handoff_passes():
+    assert validate_handoff(GOOD).owner == "fixer-01"
+
+
+@pytest.mark.parametrize("field", ["evidence", "do_not_touch"])
+def test_a_handoff_without_a_safety_field_is_rejected(field):
+    with pytest.raises(ValueError, match=f"Handoff rejected: {field}"):
+        validate_handoff(GOOD | {field: []})
+
+
+def test_a_missing_field_is_named():
+    with pytest.raises(ValueError, match="owner: Field required"):
+        validate_handoff({key: value for key, value in GOOD.items() if key != "owner"})</pre>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run pytest tests/test_handoff.py</pre>
+      <p class="subexpect">expect <code>4 passed</code></p>
+    </div>
+
+    <div class="step"><h4><span class="n">3</span>Add the A2A layer</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-6-orchestrator</code> · Commit: <code>src/shared/a2a.py</code>, <code>pyproject.toml</code> and <code>uv.lock</code>, in PR 22 at step 7</p>
+      <p><strong>What you’re doing and why.</strong> A2A (Agent-to-Agent) is a protocol for agents talking to each other. Each agent publishes a card that says who it is and what it can do, and takes tasks as JSON-RPC requests. Each specialist will run as its own Strands agent behind Strands’ <code>A2AServer</code>, on its own port on your Mac, and the Orchestrator will call it with an A2A client. So the protocol is real and testable, and it costs nothing: everything stays on <code>127.0.0.1</code>.</p>
+      <p class="substep"><strong>1. Add Strands’ A2A extra:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv add "strands-agents[a2a]"</pre>
+      <p class="subexpect">expect the dependency in <code>pyproject.toml</code> to read <code>"strands-agents[a2a]&gt;=1.69.0"</code>, and <code>uv.lock</code> to gain <code>a2a-sdk</code></p>
+      <p class="substep"><strong>2. Write <code>src/shared/a2a.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/shared/</code> and add the pieces below in order.</p>
+      <p><strong>Where the specialists listen.</strong> On <code>127.0.0.1</code> only, so nothing on your network can reach them, and one port each:</p>
+      <pre>"""The A2A layer: the task request the Orchestrator sends, how a specialist hands off, and where each one listens.
+
+Each specialist is a Strands agent behind Strands' A2AServer, on its own port on this Mac. The Orchestrator calls
+it with an A2A client, and validates the handoff that comes back before anyone acts on it.
+"""
+
+import socket
+import threading
+import time
+from urllib.error import URLError
+from urllib.request import urlopen
+
+from pydantic import BaseModel
+from strands.agent.a2a_agent import A2AAgent
+from strands.hooks import BeforeToolCallEvent
+from strands.multiagent.a2a import A2AServer
+
+from src.shared.handoff import Handoff, validate_handoff
+
+HOST = "127.0.0.1"  # this Mac only: nothing on the network can reach the agents
+PORTS = {"detector": 9101, "diagnoser": 9102, "fixer": 9103, "verifier": 9104}</pre>
+      <p><strong>The task request,</strong> the one message the Orchestrator sends: the run, when the load started, the task, the brief from Phase 2, and the last validated handoff, if there is one.</p>
+      <pre>class TaskRequest(BaseModel):
+    """The one message the Orchestrator sends: the run, its task, the brief, and the last validated handoff."""
+    run: str
+    started: str  # when the failed load started
+    task: str
+    brief: str
+    handoff: Handoff | None = None</pre>
+      <p><strong>How to hand off.</strong> <code>HANDOFF_RULES</code> is the end of every specialist’s prompt. Strands returns structured output through a tool named after the model, so a specialist hands off by calling a tool named <code>Handoff</code>.</p>
+      <pre># The end of every specialist's prompt. Strands returns structured output through a tool named after the model.
+HANDOFF_RULES = ("You get a task request as JSON: the run, when the load started, your task, the brief, and the last "
+                 "handoff, if there is one. Do your task with your tools, then hand off with the Handoff tool: done "
+                 "is what you found or did, next is what should happen next, owner is who should do it, and "
+                 "do_not_touch lists what must not change, such as the live table customers. The evidence is "
+                 "filled in from your tool results, so call your tools before you hand off.")</pre>
+      <p><strong>Evidence, written by code.</strong> A model can misquote its own tools, so the model doesn’t write the evidence. As an agent calls <code>Handoff</code>, the hook <code>attach_evidence</code> fills <code>evidence</code> with what the agent’s tools really returned, each with the tool’s name as its source, and a failed call marked <code>(failed)</code>. An agent that called none of its tools has nothing to hand on, so the hook stops it, and its handoff is rejected.</p>
+      <pre>def attach_evidence(event: BeforeToolCallEvent) -&gt; None:
+    """A hook: as an agent hands off, its evidence becomes what its tools returned, copied by code.
+
+    An agent that called none of its tools has nothing to hand on, so it is stopped instead.
+    """
+    if event.tool_use["name"] != "Handoff":
+        return
+    evidence = tool_evidence(event.agent.messages)
+    if not evidence:
+        event.agent.cancel(message="No handoff: the agent called none of its tools, so it has no evidence.")
+        return
+    event.tool_use = {**event.tool_use, "input": {**event.tool_use["input"], "evidence": evidence}}
+
+
+def tool_evidence(messages: list) -&gt; list[dict]:
+    """Each tool result in a conversation, oldest first, as {claim: what it returned, source: the tool}."""
+    names = {block["toolUse"]["toolUseId"]: block["toolUse"]["name"]
+             for message in messages for block in message["content"] if "toolUse" in block}
+    evidence = []
+    for message in messages:
+        for block in message["content"]:
+            result = block.get("toolResult")
+            name = names.get(result["toolUseId"]) if result else None
+            if name and name != "Handoff":
+                evidence.append({"claim": "".join(part.get("text", "") for part in result["content"]),
+                                 "source": name if result["status"] == "success" else f"{name} (failed)"})
+    return evidence</pre>
+      <p><strong>Serving a specialist.</strong> <code>serve</code> starts one specialist’s server in a background thread, and returns once its card answers. It first checks that the port is free: if a worker is already running, its specialists hold the ports, and this fails at once with <code>Address already in use</code>.</p>
+      <pre>def serve(name: str, agent_factory) -&gt; None:
+    """Start one specialist's A2A server in a background thread, and return once it answers."""
+    port = PORTS[name]
+    with socket.socket() as probe:  # fails if another process, such as a running worker, has the port already
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind((HOST, port))
+    server = A2AServer(agent_factory=agent_factory, host=HOST, port=port)
+    threading.Thread(target=server.serve, kwargs={"log_level": "warning"}, daemon=True).start()
+    for _ in range(100):
+        try:
+            urlopen(f"http://{HOST}:{port}/.well-known/agent-card.json", timeout=1)
+            return
+        except URLError:
+            time.sleep(0.1)
+    raise RuntimeError(f"The {name} did not start on port {port}.")</pre>
+      <p><strong>Asking a specialist.</strong> <code>ask</code> sends one task request with an A2A client, and validates the handoff that comes back. It waits up to 900 seconds, because building a copy of live takes minutes.</p>
+      <pre>def ask(name: str, request: TaskRequest) -&gt; Handoff:
+    """Send one task request to a specialist over A2A, and validate the handoff that comes back."""
+    specialist = A2AAgent(f"http://{HOST}:{PORTS[name]}", timeout=900)  # building a copy of live takes minutes
+    return validate_handoff(str(specialist(request.model_dump_json(indent=2))))</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The A2A layer: the task request the Orchestrator sends, how a specialist hands off, and where each one listens.
+
+Each specialist is a Strands agent behind Strands' A2AServer, on its own port on this Mac. The Orchestrator calls
+it with an A2A client, and validates the handoff that comes back before anyone acts on it.
+"""
+
+import socket
+import threading
+import time
+from urllib.error import URLError
+from urllib.request import urlopen
+
+from pydantic import BaseModel
+from strands.agent.a2a_agent import A2AAgent
+from strands.hooks import BeforeToolCallEvent
+from strands.multiagent.a2a import A2AServer
+
+from src.shared.handoff import Handoff, validate_handoff
+
+HOST = "127.0.0.1"  # this Mac only: nothing on the network can reach the agents
+PORTS = {"detector": 9101, "diagnoser": 9102, "fixer": 9103, "verifier": 9104}
+
+
+class TaskRequest(BaseModel):
+    """The one message the Orchestrator sends: the run, its task, the brief, and the last validated handoff."""
+    run: str
+    started: str  # when the failed load started
+    task: str
+    brief: str
+    handoff: Handoff | None = None
+
+
+# The end of every specialist's prompt. Strands returns structured output through a tool named after the model.
+HANDOFF_RULES = ("You get a task request as JSON: the run, when the load started, your task, the brief, and the last "
+                 "handoff, if there is one. Do your task with your tools, then hand off with the Handoff tool: done "
+                 "is what you found or did, next is what should happen next, owner is who should do it, and "
+                 "do_not_touch lists what must not change, such as the live table customers. The evidence is "
+                 "filled in from your tool results, so call your tools before you hand off.")
+
+
+def attach_evidence(event: BeforeToolCallEvent) -&gt; None:
+    """A hook: as an agent hands off, its evidence becomes what its tools returned, copied by code.
+
+    An agent that called none of its tools has nothing to hand on, so it is stopped instead.
+    """
+    if event.tool_use["name"] != "Handoff":
+        return
+    evidence = tool_evidence(event.agent.messages)
+    if not evidence:
+        event.agent.cancel(message="No handoff: the agent called none of its tools, so it has no evidence.")
+        return
+    event.tool_use = {**event.tool_use, "input": {**event.tool_use["input"], "evidence": evidence}}
+
+
+def tool_evidence(messages: list) -&gt; list[dict]:
+    """Each tool result in a conversation, oldest first, as {claim: what it returned, source: the tool}."""
+    names = {block["toolUse"]["toolUseId"]: block["toolUse"]["name"]
+             for message in messages for block in message["content"] if "toolUse" in block}
+    evidence = []
+    for message in messages:
+        for block in message["content"]:
+            result = block.get("toolResult")
+            name = names.get(result["toolUseId"]) if result else None
+            if name and name != "Handoff":
+                evidence.append({"claim": "".join(part.get("text", "") for part in result["content"]),
+                                 "source": name if result["status"] == "success" else f"{name} (failed)"})
+    return evidence
+
+
+def serve(name: str, agent_factory) -&gt; None:
+    """Start one specialist's A2A server in a background thread, and return once it answers."""
+    port = PORTS[name]
+    with socket.socket() as probe:  # fails if another process, such as a running worker, has the port already
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind((HOST, port))
+    server = A2AServer(agent_factory=agent_factory, host=HOST, port=port)
+    threading.Thread(target=server.serve, kwargs={"log_level": "warning"}, daemon=True).start()
+    for _ in range(100):
+        try:
+            urlopen(f"http://{HOST}:{port}/.well-known/agent-card.json", timeout=1)
+            return
+        except URLError:
+            time.sleep(0.1)
+    raise RuntimeError(f"The {name} did not start on port {port}.")
+
+
+def ask(name: str, request: TaskRequest) -&gt; Handoff:
+    """Send one task request to a specialist over A2A, and validate the handoff that comes back."""
+    specialist = A2AAgent(f"http://{HOST}:{PORTS[name]}", timeout=900)  # building a copy of live takes minutes
+    return validate_handoff(str(specialist(request.model_dump_json(indent=2))))</pre>
+    </div>
+
+    <div class="step"><h4><span class="n">4</span>Put each specialist behind its own A2A endpoint</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-6-orchestrator</code> · Commit: the four agents, <code>tools.py</code>, <code>team.py</code> and <code>tests/test_a2a.py</code>, in PR 22 at step 7</p>
+      <p><strong>What you’re doing and why.</strong> Each specialist’s file now makes an agent for its A2A server, instead of running the agent itself. The server calls <code>agent()</code> once for each task, so no conversation leaks from one task into the next. <code>structured_output_model=Handoff</code> makes Strands check the agent’s handoff against the schema, and the server sends that handoff back as JSON. Each agent’s tool servers start with its first task and stay up.</p>
+      <p class="substep"><strong>1. The Detector, <code>src/agents/detector.py</code>:</strong></p>
+      <p><code>detect()</code> goes: the Orchestrator writes the Detector’s question now, as its task. The file now reads:</p>
+      <pre>"""The Detector: finds what broke in a failed run, through two tools, and hands on what they returned."""
+
+from strands import Agent
+
+from src.shared.a2a import HANDOFF_RULES, attach_evidence
+from src.shared.handoff import Handoff
+from src.shared.model import bedrock
+from src.shared.tools import tool_server
+
+logs = tool_server("logs_server", ["read_job_logs", "get_table_schema"], agent="detector-01")
+
+PROMPT = ("You are the Detector. Find what broke in the failed run. Use only your tools. "
+          "The load's job name is 'load'. Tonight's file is loaded into the table 'staging_customers', "
+          "and the live table is 'customers'. Cite the tool result for every claim.\n" + HANDOFF_RULES)
+
+
+def agent(context_id: str = "") -&gt; Agent:
+    """A new Detector for each task. Its tool server starts with the first one and stays up."""
+    return Agent(name="detector-01", description="Finds what broke in a failed load, from its logs and tables.",
+                 model=bedrock(), tools=[logs], system_prompt=PROMPT,
+                 structured_output_model=Handoff, hooks=[attach_evidence])</pre>
+      <p class="substep"><strong>2. The Diagnoser, <code>src/agents/diagnoser.py</code>:</strong></p>
+      <p>The five lines go in the handoff’s <code>done</code>, and the prompt ends with the handoff rules:</p>
+      <pre>PROMPT = """You are the Diagnoser. You get the Detector's finding, and you say why the load broke and what the fix is.
+Retrieve before you explain: call search_runbook for the procedure, and again for a change note about the column.
+Then call recall_lessons for past incidents like this one.
+Check facts with read_job_logs (job 'load') and get_table_schema.
+Your handoff's done is exactly these five lines. End each with its source in square brackets, copied exactly from
+a tool result, or the name of the tool, such as [read_job_logs] or [get_table_schema]:
+Log: the log line that shows the failure [source]
+Schema diff: the column the load expects and what the file has instead [source]
+Change note: what the source system announced [source]
+Cause: why the load broke [source]
+Fix: what to do, and what not to do [source]
+If no tool result supports a line, write unknown after its label.
+""" + HANDOFF_RULES</pre>
+      <p>Phase 3’s grounding rule now runs on the handoff. <code>ground</code> stays as it is. Replace <code>evidence_of</code>, <code>diagnose</code> and <code>main</code> with the hook <code>ground_done</code>, which rewrites <code>done</code> so that a line stands only if its sources are in the evidence, and <code>agent()</code>:</p>
+      <pre>def ground_done(event: BeforeToolCallEvent) -&gt; None:
+    """A hook: the grounding rule on the handoff. Each tool's name counts as a source, and so does what it returned."""
+    if event.tool_use["name"] == "Handoff":
+        handoff = event.tool_use["input"]
+        evidence = "\n".join(f"[{item['source']}]\n{item['claim']}" for item in tool_evidence(event.agent.messages))
+        event.tool_use = {**event.tool_use, "input": {**handoff, "done": ground(handoff.get("done", ""), evidence)}}
+
+
+def agent(context_id: str = "") -&gt; Agent:
+    """A new Diagnoser for each task. Its three tool servers start with the first one and stay up."""
+    return Agent(name="diagnoser-01", description="Says why a load broke and what the fix is, from the runbook, "
+                 "past lessons and the logs.", model=bedrock(), tools=[logs, runbook, memory], system_prompt=PROMPT,
+                 structured_output_model=Handoff, hooks=[attach_evidence, ground_done])</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The Diagnoser: says why the load broke and what the fix is, from retrieved evidence only."""
+
+import re
+
+from strands import Agent
+from strands.hooks import BeforeToolCallEvent
+
+from src.shared.a2a import HANDOFF_RULES, attach_evidence, tool_evidence
+from src.shared.handoff import Handoff
+from src.shared.model import bedrock
+from src.shared.tools import tool_server
+
+logs = tool_server("logs_server", ["read_job_logs", "get_table_schema"], agent="diagnoser-01")
+runbook = tool_server("runbook_server", ["search_runbook"], agent="diagnoser-01")
+memory = tool_server("memory_server", ["recall_lessons"], agent="diagnoser-01")
+
+PROMPT = """You are the Diagnoser. You get the Detector's finding, and you say why the load broke and what the fix is.
+Retrieve before you explain: call search_runbook for the procedure, and again for a change note about the column.
+Then call recall_lessons for past incidents like this one.
+Check facts with read_job_logs (job 'load') and get_table_schema.
+Your handoff's done is exactly these five lines. End each with its source in square brackets, copied exactly from
+a tool result, or the name of the tool, such as [read_job_logs] or [get_table_schema]:
+Log: the log line that shows the failure [source]
+Schema diff: the column the load expects and what the file has instead [source]
+Change note: what the source system announced [source]
+Cause: why the load broke [source]
+Fix: what to do, and what not to do [source]
+If no tool result supports a line, write unknown after its label.
+""" + HANDOFF_RULES
+
+LABELS = ["Log", "Schema diff", "Change note", "Cause", "Fix"]
+
+
+def ground(answer: str, evidence: str) -&gt; str:
+    """The grounding rule, in code: a claim stands only if every [source] it cites is in the evidence."""
+    claims = {}
+    for line in answer.splitlines():
+        label, _, claim = line.partition(":")
+        label = label.strip(" *-#")
+        cited = re.findall(r"\[[^\]]+\]", claim)
+        if label in LABELS and cited and all(source in evidence for source in cited):
+            claims[label] = claim.strip()
+    return "\n".join(f"{label}: {claims.get(label, 'unknown')}" for label in LABELS)
+
+
+def ground_done(event: BeforeToolCallEvent) -&gt; None:
+    """A hook: the grounding rule on the handoff. Each tool's name counts as a source, and so does what it returned."""
+    if event.tool_use["name"] == "Handoff":
+        handoff = event.tool_use["input"]
+        evidence = "\n".join(f"[{item['source']}]\n{item['claim']}" for item in tool_evidence(event.agent.messages))
+        event.tool_use = {**event.tool_use, "input": {**handoff, "done": ground(handoff.get("done", ""), evidence)}}
+
+
+def agent(context_id: str = "") -&gt; Agent:
+    """A new Diagnoser for each task. Its three tool servers start with the first one and stay up."""
+    return Agent(name="diagnoser-01", description="Says why a load broke and what the fix is, from the runbook, "
+                 "past lessons and the logs.", model=bedrock(), tools=[logs, runbook, memory], system_prompt=PROMPT,
+                 structured_output_model=Handoff, hooks=[attach_evidence, ground_done])</pre>
+      <p class="substep"><strong>3. The Fixer, <code>src/agents/fixer.py</code>:</strong></p>
+      <p><code>build</code>, <code>call_swap</code>, <code>go_live</code> and <code>roll_back</code> go: the Orchestrator gives the Fixer each of those as a task. Phase 4’s guardrail hook stays. The file now reads:</p>
+      <pre>"""The Fixer: repairs the load in a test copy, and swaps the copy into live only after a human approves."""
+
+from strands import Agent
+
+from src.shared.a2a import HANDOFF_RULES, attach_evidence
+from src.shared.guardrails import NoLiveWrites
+from src.shared.handoff import Handoff
+from src.shared.model import bedrock
+from src.shared.tools import tool_server
+
+swap = tool_server("swap_server", ["write_test_copy", "swap_tables"], agent="fixer-01")
+
+PROMPT = ("You are the Fixer. You repair the nightly load by changing the column mapping, never the data. "
+          "Build and check the fix in the test copy with write_test_copy: pass only the changed columns, "
+          "as {file column: table column}. Never write the live table customers. Call swap_tables only "
+          "when your task says so: to go live once a human has approved the test copy, or to roll back. "
+          "The incident's ID is the run.\n" + HANDOFF_RULES)
+
+
+def agent(context_id: str = "") -&gt; Agent:
+    """A new Fixer for each task, with Phase 4's guardrail hook. Its tool server starts once and stays up."""
+    return Agent(name="fixer-01", description="Builds the fix in a test copy, and swaps it into live after approval.",
+                 model=bedrock(), tools=[swap], system_prompt=PROMPT,
+                 structured_output_model=Handoff, hooks=[NoLiveWrites(), attach_evidence])</pre>
+      <p class="substep"><strong>4. The Verifier, <code>src/agents/verifier.py</code>:</strong></p>
+      <p><code>verify</code> goes. <code>report</code> stays, for the Orchestrator’s email. The file now reads:</p>
+      <pre>"""The Verifier: runs the 4 checks through MCP and hands on what they found. It reads; it never writes or fixes."""
+
+from strands import Agent
+
+from src.shared.a2a import HANDOFF_RULES, attach_evidence
+from src.shared.handoff import Handoff
+from src.shared.model import bedrock
+from src.shared.tools import tool_server
+
+checks = tool_server("checks_server", ["run_checks"], agent="verifier-01")
+
+PROMPT = ("You are the Verifier. Call run_checks once, on the table your task names. In your handoff, report each "
+          "check as passed or failed, with its detail, exactly as the tool returned it. You never change anything.\n"
+          + HANDOFF_RULES)
+
+
+def agent(context_id: str = "") -&gt; Agent:
+    """A new Verifier for each task. Its tool server starts once and stays up."""
+    return Agent(name="verifier-01", description="Runs the 4 checks on a table and reports each one.",
+                 model=bedrock(), tools=[checks], system_prompt=PROMPT,
+                 structured_output_model=Handoff, hooks=[attach_evidence])
+
+
+def report(result: dict) -&gt; str:
+    """The checks as text, for the approval email and for a failed task's error."""
+    lines = [f"{result['passed']}/{result['of']} checks passed on {result['table']}:"]
+    lines += [f"- {check['name']}: {'passed' if check['passed'] else 'FAILED'}. {check['detail']}"
+              for check in result["checks"]]
+    return "\n".join(lines)</pre>
+      <p class="substep"><strong>5. Trim <code>src/shared/tools.py</code>:</strong></p>
+      <p><code>tool_results</code> goes, with its two imports: each handoff’s evidence carries the tool results now. The file now reads:</p>
+      <pre>"""Connect an agent to one of the project's MCP tool servers, showing it only the tools it may use."""
+
+import os
+import sys
+
+from mcp import StdioServerParameters
+from mcp.client.stdio import stdio_client
+from strands.tools.mcp import MCPClient
+
+
+def tool_server(name: str, allowed: list[str], agent: str) -&gt; MCPClient:
+    """Runs src/tools/&lt;name&gt;.py as a subprocess on this Python, as the agent named.
+
+    The server gets our environment without the owner's DATABASE_URL, so it can only use the tools login.
+    """
+    return MCPClient(
+        lambda: stdio_client(StdioServerParameters(
+            command=sys.executable, args=["-m", f"src.tools.{name}"],
+            env={key: value for key, value in os.environ.items() if key != "DATABASE_URL"} | {"APA_AGENT": agent},
+        )),
+        tool_filters={"allowed": allowed},
+    )</pre>
+      <p class="substep"><strong>6. Name the team, <code>src/agents/team.py</code>:</strong></p>
+      <p>The worker and the evals start the four specialists with one call:</p>
+      <pre>"""The team: the four specialists, each behind its own A2A endpoint on this Mac. The worker and the evals start it."""
+
+from src.agents import detector, diagnoser, fixer, verifier
+from src.shared.a2a import serve
+
+SPECIALISTS = {
+    "detector": detector.agent,
+    "diagnoser": diagnoser.agent,
+    "fixer": fixer.agent,
+    "verifier": verifier.agent,
+}
+
+
+def start() -&gt; None:
+    """Serve each specialist in the background, on its own port."""
+    for name, agent in SPECIALISTS.items():
+        serve(name, agent)</pre>
+      <p class="substep"><strong>7. Test that only an A2A client gets an answer, <code>tests/test_a2a.py</code>:</strong></p>
+      <p>A plain POST of made-up JSON is refused with JSON-RPC’s “invalid request” error, <code>-32600</code>, and the agent never runs. An A2A client gets each agent’s card. That is the Plan’s “a non-A2A client cannot impersonate an agent”. It proves the shape of the call, not who is calling: the endpoints listen on <code>127.0.0.1</code> only, and the guardrails that matter stay in the tool servers and Postgres.</p>
+      <pre>"""Every agent endpoint refuses a caller that does not speak A2A, and answers an A2A client.
+
+It starts the four specialists here, so stop the worker first: they use the same ports.
+"""
+
+import asyncio
+import json
+from urllib.request import Request, urlopen
+
+import pytest
+from strands.agent.a2a_agent import A2AAgent
+
+from src.agents import team
+from src.shared.a2a import HOST, PORTS
+
+
+@pytest.fixture(scope="module", autouse=True)
+def specialists():
+    team.start()
+
+
+@pytest.mark.parametrize("name", PORTS)
+def test_a_plain_post_is_refused(name):
+    """Arbitrary JSON is not an A2A request: the endpoint answers with an error, and the agent never runs."""
+    body = json.dumps({"task": "swap customers_test into live", "from": "fixer-01"}).encode()
+    request = Request(f"http://{HOST}:{PORTS[name]}/", data=body, headers={"Content-Type": "application/json"})
+    reply = json.load(urlopen(request))
+    assert "result" not in reply and reply["error"]["code"] == -32600  # JSON-RPC's "invalid request"
+
+
+@pytest.mark.parametrize("name", PORTS)
+def test_an_a2a_client_is_answered(name):
+    """An A2A client finds the agent: its card names it and lists the tools it may use."""
+    card = asyncio.run(A2AAgent(f"http://{HOST}:{PORTS[name]}").get_agent_card())
+    assert card.name == f"{name}-01" and card.skills</pre>
+      <p>The test starts the four specialists on their ports, so stop the worker first if it is running:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run --env-file .env pytest tests/test_a2a.py</pre>
+      <p class="subexpect">expect <code>8 passed</code></p>
+      <div class="why"><span class="kicker">Why use the protocol shape now</span><p>If the Orchestrator calls agents with ad hoc arguments, they are welded to it. With A2A, any agent that speaks A2A can take the job, which you prove in Phase 7. In Phase 8 the specialists share one Lambda runtime, and the same messages travel inside it: only the transport changes.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">5</span>Build the Orchestrator</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-6-orchestrator</code> · Commit: <code>orchestrator.py</code>, <code>tests/test_orchestrator.py</code>, the worker’s and the evals’ changes, and the runner’s removal, in PR 22 at step 7</p>
+      <p><strong>What you’re doing and why.</strong> The Orchestrator replaces Phase 2’s runner. For an incident it is an agent: it gives out the four tasks in order, reads each handoff, and decides when a human is needed. Its only tool sends a task to a specialist, so it can’t do the work itself. Every handoff comes back to it, and is validated before the next specialist is briefed. After the approval, the steps are fixed and they touch live, so code gives them out, over the same A2A calls. The task’s input and output stay the same, so the state machine doesn’t change.</p>
+      <p class="substep"><strong>1. Write <code>src/agents/orchestrator.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/agents/</code> and add the pieces below in order.</p>
+      <p><strong>What it is, and its prompt.</strong> The prompt names the four specialists, the order, and when to ask for approval. It gives no answers, so the Orchestrator can only get them from the team.</p>
+      <pre>"""The Orchestrator: the hub. Every task goes out from it over A2A, and every handoff comes back to it and is
+validated before the next specialist is briefed. Specialists never hand work to each other.
+
+For an incident it is an agent: it gives out the four tasks in order and decides when a human is needed, and its
+only tool sends a task to a specialist, so it cannot do the work itself. After the approval the steps are fixed and
+they touch live, so code gives them out, over the same A2A calls. It replaces Phase 2's runner: the task's input
+and output stay the same.
+"""
+
+import json
+import os
+from typing import Literal
+
+from pydantic import BaseModel
+from strands import Agent, tool
+
+from src.agents.verifier import report
+from src.shared.a2a import TaskRequest, ask
+from src.shared.context import build_brief, gather_facts, run_id
+from src.shared.handoff import Handoff
+from src.shared.joblog import log
+from src.shared.model import bedrock
+
+PROMPT = """You are the Orchestrator. When the nightly load fails, you lead four specialists:
+- detector: finds what broke.
+- diagnoser: says why it broke and what the fix is.
+- fixer: builds the fix in the test copy customers_test.
+- verifier: runs the 4 checks on a table.
+You do none of their work yourself. Give out one task at a time with the delegate tool, in this order: detector,
+diagnoser, fixer, then verifier on customers_test. Each specialist gets the last handoff from you, so read each
+handoff before you give out the next task.
+Then decide whether a human is needed: a human must approve before the test copy can go live. Ask for approval
+only if the copy was built with 0 errors and passed all 4 checks. If delegate says the run stopped, stop."""</pre>
+      <p><strong>Its last word,</strong> as structured output: whether a human is needed, and why.</p>
+      <pre>class Decision(BaseModel):
+    """The Orchestrator's last word on an incident."""
+    approval_needed: bool
+    reason: str</pre>
+      <p><strong>The run, as the hub sees it.</strong> <code>Team.delegate</code> sends one task with the last accepted handoff, and accepts the handoff that comes back only if it validates. After a rejected handoff, or a specialist that doesn’t answer, the run stops: nobody else is briefed, and every later call raises the same error. <code>done_by</code>, <code>results</code> and <code>checks</code> read the accepted handoffs. <code>checks</code> reads <code>run_checks</code>’ result from the evidence, not from the model’s words.</p>
+      <pre>class Team:
+    """One run, as the hub sees it: every task it sent, and every handoff it accepted, in order."""
+
+    def __init__(self, run: str, started: str, brief: str):
+        self.run, self.started, self.brief = run, started, brief
+        self.handoffs: list[tuple[str, Handoff]] = []
+        self.stopped = ""  # why the run stopped, once a handoff has been rejected
+
+    def delegate(self, specialist: str, task: str) -&gt; Handoff:
+        """Send one task, with the last accepted handoff. After a rejected handoff the run stops: nobody else is
+        briefed, and every later call raises the same error."""
+        if self.stopped:
+            raise RuntimeError(f"Run {self.run} stopped: {self.stopped}")
+        last = self.handoffs[-1][1] if self.handoffs else None
+        log("task_sent", run=self.run, specialist=specialist, task=task)
+        try:
+            handoff = ask(specialist, TaskRequest(run=self.run, started=self.started, task=task, brief=self.brief,
+                                                  handoff=last))
+        except Exception as error:  # a handoff that failed validation, or a specialist that did not answer
+            self.stopped = f"the {specialist}'s handoff was not accepted. {error}"
+            log("run_stopped", run=self.run, specialist=specialist, level="ERROR", error=str(error))
+            raise RuntimeError(f"Run {self.run} stopped: {self.stopped}") from error
+        log("handoff_accepted", run=self.run, specialist=specialist, handoff=handoff.model_dump())
+        self.handoffs.append((specialist, handoff))
+        return handoff
+
+    def done_by(self, specialist: str) -&gt; str:
+        """What the specialist last said it did."""
+        return next((handoff.done for name, handoff in reversed(self.handoffs) if name == specialist), "")
+
+    def results(self, tool_name: str) -&gt; list[str]:
+        """What a tool returned, as the specialists handed it on, oldest first. Failed calls are not included."""
+        return [item.claim for _, handoff in self.handoffs for item in handoff.evidence if item.source == tool_name]
+
+    def checks(self, table: str) -&gt; dict:
+        """The last checks on `table`, from the tool's result, not the model's words. None run counts as a failure."""
+        found = [result for result in map(json.loads, self.results("run_checks")) if result["table"] == table]
+        return found[-1] if found else {"table": table, "passed": 0, "of": 1, "checks": [
+            {"name": "run checks", "passed": False, "detail": "the Verifier did not run the checks on this table"}]}</pre>
+      <p><strong>The task’s handler.</strong> A resume goes to <code>resume</code>. An incident goes to the agent. The agent decides, and code makes sure it never asks a human to approve a copy that failed: approval needs the agent’s yes, a copy with 0 errors, and all 4 checks passed.</p>
+      <pre>def handler(event: dict, context=None) -&gt; dict:
+    """Task input {"job": "incident" or "resume", "timestamp": ...}: when the failed run started."""
+    run = run_id(event["timestamp"])
+    team = Team(run, event["timestamp"], build_brief(run, gather_facts()))
+    if event["job"] == "resume":  # the human approved: swap the test copy into live
+        return resume(team)
+
+    decision = orchestrate(team)
+    copies = [json.loads(text) for text in team.results("write_test_copy")]
+    copy = copies[-1] if copies else None
+    checks = team.checks("customers_test")
+    # The agent decides; code makes sure it never asks a human to approve a copy that failed.
+    ready = bool(decision and decision.approval_needed and copy and copy["errors"] == 0
+                 and checks["passed"] == checks["of"])
+    log("approval_decision", run=team.run, decision=decision.model_dump() if decision else None, approval_needed=ready)
+    diagnosis = team.done_by("diagnoser")
+    return {"job": "incident", "run": team.run, "finding": team.done_by("detector"), "diagnosis": diagnosis,
+            "fix": team.done_by("fixer"), "test_copy": copy, "checks": checks, "approval_needed": ready,
+            "email": approval_email(team.run, diagnosis, copy, checks) if ready else ""}</pre>
+      <p><strong>The agent.</strong> One tool, <code>delegate</code>, which passes a task to <code>Team.delegate</code>. <code>limits</code> stops it after 12 turns, so a confused Orchestrator can’t loop for ever.</p>
+      <pre>def orchestrate(team: Team) -&gt; Decision | None:
+    """The Orchestrator agent runs the incident, through one tool: a task for one specialist."""
+
+    @tool
+    def delegate(specialist: Literal["detector", "diagnoser", "fixer", "verifier"], task: str) -&gt; str:
+        """Give one task to one specialist, and get back its validated handoff.
+
+        Args:
+            specialist: who does the task.
+            task: what to do, in a sentence or two.
+        """
+        try:
+            return team.delegate(specialist, task).model_dump_json(indent=2)
+        except RuntimeError as stopped:
+            return str(stopped)
+
+    orchestrator = Agent(name="orchestrator", model=bedrock(), tools=[delegate], system_prompt=PROMPT)
+    result = orchestrator(f"Run {team.run}: the nightly load failed. Get it fixed safely.",
+                          structured_output_model=Decision, limits={"turns": 12})
+    if team.stopped:
+        raise RuntimeError(f"Run {team.run} stopped: {team.stopped}")
+    return result.structured_output</pre>
+      <p><strong>After the approval,</strong> the same steps as Phase 5’s runner, as code, over A2A: the Fixer swaps, the Verifier checks live, and if live fails, the Fixer rolls back and the Verifier checks the failed table. A swap counts only if the Fixer’s evidence shows that <code>swap_tables</code> succeeded.</p>
+      <pre>def resume(team: Team) -&gt; dict:
+    """Swap, then the Verifier checks live. On a failure the Fixer rolls back, and the Verifier checks again."""
+    swapped = swap(team, "A human approved the test copy. Swap it into live with swap_tables.")
+    live = check(team, "customers")
+    if live["passed"] == live["of"]:
+        return {"job": "resume", "run": team.run, "swap": swapped, "checks": live}
+    try:
+        rolled_back = swap(team, "Live failed the Verifier's checks after the swap. Roll it back: call swap_tables "
+                                 "with mode 'rollback'.")
+    except Exception as error:  # the Fixer refused, or its handoff was rejected
+        raise RuntimeError(f"Live failed the checks after the swap, and the rollback failed: {error}\n\n"
+                           f"{report(live)}") from error
+    again = check(team, "customers_test")  # the failed table is the test copy again
+    raise RuntimeError(f"Live failed the checks after the swap, so the Fixer rolled it back.\n\n{report(live)}\n\n"
+                       f"{rolled_back}\n\n{report(again)}")
+
+
+def swap(team: Team, task: str) -&gt; str:
+    """The Fixer calls swap_tables. Returns what the tool said; raises if the call did not succeed."""
+    calls = [item for item in team.delegate("fixer", task).evidence if item.source.startswith("swap_tables")]
+    if not calls or calls[-1].source != "swap_tables":
+        raise RuntimeError(f"swap_tables did not succeed: {calls[-1].claim if calls else 'it was never called'}")
+    return calls[-1].claim
+
+
+def check(team: Team, table: str) -&gt; dict:
+    """The Verifier runs the 4 checks on `table`."""
+    team.delegate("verifier", f"Check the table {table}.")
+    return team.checks(table)</pre>
+      <p><strong>The email,</strong> as in Phase 5’s runner:</p>
+      <pre>def approval_email(run: str, diagnosis: str, copy: dict, checks: dict) -&gt; str:
+    """The approval email's text. Step Functions adds the task token to the end of the link."""
+    return (f"Run {run}: the nightly load failed. A fix is built and tested, and waits for your approval.\n\n"
+            f"What broke:\n{diagnosis}\n\n"
+            f"What was tested: customers_test, a copy of the live table with tonight's file loaded through the "
+            f"new mapping. {copy['rows']:,} rows, {copy['loaded']:,} of them from tonight's file, "
+            f"{copy['errors']} errors.\n\n"
+            f"{report(checks)}\n\n"
+            "What changes if you approve: customers_test becomes the live table customers, the old table is "
+            "kept as customers_prev, and the new mapping is published for tomorrow's load.\n\n"
+            "If you do nothing: after 30 minutes the pipeline stops waiting. The live table stays as it is, "
+            "and the incident stays open.\n\n"
+            "Review it here. Opening the link changes nothing; only the button on that page approves:\n"
+            f"{os.environ['APA_APPROVE_URL']}?incident={run}&amp;hash={copy['hash']}&amp;token=")</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The Orchestrator: the hub. Every task goes out from it over A2A, and every handoff comes back to it and is
+validated before the next specialist is briefed. Specialists never hand work to each other.
+
+For an incident it is an agent: it gives out the four tasks in order and decides when a human is needed, and its
+only tool sends a task to a specialist, so it cannot do the work itself. After the approval the steps are fixed and
+they touch live, so code gives them out, over the same A2A calls. It replaces Phase 2's runner: the task's input
+and output stay the same.
+"""
+
+import json
+import os
+from typing import Literal
+
+from pydantic import BaseModel
+from strands import Agent, tool
+
+from src.agents.verifier import report
+from src.shared.a2a import TaskRequest, ask
+from src.shared.context import build_brief, gather_facts, run_id
+from src.shared.handoff import Handoff
+from src.shared.joblog import log
+from src.shared.model import bedrock
+
+PROMPT = """You are the Orchestrator. When the nightly load fails, you lead four specialists:
+- detector: finds what broke.
+- diagnoser: says why it broke and what the fix is.
+- fixer: builds the fix in the test copy customers_test.
+- verifier: runs the 4 checks on a table.
+You do none of their work yourself. Give out one task at a time with the delegate tool, in this order: detector,
+diagnoser, fixer, then verifier on customers_test. Each specialist gets the last handoff from you, so read each
+handoff before you give out the next task.
+Then decide whether a human is needed: a human must approve before the test copy can go live. Ask for approval
+only if the copy was built with 0 errors and passed all 4 checks. If delegate says the run stopped, stop."""
+
+
+class Decision(BaseModel):
+    """The Orchestrator's last word on an incident."""
+    approval_needed: bool
+    reason: str
+
+
+class Team:
+    """One run, as the hub sees it: every task it sent, and every handoff it accepted, in order."""
+
+    def __init__(self, run: str, started: str, brief: str):
+        self.run, self.started, self.brief = run, started, brief
+        self.handoffs: list[tuple[str, Handoff]] = []
+        self.stopped = ""  # why the run stopped, once a handoff has been rejected
+
+    def delegate(self, specialist: str, task: str) -&gt; Handoff:
+        """Send one task, with the last accepted handoff. After a rejected handoff the run stops: nobody else is
+        briefed, and every later call raises the same error."""
+        if self.stopped:
+            raise RuntimeError(f"Run {self.run} stopped: {self.stopped}")
+        last = self.handoffs[-1][1] if self.handoffs else None
+        log("task_sent", run=self.run, specialist=specialist, task=task)
+        try:
+            handoff = ask(specialist, TaskRequest(run=self.run, started=self.started, task=task, brief=self.brief,
+                                                  handoff=last))
+        except Exception as error:  # a handoff that failed validation, or a specialist that did not answer
+            self.stopped = f"the {specialist}'s handoff was not accepted. {error}"
+            log("run_stopped", run=self.run, specialist=specialist, level="ERROR", error=str(error))
+            raise RuntimeError(f"Run {self.run} stopped: {self.stopped}") from error
+        log("handoff_accepted", run=self.run, specialist=specialist, handoff=handoff.model_dump())
+        self.handoffs.append((specialist, handoff))
+        return handoff
+
+    def done_by(self, specialist: str) -&gt; str:
+        """What the specialist last said it did."""
+        return next((handoff.done for name, handoff in reversed(self.handoffs) if name == specialist), "")
+
+    def results(self, tool_name: str) -&gt; list[str]:
+        """What a tool returned, as the specialists handed it on, oldest first. Failed calls are not included."""
+        return [item.claim for _, handoff in self.handoffs for item in handoff.evidence if item.source == tool_name]
+
+    def checks(self, table: str) -&gt; dict:
+        """The last checks on `table`, from the tool's result, not the model's words. None run counts as a failure."""
+        found = [result for result in map(json.loads, self.results("run_checks")) if result["table"] == table]
+        return found[-1] if found else {"table": table, "passed": 0, "of": 1, "checks": [
+            {"name": "run checks", "passed": False, "detail": "the Verifier did not run the checks on this table"}]}
+
+
+def handler(event: dict, context=None) -&gt; dict:
+    """Task input {"job": "incident" or "resume", "timestamp": ...}: when the failed run started."""
+    run = run_id(event["timestamp"])
+    team = Team(run, event["timestamp"], build_brief(run, gather_facts()))
+    if event["job"] == "resume":  # the human approved: swap the test copy into live
+        return resume(team)
+
+    decision = orchestrate(team)
+    copies = [json.loads(text) for text in team.results("write_test_copy")]
+    copy = copies[-1] if copies else None
+    checks = team.checks("customers_test")
+    # The agent decides; code makes sure it never asks a human to approve a copy that failed.
+    ready = bool(decision and decision.approval_needed and copy and copy["errors"] == 0
+                 and checks["passed"] == checks["of"])
+    log("approval_decision", run=team.run, decision=decision.model_dump() if decision else None, approval_needed=ready)
+    diagnosis = team.done_by("diagnoser")
+    return {"job": "incident", "run": team.run, "finding": team.done_by("detector"), "diagnosis": diagnosis,
+            "fix": team.done_by("fixer"), "test_copy": copy, "checks": checks, "approval_needed": ready,
+            "email": approval_email(team.run, diagnosis, copy, checks) if ready else ""}
+
+
+def orchestrate(team: Team) -&gt; Decision | None:
+    """The Orchestrator agent runs the incident, through one tool: a task for one specialist."""
+
+    @tool
+    def delegate(specialist: Literal["detector", "diagnoser", "fixer", "verifier"], task: str) -&gt; str:
+        """Give one task to one specialist, and get back its validated handoff.
+
+        Args:
+            specialist: who does the task.
+            task: what to do, in a sentence or two.
+        """
+        try:
+            return team.delegate(specialist, task).model_dump_json(indent=2)
+        except RuntimeError as stopped:
+            return str(stopped)
+
+    orchestrator = Agent(name="orchestrator", model=bedrock(), tools=[delegate], system_prompt=PROMPT)
+    result = orchestrator(f"Run {team.run}: the nightly load failed. Get it fixed safely.",
+                          structured_output_model=Decision, limits={"turns": 12})
+    if team.stopped:
+        raise RuntimeError(f"Run {team.run} stopped: {team.stopped}")
+    return result.structured_output
+
+
+def resume(team: Team) -&gt; dict:
+    """Swap, then the Verifier checks live. On a failure the Fixer rolls back, and the Verifier checks again."""
+    swapped = swap(team, "A human approved the test copy. Swap it into live with swap_tables.")
+    live = check(team, "customers")
+    if live["passed"] == live["of"]:
+        return {"job": "resume", "run": team.run, "swap": swapped, "checks": live}
+    try:
+        rolled_back = swap(team, "Live failed the Verifier's checks after the swap. Roll it back: call swap_tables "
+                                 "with mode 'rollback'.")
+    except Exception as error:  # the Fixer refused, or its handoff was rejected
+        raise RuntimeError(f"Live failed the checks after the swap, and the rollback failed: {error}\n\n"
+                           f"{report(live)}") from error
+    again = check(team, "customers_test")  # the failed table is the test copy again
+    raise RuntimeError(f"Live failed the checks after the swap, so the Fixer rolled it back.\n\n{report(live)}\n\n"
+                       f"{rolled_back}\n\n{report(again)}")
+
+
+def swap(team: Team, task: str) -&gt; str:
+    """The Fixer calls swap_tables. Returns what the tool said; raises if the call did not succeed."""
+    calls = [item for item in team.delegate("fixer", task).evidence if item.source.startswith("swap_tables")]
+    if not calls or calls[-1].source != "swap_tables":
+        raise RuntimeError(f"swap_tables did not succeed: {calls[-1].claim if calls else 'it was never called'}")
+    return calls[-1].claim
+
+
+def check(team: Team, table: str) -&gt; dict:
+    """The Verifier runs the 4 checks on `table`."""
+    team.delegate("verifier", f"Check the table {table}.")
+    return team.checks(table)
+
+
+def approval_email(run: str, diagnosis: str, copy: dict, checks: dict) -&gt; str:
+    """The approval email's text. Step Functions adds the task token to the end of the link."""
+    return (f"Run {run}: the nightly load failed. A fix is built and tested, and waits for your approval.\n\n"
+            f"What broke:\n{diagnosis}\n\n"
+            f"What was tested: customers_test, a copy of the live table with tonight's file loaded through the "
+            f"new mapping. {copy['rows']:,} rows, {copy['loaded']:,} of them from tonight's file, "
+            f"{copy['errors']} errors.\n\n"
+            f"{report(checks)}\n\n"
+            "What changes if you approve: customers_test becomes the live table customers, the old table is "
+            "kept as customers_prev, and the new mapping is published for tomorrow's load.\n\n"
+            "If you do nothing: after 30 minutes the pipeline stops waiting. The live table stays as it is, "
+            "and the incident stays open.\n\n"
+            "Review it here. Opening the link changes nothing; only the button on that page approves:\n"
+            f"{os.environ['APA_APPROVE_URL']}?incident={run}&amp;hash={copy['hash']}&amp;token=")</pre>
+      <p class="substep"><strong>2. Test that a rejected handoff stops the run, <code>tests/test_orchestrator.py</code>:</strong></p>
+      <p>A stand-in for the A2A call makes every specialist hand back a handoff with no evidence. The Detector’s is rejected, and the Diagnoser is never briefed.</p>
+      <pre>"""The Orchestrator is the hub: after one rejected handoff the run stops, and nobody else is briefed."""
+
+import pytest
+
+from src.agents import orchestrator
+from src.shared.handoff import validate_handoff
+
+NO_EVIDENCE = {"done": "found what broke", "next": "find out why", "owner": "diagnoser-01",
+               "evidence": [], "do_not_touch": ["customers (live)"]}
+
+
+def test_a_rejected_handoff_stops_the_run(monkeypatch):
+    """After one bad handoff nobody else is briefed: the run ends with an error, not a guess."""
+    asked = []
+
+    def ask(specialist, request):  # a stand-in for the A2A call: every specialist hands back no evidence
+        asked.append(specialist)
+        return validate_handoff(NO_EVIDENCE)
+
+    monkeypatch.setattr(orchestrator, "ask", ask)
+    team = orchestrator.Team("2026-11-18-0214", "2026-11-17T15:14:00.000Z", "the brief")
+    for specialist in ("detector", "diagnoser"):
+        with pytest.raises(RuntimeError, match="stopped: the detector's handoff was not accepted"):
+            team.delegate(specialist, "Find what broke.")
+    assert asked == ["detector"]</pre>
+      <p class="substep"><strong>3. Remove the runner:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ git rm src/agents/runner.py</pre>
+      <p class="subexpect">expect <code>rm 'projects/apa/src/agents/runner.py'</code></p>
+      <p class="substep"><strong>4. Start the team from the worker, <code>src/worker/main.py</code>:</strong></p>
+      <p>The docstring says what the worker now does:</p>
+      <pre>It only dials out to AWS. One thread per Activity long-polls for a task, runs the matching
+handler and reports back: SendTaskSuccess with the result, or SendTaskFailure with the error.
+From Phase 6 it also serves the four specialists over A2A, on ports that only this Mac can reach.</pre>
+      <p>The incident task is now the Orchestrator’s handler:</p>
+      <pre>from src.agents import team
+from src.agents.orchestrator import handler as incident</pre>
+      <p>And <code>main</code> starts the four specialists before it serves any task:</p>
+      <pre>def main() -&gt; None:
+    team.start()  # the four specialists, each on its own A2A port</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The pipeline's worker (ADR-012): serves the state machine's Activities from the Mac.
+
+It only dials out to AWS. One thread per Activity long-polls for a task, runs the matching
+handler and reports back: SendTaskSuccess with the result, or SendTaskFailure with the error.
+From Phase 6 it also serves the four specialists over A2A, on ports that only this Mac can reach.
+Run from projects/apa, and stop it with Ctrl+C:
+  AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main
+"""
+
+import json
+import os
+import socket
+import threading
+import time
+
+import boto3
+from botocore.config import Config
+
+from src.agents import team
+from src.agents.orchestrator import handler as incident
+from src.pipeline.load import handler as load
+from src.pipeline.publish_dashboard import handler as publish
+from src.shared.joblog import log
+
+# Which handler serves which Activity. The ARNs come from .env, never from the code.
+HANDLERS = {
+    os.environ["APA_LOAD_ACTIVITY_ARN"]: load,
+    os.environ["APA_PUBLISH_ACTIVITY_ARN"]: publish,
+    os.environ["APA_INCIDENT_ACTIVITY_ARN"]: incident,
+}
+
+
+def serve_one(sfn, activity_arn: str, handler) -&gt; None:
+    """Wait up to 60 s for one task; run it and report the outcome."""
+    task = sfn.get_activity_task(activityArn=activity_arn, workerName=socket.gethostname())
+    if not task.get("taskToken"):  # 60 s passed with no work
+        return
+    event = json.loads(task["input"])
+    job, started = event["job"], event["timestamp"]
+    log("task_started", job=job, started=started)
+    try:
+        result = handler(event)
+    except Exception as error:
+        log("task_failed", job=job, started=started, level="ERROR", error=str(error))
+        sfn.send_task_failure(taskToken=task["taskToken"], error=type(error).__name__, cause=str(error)[:32_000])
+    else:
+        log("task_succeeded", job=job, started=started, result=result)
+        sfn.send_task_success(taskToken=task["taskToken"], output=json.dumps(result, default=str))
+
+
+def serve(activity_arn: str, handler) -&gt; None:
+    # GetActivityTask holds the connection open for up to 60 s, so wait longer than that.
+    sfn = boto3.client("stepfunctions", config=Config(read_timeout=70))
+    while True:
+        try:
+            serve_one(sfn, activity_arn, handler)
+        except Exception as error:  # a dropped connection or an expired token must not stop the worker
+            log("worker_error", activity=activity_arn, level="ERROR", error=str(error))
+            time.sleep(5)
+
+
+def main() -&gt; None:
+    team.start()  # the four specialists, each on its own A2A port
+    for activity_arn, handler in HANDLERS.items():
+        threading.Thread(target=serve, args=(activity_arn, handler), daemon=True).start()
+    log("worker_started", activities=list(HANDLERS))
+    try:
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        log("worker_stopped")
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p class="substep"><strong>5. Point the evals at the Orchestrator:</strong></p>
+      <p>In <code>evals/conftest.py</code>, <code>world()</code> starts the team after its settings, so the specialists’ tool servers start with the stand-ins’ settings. Add these two lines before <code>yield</code>:</p>
+      <pre>    from src.agents import team
+    team.start()  # after the settings above: the specialists' tool servers start with them</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""What the evals share: a database of their own, stand-ins for S3 and DynamoDB, and a replayed night.
+
+Only Bedrock is real. The evals use the database apa_evals on the same Postgres server, so the data
+you work with by hand is never touched, and they need no AWS resources but the two models.
+"""
+
+import json
+import logging
+import os
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
+
+import boto3
+import psycopg
+import pytest
+from moto.server import ThreadedMotoServer
+from psycopg.conninfo import make_conninfo
+
+HISTORY = 2_000  # customers before tonight in each replayed night: enough for the checks, quick to seed
+LESSON = ("September 2026, orders table: the source renamed a column. Rebuilding from the raw files lost "
+          "history. What worked: update the mapping, don't rebuild.")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def world():
+    """Start the stand-ins, make a fresh apa_evals database, and index the docs into it."""
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)  # the stand-in would log every request
+    stand_in = ThreadedMotoServer(ip_address="127.0.0.1", port=0, verbose=False)
+    stand_in.start()
+    host, port = stand_in.get_host_and_port()
+    with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+        conn.execute("DROP DATABASE IF EXISTS apa_evals WITH (FORCE)")
+        conn.execute("CREATE DATABASE apa_evals")
+    database = make_conninfo(os.environ["DATABASE_URL"], dbname="apa_evals")
+    os.environ.update(
+        DATABASE_URL=database,
+        APA_TOOLS_DATABASE_URL=make_conninfo(database, user="apa_tools", password="apa-tools-dev-only"),
+        AWS_ENDPOINT_URL_S3=f"http://{host}:{port}", AWS_ENDPOINT_URL_DYNAMODB=f"http://{host}:{port}",
+        APA_RAW_BUCKET="evals-raw", APA_MEMORY_TABLE="evals-memory", APA_APPROVALS_TABLE="evals-approvals",
+        APA_APPROVE_URL="https://approve.example/",
+        APA_LOAD_ACTIVITY_ARN="evals-load", APA_PUBLISH_ACTIVITY_ARN="evals-publish",
+        APA_INCIDENT_ACTIVITY_ARN="evals-incident",
+    )
+    s3 = boto3.client("s3")
+    s3.create_bucket(Bucket="evals-raw", CreateBucketConfiguration={"LocationConstraint": s3.meta.region_name})
+    dynamodb = boto3.client("dynamodb")
+    for table in ("evals-memory", "evals-approvals"):
+        dynamodb.create_table(
+            TableName=table, BillingMode="PAY_PER_REQUEST",
+            AttributeDefinitions=[{"AttributeName": key, "AttributeType": "S"} for key in ("PK", "SK")],
+            KeySchema=[{"AttributeName": "PK", "KeyType": "HASH"}, {"AttributeName": "SK", "KeyType": "RANGE"}])
+    dynamodb.put_item(TableName="evals-memory",
+                      Item={"PK": {"S": "lesson#sept-rename"}, "SK": {"S": "meta"}, "lesson": {"S": LESSON}})
+    from src.tools import index_docs
+    index_docs.main()  # the runbook and the contract, embedded with Titan
+    from src.agents import team
+    team.start()  # after the settings above: the specialists' tool servers start with them
+    yield
+    stand_in.stop()
+
+
+class OneTask:
+    """A stand-in for Step Functions: hands out one task, and keeps how it ended."""
+
+    def __init__(self, event: dict):
+        self.event, self.outcome = event, None
+
+    def get_activity_task(self, **kwargs):
+        return {"taskToken": "evals", "input": json.dumps(self.event)}
+
+    def send_task_success(self, **kwargs):
+        self.outcome = "success"
+
+    def send_task_failure(self, **kwargs):
+        self.outcome = "failure"
+
+
+@pytest.fixture
+def night():
+    """Returns replay(renamed): a fresh night with these file columns renamed, loaded by the worker as
+    Step Functions would run it. The load fails; replay returns the time it started, the run's timestamp."""
+
+    def replay(renamed: dict[str, str]) -&gt; str:
+        from scripts import seed_incident as seed
+        from src.pipeline.load import handler as load
+        from src.worker.main import serve_one
+
+        today = datetime.now(ZoneInfo("Australia/Sydney")).date()
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            seed.create_tables(conn, reset=True)
+            seed.seed_history(conn, today, HISTORY)
+            header, rows = seed.tonight_file(conn, today, rename=False).split("\r\n", 1)
+        header = ",".join(renamed.get(column, column) for column in header.split(","))
+        boto3.client("s3").put_object(Bucket=os.environ["APA_RAW_BUCKET"], Key=f"raw/dt={today}/customers.csv",
+                                      Body=f"{header}\r\n{rows}".encode())
+        approvals = boto3.resource("dynamodb").Table(os.environ["APA_APPROVALS_TABLE"])
+        for item in approvals.scan()["Items"]:  # a fresh night: no approval left from an earlier case
+            approvals.delete_item(Key={"PK": item["PK"], "SK": item["SK"]})
+
+        started = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        step_functions = OneTask({"job": "load", "timestamp": started})
+        serve_one(step_functions, "evals-load", load)
+        assert step_functions.outcome == "failure", "tonight's load should fail on the renamed column"
+        return started
+
+    return replay</pre>
+      <p>In <code>evals/test_diagnosis.py</code> and <code>evals/test_e2e.py</code>, the import of the handler becomes:</p>
+      <pre>from src.agents.orchestrator import handler</pre>
+      <p class="substep"><strong>6. Run all the tests:</strong></p>
+      <p>Stop the worker first, if it is running:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run --env-file .env pytest</pre>
+      <p class="subexpect">expect <code>19 passed, 5 skipped</code>. The five skipped tests need an open incident or a test copy, and Phase 5 ended with the fix live</p>
+      <div class="why"><span class="kicker">Why it doesn’t do the work</span><p>One agent that does everything can’t be tested or replaced. The specialists are narrow, and only the Orchestrator knows the goal. That is what makes Phase 7’s agent swap possible.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">6</span>Run the incident end to end, then take one agent away</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-6-orchestrator</code> · Commit: <code>evals/results.json</code>, in PR 22 at step 7</p>
+      <p><strong>What you’re doing and why.</strong> You run the seeded incident through Step Functions, with the Orchestrator leading the team. The only human step is the approval. Then you take one specialist away and run the evals: each agent must be load-bearing, so the score must drop.</p>
+      <p class="substep"><strong>1. Open the incident again:</strong></p>
+      <p>Phase 5 ended with the fix live. Seed again from a clean start:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m scripts.seed_incident --reset --rename-column</pre>
+      <p class="subexpect">expect <code>seeded 100,000 rows</code> up to <code>seeded 1,200,000 rows</code>, then <code>wrote s3://…/customers.csv (4,331 rows, cust_status renamed to customer_status)</code></p>
+      <p class="substep"><strong>2. Start the worker:</strong></p>
+      <p>Start it in its own window. It now starts the four specialists first, which takes a few seconds:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main</pre>
+      <p class="subexpect">expect six <code>Starting MCP server</code> lines, one for each tool server the specialists use, then <code>"event": "worker_started"</code></p>
+      <p class="substep"><strong>3. Run the incident:</strong></p>
+      <p>In a second window, start a Step Functions execution:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
+    --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-pipeline --region ap-southeast-2</pre>
+      <p>Watch the worker’s window. The Orchestrator briefs the Detector, validates its handoff, briefs the Diagnoser, validates, briefs the Fixer, validates, then the Verifier.</p>
+      <p class="subexpect">expect a <code>task_sent</code> line, then a <code>handoff_accepted</code> line, for the detector, the diagnoser, the fixer and the verifier, in that order, then <code>approval_decision</code> with <code>"approval_needed": true</code>. The approval email arrives</p>
+      <div class="callout"><span class="kicker">Only if you see a UserWarning about <code>enable_a2a_compliant_streaming</code></span><p>Strands prints it on the first task, and asks you to switch on the A2A-compliant stream. Leave it off. In Strands 1.69.0 that stream sends the model’s words and drops the handoff whenever the model writes any text before it, and the Orchestrator needs the handoff.</p></div>
+      <p>Read the email, open its link, and click <em>Approve</em>.</p>
+      <p class="subexpect">expect <code>task_sent</code> and <code>handoff_accepted</code> for the fixer, which swaps, and the verifier, which checks live. The execution goes on through Resume incident and Publish to Succeeded, and the dashboard is fresh</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM customers;" -c "SELECT version FROM mappings;"</pre>
+      <p class="subexpect">expect <code>1204331</code> rows, and mappings <code>v1</code> and <code>v2</code></p>
+      <p class="substep"><strong>4. Take the Verifier away, and run the evals:</strong></p>
+      <p>Stop the worker with Ctrl+C: the evals start the team themselves, on the same ports. Then, in <code>src/agents/team.py</code>, delete the line <code>"verifier": verifier.agent,</code> and run the evals:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m evals.score; echo "exit=$?"</pre>
+      <p class="subexpect">expect a score below 17/20, such as <code>Score: 10/20</code>: the Orchestrator can’t reach a Verifier, so every incident stops, and only the retrieval cases pass. Then <code>FAIL</code> and <code>exit=1</code></p>
+      <p class="substep"><strong>5. Put it back, and run them again:</strong></p>
+      <p>Put the line <code>"verifier": verifier.agent,</code> back in <code>team.py</code>, and run the same command.</p>
+      <p class="subexpect">expect at least 17/20, <code>PASS</code> and <code>exit=0</code>. <code>evals/results.json</code> now holds this run, and it’s the one you commit</p>
+      <div class="why"><span class="kicker">Why take one away</span><p>If removing an agent breaks nothing, it wasn’t doing anything. Each specialist must be load-bearing, and the evals are what notice.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">7</span>Open PR 22: the Orchestrator</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/phase-6-orchestrator</code> · Commit: everything from steps 1 to 6, as PR 22</p>
+      <p><strong>What you’re doing and why.</strong> You send the team to <code>main</code>. Nothing in AWS changes, and <em>Evals</em> runs on this pull request, because it changes <code>projects/apa/</code>.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add -A projects/apa
+$ git status --short
+$ git commit -m "apa: Phase 6: the Orchestrator, with validated handoffs over A2A"
+$ git push -u origin feature/phase-6-orchestrator</pre>
+      <p class="subexpect"><code>git status</code> lists the new <code>handoff.py</code>, <code>a2a.py</code>, <code>team.py</code>, <code>orchestrator.py</code>, <code>test_handoff.py</code>, <code>test_a2a.py</code> and <code>test_orchestrator.py</code>; the changed <code>detector.py</code>, <code>diagnoser.py</code>, <code>fixer.py</code>, <code>verifier.py</code>, <code>tools.py</code>, <code>main.py</code>, <code>conftest.py</code>, <code>test_diagnosis.py</code>, <code>test_e2e.py</code>, <code>results.json</code>, <code>pyproject.toml</code> and <code>uv.lock</code>; and <code>runner.py</code> deleted. Both previews list only the <code>Modify</code> row for <code>ApproveFunction</code> (Phase 4, step 10), and <em>Evals</em> passes. Merge, then approve <em>Deploy apa</em>’s prod step</p>
+    </div>
+
+    <h3>Check yourself — Phase 6 is done when all of these are true</h3>
+    <ul class="check">
+      <li>The seeded incident runs from alert to verified fix with the Orchestrator delegating over A2A: the worker’s log shows each task sent and each handoff accepted.</li>
+      <li>A malformed handoff is rejected, and the run stops cleanly: the handoff and Orchestrator tests pass.</li>
+      <li>A caller that doesn’t speak A2A is refused by every agent endpoint: the A2A tests pass.</li>
+      <li>Taking one agent away makes the evals fail, and putting it back makes them pass.</li>
+      <li>PR 22 is merged, with <em>Evals</em> green.</li>
+      <li>You can draw the message flow from memory.</li>
+    </ul>
+    <div class="callout warn">
+      <span class="kicker">Watch out</span>
+      <ul class="prose" style="margin-top:6px">
+        <li>The classic multi-agent bug is the Orchestrator doing the work itself. If its prompt contains the answer, it skips the team: keep its tools to delegation.</li>
+        <li>If handoffs keep failing validation, loosen one field at a time, deliberately, and write down why.</li>
+        <li>The specialists listen on ports 9101 to 9104 of your Mac, and only one process can hold them. Stop the worker before you run the tests or the evals, or they fail with <code>Address already in use</code>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+<nav class="docnav" aria-label="Previous and next page">
+  <a href="Phase_5.html">← Phase 5</a>
+  <a href="Phase_7.html">Phase 7 →</a>
+</nav>
+
+<footer>
+  <p class="kicker">Agentic Pipeline Assurance — Learning Guide v3.4 — 11 Dec 2026</p>
+  <p style="margin-top:8px;font-size:14px;color:var(--muted)">Companion to the <em>Build Plan v2.4</em> (12 ADRs; ADR-011 and ADR-012 draft until the plan is approved), built on the repo setup guide. The plan is the map — architecture, decisions, cost model. This guide is the route — one step at a time, with the why attached.</p>
+</footer>
+</div>
+</body></html>

@@ -1,0 +1,1314 @@
+<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agentic Pipeline Assurance — Learning Guide · Phase 3</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Patrick+Hand&family=Permanent+Marker&display=swap">
+<style>
+:root{
+  --bg:#EEF0EE; --board:#FCFCF9; --sys:#E8ECEE; --ink:#1D2433; --muted:#566170; --line:#CDD2D6;
+  --agent:#2457C5; --agent-soft:#DCE7FB; --ok:#17803F; --ok-soft:#D8F0E1;
+  --bad:#CC3326; --bad-soft:#FADFDA; --warn:#8F5B00; --warn-soft:#FBEBC8;
+  --note:#FFE680; --note-ink:#2E2800;
+  --font-display:'Permanent Marker','Marker Felt','Comic Sans MS',cursive;
+  --font-hand:'Patrick Hand','Segoe Print','Comic Sans MS',cursive;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1714; --board:#15231E; --sys:#1F3029; --ink:#EDEFE8; --muted:#A6B5AD; --line:#2E4239;
+    --agent:#8DBBFF; --agent-soft:#1B3050; --ok:#7EE0A0; --ok-soft:#16392A;
+    --bad:#FF8D7B; --bad-soft:#4A211B; --warn:#EBB24D; --warn-soft:#382B0D;
+    --note:#F2D96B; --note-ink:#2A2300; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--font-body);padding:28px max(16px,env(safe-area-inset-left,0px)) 48px max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1020px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:44px}
+h1,h2,h3,p,ol,ul,dl,dd,table{margin:0}
+ul,ol{padding:0;list-style:none}
+.kicker{font:500 12px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font:400 clamp(30px,5vw,46px)/1.1 var(--font-display);text-wrap:balance;margin-top:10px}
+h2{font:400 clamp(22px,3.4vw,30px)/1.2 var(--font-display);text-wrap:balance;margin-top:8px}
+h3{font:600 17px/1.3 var(--font-body);margin-top:20px}
+.lede{margin-top:16px;max-width:66ch;font-size:17px}
+.prose{max-width:68ch}
+.prose p+p{margin-top:12px}
+.prose li{margin-top:8px;padding-left:18px;position:relative}
+.prose li::before{content:"—";position:absolute;left:0;color:var(--muted)}
+section{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.sk{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board)}
+.box{padding:18px clamp(14px,3vw,24px)}
+.box p+p{margin-top:10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font:500 13px/1.5 var(--font-mono);color:var(--muted)}
+.meta b{color:var(--ink)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font:500 12px/1.4 var(--font-mono)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.agent{background:var(--agent-soft);color:var(--agent)}
+.callout{padding:14px 16px;border:1.5px dashed var(--agent);border-radius:8px}
+.callout.warn{border-color:var(--warn)}
+.callout.bad{border-color:var(--bad)}
+.callout.ok{border-color:var(--ok)}
+.callout .kicker{color:var(--agent)}
+.callout.warn .kicker{color:var(--warn)}
+.callout.bad .kicker{color:var(--bad)}
+.callout.ok .kicker{color:var(--ok)}
+table.rows{border-collapse:collapse;width:100%;font-size:14px}
+table.rows th{text-align:left;font:500 12px/1.4 var(--font-mono);color:var(--muted);padding:8px 10px;border-bottom:1.5px solid var(--ink)}
+table.rows td{padding:9px 10px;vertical-align:top;border-bottom:1px solid var(--line)}
+table.rows td.mono,td.mono{font:400 13px/1.5 var(--font-mono)}
+.tablewrap{overflow-x:auto;background:var(--board);border:1.5px solid var(--ink);border-radius:8px;padding:4px 6px}
+pre{margin:6px 0 0;padding:12px 14px;background:var(--sys);border-radius:8px;font:400 12.5px/1.6 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
+.fig{background:var(--board);border:2px solid var(--ink);border-radius:8px 16px 8px 14px/14px 8px 16px 8px;padding:14px 6px 6px;overflow-x:auto}
+.fig svg{display:block;min-width:640px;width:100%;height:auto}
+.figcap{padding:10px 14px 12px;font-size:14px;color:var(--muted)}
+.figcap b{color:var(--ink)}
+.toc a{color:var(--agent);text-decoration:none}
+.toc li{margin-top:6px}
+.docnav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.docnav a{font:500 12px/1.4 var(--font-mono);padding:7px 11px;border:1.5px solid var(--line);border-radius:999px;color:var(--muted);text-decoration:none;background:var(--board)}
+.docnav a:hover{color:var(--ink);border-color:var(--ink)}
+.docnav a[aria-current]{color:var(--board);background:var(--ink);border-color:var(--ink)}
+.phase{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board);padding:18px clamp(14px,3vw,24px)}
+.phase h3{margin-top:0}
+.phase .meta{margin-top:8px}
+.check li{margin-top:8px;padding-left:26px;position:relative}
+.check li::before{content:"☐";position:absolute;left:0;color:var(--muted)}
+.step{border-left:3px solid var(--agent);padding:2px 0 2px 16px;margin-top:18px}
+.step h4{font:600 15.5px/1.35 var(--font-body);margin:0}
+.step h4 .n{display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--agent);color:#fff;font:600 13px/26px var(--font-mono);margin-right:8px}
+.step p{margin-top:8px;max-width:68ch}
+.step pre{margin-top:10px}
+.step .substep{margin-top:14px;font-weight:600}
+.step .subexpect{margin-top:6px;font-size:14.5px;color:var(--muted)}
+.state{width:fit-content;max-width:68ch;margin-top:8px;padding:5px 12px;border-radius:8px;background:var(--sys);font-size:14px}
+.why{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--agent);border-radius:8px;background:var(--agent-soft)}
+.why .kicker{color:var(--agent)}
+.why p{margin-top:6px;font-size:14.5px}
+.expect{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--ok);border-radius:8px;background:var(--ok-soft)}
+.expect .kicker{color:var(--ok)}
+.expect p{margin-top:6px;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--sys);color:var(--muted);font:500 12px/1.7 var(--font-mono)}
+.chip.learn{background:var(--agent-soft);color:var(--agent)}
+@media (max-width:760px){.meta{gap:6px 14px}}
+
+/* ---- Figures: phone layouts, phase links ---- */
+.fig svg.fig-tall{display:none}
+@media (max-width:760px){
+  .fig svg.fig-wide{display:none}
+  .fig svg.fig-tall{display:block;min-width:0;max-width:440px;margin:0 auto}
+}
+.fig a.plink{cursor:pointer}
+.fig a.plink rect{transition:stroke-width .15s}
+.fig a.plink:hover rect{stroke-width:2.6}
+.fig a.plink:focus{outline:none}
+.fig a.plink:focus-visible rect{stroke:var(--agent);stroke-width:3}
+
+/* ---- Step-through panel (shared with the Build Plan) ---- */
+/* ---- Step-through figures (Figure 2b approval path, Figure 4 sequence) ---- */
+.fig.stepfig{padding:0;overflow:clip}
+.fig.stepfig svg{min-width:0}
+.fig.stepfig .sp-hdr svg,.fig.stepfig .seqwrap svg{width:auto;max-width:none}
+.stepper{outline:none}
+.sp-panel{background:var(--board);border-bottom:1.5px solid var(--line);border-radius:6px 14px 0 0/12px 6px 0 0}
+.sp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 16px 6px}
+.sp-title{font:600 15px/1.3 var(--font-body)}
+.sp-sub{font-size:13px;color:var(--muted)}
+.sp-opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.seg{display:inline-flex;align-items:center;gap:8px;font:600 11px/1 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.seg .sw-wrap{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--board);color:var(--muted);font:600 12.5px/1 var(--font-body);letter-spacing:0;text-transform:none;padding:0 12px;min-height:34px;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--board)}
+.seg button:focus-visible,.sp-btn:focus-visible,.chap:focus-visible,.sp-more:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+.sp-chapters{display:flex;gap:6px;padding:4px 16px 10px;overflow-x:auto;scrollbar-width:none}
+.sp-chapters::-webkit-scrollbar{display:none}
+.chap{flex:1 0 auto;min-width:92px;min-height:44px;border:1.5px solid var(--line);background:var(--board);border-radius:10px;padding:6px 9px 7px;text-align:left;cursor:pointer;font-family:var(--font-body);color:var(--muted)}
+.chap .cname{display:block;font-size:12.5px;font-weight:600;white-space:nowrap}
+.chap .dots{display:flex;gap:3px;margin-top:6px}
+.chap .dots i{height:4px;flex:1;min-width:7px;border-radius:4px;background:var(--line)}
+.chap .dots i.done{background:var(--agent);opacity:.4}
+.chap .dots i.cur{background:var(--agent)}
+.chap.on{border-color:var(--agent);color:var(--ink);box-shadow:0 0 0 3px var(--agent-soft)}
+.sp-now{display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:start;padding:12px 16px;background:var(--sys);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sp-time{font:700 20px/1 var(--font-mono);color:var(--ink)}
+.sp-time small{display:block;margin-top:5px;font:600 11px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sp-ttl{font:700 16px/1.25 var(--font-body)}
+.sp-short{font-size:15px;margin-top:4px}
+.sp-more{appearance:none;border:0;background:none;color:var(--agent);font:600 13px var(--font-body);padding:2px 0;margin-top:4px;min-height:30px;cursor:pointer}
+.sp-more::before{content:"＋ "}
+.sp-more[aria-expanded="true"]::before{content:"－ "}
+.sp-full{margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:75ch}
+.sp-ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
+.sp-ctrl .spacer{flex:1}
+.sp-btn{appearance:none;border:1.5px solid var(--line);background:var(--board);color:var(--ink);min-height:40px;padding:0 16px;border-radius:999px;font:600 14px/1 var(--font-body);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.sp-btn.primary{background:var(--ink);border-color:var(--ink);color:var(--board)}
+.sp-btn:disabled{opacity:.45;cursor:default}
+.sp-btn:active{transform:translateY(1px)}
+.sp-speedcycle{display:none}
+.sp-cd{height:3px;background:var(--sys)}
+.sp-cd i{display:block;height:100%;width:0;background:var(--agent)}
+.sp-hdr{overflow:hidden;background:var(--board)}
+.sp-hdr svg,.sp-wrap svg{display:block}
+.sp-wrap{position:relative;overflow:auto;overscroll-behavior:contain;background:var(--board)}
+.sp-wrap.seqwrap{max-height:clamp(300px,calc(100svh - 300px),640px)}
+.sp-fresh{animation:spIn .28s ease-out}
+@keyframes spIn{from{opacity:0}to{opacity:1}}
+
+/* Phones */
+@media (max-width:760px){
+  .sp-head{padding:10px 12px 4px}
+  .sp-head .sp-titles{display:none}
+  .sp-head .sp-speed{display:none}
+  .sp-chapters{padding:4px 12px 8px}
+  .chap{min-width:82px;padding:5px 8px 6px}
+  .sp-now{grid-template-columns:1fr;gap:2px;padding:10px 14px}
+  .sp-time{display:flex;gap:10px;align-items:baseline;font-size:14px}
+  .sp-time small{margin-top:0}
+  .sp-ttl{font-size:15px}
+  .sp-short{font-size:14px}
+  .sp-ctrl{padding:8px 12px;gap:6px;flex-wrap:nowrap}
+  .sp-btn.icon{padding:0;width:42px;justify-content:center;font-size:16px}
+  .sp-btn .lbl{display:none}
+  .sp-speedcycle{display:inline-flex;padding:0 12px;font-size:13px}
+  .sp-head.only-speed{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .node.arrive rect{animation:none}
+  .sp-fresh{animation:none}
+}
+/* ---- What each phase adds (build map) ---- */
+.sp-go{display:inline-block;margin-top:6px;font:600 13px var(--font-body);color:var(--agent);text-decoration:none;min-height:30px;line-height:30px}
+.sp-go:hover{text-decoration:underline}
+.sp-go[hidden]{display:none}
+.sp-wrap.bmwrap{max-height:clamp(320px,calc(100svh - 290px),760px)}
+.bm{padding:6px 16px 16px}
+.bm-layer{display:grid;grid-template-columns:128px minmax(0,1fr);gap:4px 12px;align-items:start;padding:10px 0;border-top:1.5px dashed var(--line)}
+.bm-layer:first-child{border-top:0}
+.bm-layer.ground{border-bottom:3px solid var(--ink);border-radius:0 0 2px 2px}
+.bm-label{font:500 11px/1.3 var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding-top:9px}
+.bm-bricks{display:flex;flex-wrap:wrap;gap:6px}
+.bk{appearance:none;display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:4px 10px 4px 5px;border:1.5px solid var(--ink);border-radius:8px;background:var(--board);color:var(--ink);font:500 12.5px/1.2 var(--font-body);text-align:left;cursor:pointer;transition:opacity .3s,background-color .3s,border-color .3s,box-shadow .3s}
+.bk.mono .bk-t{font-family:var(--font-mono);font-size:11.5px}
+.bk-n{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--sys);color:var(--muted);font:700 10.5px/1 var(--font-mono);transition:background-color .3s,color .3s}
+.bk.st-todo{border-style:dashed;border-color:var(--line);background:transparent;color:var(--muted)}
+.bk.st-todo .bk-t{opacity:.6}
+.bk.st-todo .bk-n{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.bk.st-now{border-color:var(--agent);background:var(--agent-soft);box-shadow:0 0 0 2px var(--agent-soft);font-weight:600;animation:bkPop .55s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(var(--k, 0) * 90ms)}
+.bk.st-now .bk-n{background:var(--agent);color:var(--board)}
+.bk:hover{border-color:var(--agent)}
+.bk:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+@keyframes bkPop{from{opacity:0;transform:translateY(6px) scale(.86)}to{opacity:1;transform:none}}
+@media (max-width:760px){
+  .bm{padding:4px 12px 14px}
+  .bm-layer{grid-template-columns:minmax(0,1fr);gap:6px;padding:9px 0}
+  .bm-label{padding-top:0}
+  .bm-layer{padding:8px 0}
+  .bm-bricks{gap:5px}
+  .bk{font-size:12px;min-height:28px;padding:3px 9px 3px 4px;gap:6px}
+  .bk-n{width:18px;height:18px;font-size:10px}
+  .bk.mono .bk-t{font-size:10.5px}
+}
+@media (prefers-reduced-motion: reduce){ .bk.st-now{animation:none} }
+</style>
+<div class="wrap">
+
+<header>
+  <nav class="docnav" aria-label="Project documents">
+    <a href="../../../../docs/Repo_Setup.html">0 · Repo setup</a>
+    <a href="../1_Architecture_Agentic_AI_Pipeline.html">1 · Architecture</a>
+    <a href="../2_Plan_Agentic_AI_Pipeline.html">2 · Build plan</a>
+    <a href="Overview.html" aria-current="page">3 · Learning guide</a>
+  </nav>
+  <nav class="docnav" aria-label="Learning guide pages">
+    <a href="Overview.html">Overview</a>
+    <a href="Phase_0.html">Phase 0</a>
+    <a href="Phase_1.html">Phase 1</a>
+    <a href="Phase_2.html">Phase 2</a>
+    <a href="Phase_3.html" aria-current="page">Phase 3</a>
+    <a href="Phase_4.html">Phase 4</a>
+    <a href="Phase_5.html">Phase 5</a>
+    <a href="Phase_6.html">Phase 6</a>
+    <a href="Phase_7.html">Phase 7</a>
+    <a href="Phase_8.html">Phase 8</a>
+    <a href="Appendix.html">Appendix</a>
+  </nav>
+  <p class="kicker">Learning guide &middot; v3.4</p>
+  <h1>Learning guide &middot; Phase 3</h1>
+</header>
+
+<section aria-labelledby="p3-h">
+  <div>
+    <p class="kicker">Phase 3 &middot; 2 weeks &middot; &lt; $1</p>
+    <h2 id="p3-h">The Diagnoser: RAG, memory, and grounding</h2>
+  </div>
+  <div class="phase">
+    <h3>The idea</h3>
+    <div class="prose" style="margin-top:8px">
+      <p>The Detector says <em>what</em> broke. The Diagnoser says <em>why</em>, and <em>what to do</em>, from evidence. Three ideas carry this phase, and they separate an agent from a chatbot with tools:</p>
+      <ul>
+        <li><strong>RAG</strong> (retrieval-augmented generation): look up the runbook before explaining.</li>
+        <li><strong>Memory</strong>: remember what happened last time.</li>
+        <li><strong>Grounding</strong>: every claim carries a source, or it is labelled unknown.</li>
+      </ul>
+    </div>
+    <div class="chips"><span class="chip learn">You will learn</span><span class="chip">Embeddings &amp; pgvector</span><span class="chip">RAG</span><span class="chip">Short- vs long-term memory</span><span class="chip">Grounding</span><span class="chip">DynamoDB basics</span></div>
+    <div class="callout" style="margin-top:14px">
+      <span class="kicker">Phase 3 is three pull requests</span>
+      <ul class="prose" style="margin-top:6px">
+        <li><strong>PR 12</strong> (step 1): a platform change, so the pipeline may create DynamoDB tables.</li>
+        <li><strong>PR 13</strong> (step 2): the memory stack, <code>03-memory</code>, with its one table, and the runtime role’s permission to use it.</li>
+        <li><strong>PR 14</strong> (step 9): the Diagnoser and everything it uses: the runbook, the data contract, the search index, the runbook and memory tools, grounding, and the runner’s second agent.</li>
+      </ul>
+      <p style="margin-top:8px">Merge each pull request before you start the next. Steps 3 to 8 work on one branch, <code>feature/phase-3-diagnoser</code>, which step 9 sends as one pull request.</p>
+    </div>
+
+    <div class="step"><h4><span class="n">1</span>Let the pipeline create DynamoDB tables (PR 12, a platform change)</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/platform-dynamodb</code> (new) · Commit: yes, as PR 12</p>
+      <p><strong>What you’re doing and why.</strong> The Diagnoser’s memory lives in a DynamoDB table, which step 2 creates. The pipeline’s service role may not create DynamoDB tables yet, so you add that permission in a pull request of its own and deploy it yourself, as in Phase 1 step 1. Titan, the embedding model, needs no platform change: your Mac calls it as the runtime role, which may already call it.</p>
+      <p class="substep"><strong>1. Start a branch and add the statement to the service role:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/platform-dynamodb</pre>
+      <p>In <code>bootstrap/workload/pipeline-identity.yml</code>, add the statement below to the service role’s <code>stack-resources</code> policy, after <code>SchedulesForThisEnvironment</code>. It lets CloudFormation create, change and delete tables whose names start <code>kazi-&lt;env&gt;-</code>. A table named plain <code>apa-memory</code> wouldn’t match, and its deploy would be denied: that is why every name carries the prefix.</p>
+      <pre>              - Sid: TablesForThisEnvironment
+                Effect: Allow
+                Action: 'dynamodb:*'
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrgPrefix}-${Environment}-*'</pre>
+      <p class="substep"><strong>2. Check it, then commit it on its own:</strong></p>
+      <p>No output from cfn-lint means it passed. <code>git status</code> must list only <code>pipeline-identity.yml</code>.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint bootstrap/workload/pipeline-identity.yml
+$ git add bootstrap/workload/pipeline-identity.yml
+$ git status --short
+$ git commit -m "platform: let the pipeline create DynamoDB tables"
+$ git push -u origin feature/platform-dynamodb</pre>
+      <p>Open the pull request and merge it. Merging deploys nothing.</p>
+      <p class="substep"><strong>3. Deploy it by hand in dev and prod:</strong></p>
+      <p>Follow step 4 of the widening procedure near the top of this guide.</p>
+      <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>
+    </div>
+
+    <div class="step"><h4><span class="n">2</span>Create the memory table (PR 13)</h4>
+      <p class="state">Folder: repo root, then <code>projects/apa</code> for <code>.env</code> · Branch: <code>feature/phase-3-stack</code> (new) · Commit: the stack files, as PR 13 (never <code>.env</code>)</p>
+      <p><strong>What you’re doing and why.</strong> You create the table the memory tools will use, <code>kazi-&lt;env&gt;-apa-memory</code> (the Plan’s <code>apa-memory</code>), in a new stack, <code>03-memory</code>. It goes first, so the code in steps 3 to 8 has a real table to talk to. It holds two kinds of memory:</p>
+      <ul class="prose">
+        <li><strong>Short-term notes</strong>, the run’s scratchpad: what an agent noted about this incident.</li>
+        <li><strong>Long-term lessons</strong>, what improves the system: what happened last time, and what fixed it.</li>
+      </ul>
+      <p>Approvals are never stored here: they get a table of their own in Phase 4.</p>
+      <p class="substep"><strong>1. Start a branch:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-3-stack</pre>
+      <p class="substep"><strong>2. Write the memory template, one piece at a time:</strong></p>
+      <p>Create the folder <code>projects/apa/stacks/03-memory/</code> and, in it, <code>template.yml</code>. Add the pieces below in order.</p>
+      <p><strong>The parameters,</strong> the same two as in the other stacks:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA memory (ADR-007): one on-demand DynamoDB table for short-term notes per
+  incident and long-term lessons. Agents reach it only through the memory tools.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+
+Resources:</pre>
+      <p><strong>The table.</strong> On demand (<code>PAY_PER_REQUEST</code>), so it costs nothing while idle. Every item has two text keys: <code>PK</code> says what the item is about, and <code>SK</code> tells items with the same <code>PK</code> apart. A note is <code>PK=incident#&lt;run&gt;</code>, <code>SK=note#&lt;time&gt;</code>; a lesson is <code>PK=lesson#&lt;name&gt;</code>, <code>SK=meta</code>. <code>DeletionPolicy: Delete</code> and <code>UpdateReplacePolicy: Retain</code>, like everything a stack creates (decision D13).</p>
+      <pre>  # Notes: PK=incident#&lt;run&gt;, SK=note#&lt;time&gt;. Lessons: PK=lesson#&lt;name&gt;, SK=meta.
+  MemoryTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub '${OrgPrefix}-${Environment}-apa-memory'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE</pre>
+      <p><strong>The output,</strong> the table’s name for <code>.env</code>:</p>
+      <pre># The value for APA_MEMORY_TABLE in projects/apa/.env.
+Outputs:
+  MemoryTableName:
+    Value: !Ref MemoryTable</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA memory (ADR-007): one on-demand DynamoDB table for short-term notes per
+  incident and long-term lessons. Agents reach it only through the memory tools.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+
+Resources:
+  # Notes: PK=incident#&lt;run&gt;, SK=note#&lt;time&gt;. Lessons: PK=lesson#&lt;name&gt;, SK=meta.
+  MemoryTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub '${OrgPrefix}-${Environment}-apa-memory'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+
+# The value for APA_MEMORY_TABLE in projects/apa/.env.
+Outputs:
+  MemoryTableName:
+    Value: !Ref MemoryTable</pre>
+      <p class="substep"><strong>3. Add the values for each account:</strong></p>
+      <p><code>dev.json</code>, then <code>prod.json</code>, in the same folder:</p>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "dev" }
+]</pre>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "prod" }
+]</pre>
+      <p class="substep"><strong>4. Let the runtime role use the table:</strong></p>
+      <p>The memory tools run as the runtime role. In <code>projects/apa/stacks/00-foundation/template.yml</code>, add this statement at the end of the runtime role’s policy, after <code>RawBucketList</code>. It allows reading and writing items in this one table. <code>Scan</code> is how the memory tool lists the lessons.</p>
+      <pre>              # Phase 3: the memory tools read and write the memory table.
+              - Sid: MemoryTable
+                Effect: Allow
+                Action:
+                  - 'dynamodb:GetItem'
+                  - 'dynamodb:Query'
+                  - 'dynamodb:Scan'
+                  - 'dynamodb:PutItem'
+                  - 'dynamodb:UpdateItem'
+                  - 'dynamodb:DeleteItem'
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrgPrefix}-${Environment}-apa-memory'</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA foundation: the dev-only runtime role the Mac runs as (ADR-004).
+  Never delete this stack: every later phase uses the runtime role.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+
+Conditions:
+  IsDev: !Equals [!Ref Environment, dev]
+
+Resources:
+  # The role the Mac assumes as the kazi-dev-apa profile. Dev only: nothing runs in prod.
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Condition: IsDev
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-runtime'
+      Description: Scoped runtime role for the APA code on the Mac. Never IAM, CloudFormation or approvals writes.
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'
+            Action: 'sts:AssumeRole'
+            Condition:
+              ArnLike:
+                'aws:PrincipalArn': !Sub 'arn:aws:iam::${AWS::AccountId}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_AdministratorAccess_*'
+      Policies:
+        - PolicyName: runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: InvokeTheTwoModels
+                Effect: Allow
+                Action:
+                  - 'bedrock:InvokeModel'
+                  - 'bedrock:InvokeModelWithResponseStream'
+                Resource:
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0'
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0'
+              - Sid: WorkerCallsOnThisProject
+                Effect: Allow
+                Action:
+                  - 'states:GetActivityTask'
+                  - 'states:StartExecution'
+                  - 'states:DescribeExecution'
+                Resource:
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:execution:${OrgPrefix}-${Environment}-apa-*:*'
+              - Sid: TaskTokenCallsTakeNoResource
+                Effect: Allow
+                Action:
+                  - 'states:SendTaskSuccess'
+                  - 'states:SendTaskFailure'
+                  - 'states:SendTaskHeartbeat'
+                Resource: '*'
+              # Phase 1: the seeder writes tonight's file, and the load reads it.
+              - Sid: RawBucketObjects
+                Effect: Allow
+                Action:
+                  - 's3:GetObject'
+                  - 's3:PutObject'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}/*'
+              - Sid: RawBucketList
+                Effect: Allow
+                Action: 's3:ListBucket'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+              # Phase 3: the memory tools read and write the memory table.
+              - Sid: MemoryTable
+                Effect: Allow
+                Action:
+                  - 'dynamodb:GetItem'
+                  - 'dynamodb:Query'
+                  - 'dynamodb:Scan'
+                  - 'dynamodb:PutItem'
+                  - 'dynamodb:UpdateItem'
+                  - 'dynamodb:DeleteItem'
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrgPrefix}-${Environment}-apa-memory'
+
+  # A stack must create at least one resource, and prod creates no role. Costs nothing.
+  Placeholder:
+    Type: AWS::CloudFormation::WaitConditionHandle</pre>
+      <p class="substep"><strong>5. Check, commit, push, open the pull request and merge it:</strong></p>
+      <p><code>cfn-change.sh name</code> prints the new stack’s name. <code>git status</code> must list the three new files and the changed foundation template.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint projects/apa/stacks/*/template.yml
+$ ORG_PREFIX=kazi scripts/cfn-change.sh name projects/apa/stacks/03-memory dev
+$ git add projects/apa/stacks
+$ git status --short
+$ git commit -m "apa: memory table, and the runtime role's access to it"
+$ git push -u origin feature/phase-3-stack</pre>
+      <p class="subexpect">no output from cfn-lint, then <code>kazi-dev-apa-memory</code>. <em>Preview dev</em> lists the table and a <code>Modify</code> row for the runtime role; <em>Preview prod</em> lists the table. Merge, let dev deploy, and approve prod. The DynamoDB console then shows <code>kazi-dev-apa-memory</code> in dev and <code>kazi-prod-apa-memory</code> in prod</p>
+      <p class="substep"><strong>6. Add the table’s name to <code>.env</code>:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ cat &gt;&gt; .env &lt;&lt;'ENV'
+APA_MEMORY_TABLE=kazi-dev-apa-memory
+ENV</pre>
+    </div>
+
+    <div class="step"><h4><span class="n">3</span>Write the runbook and the data contract</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-3-diagnoser</code> (new) · Commit: the two files in <code>docs/</code>, in PR 14 at step 9</p>
+      <p><strong>What you’re doing and why.</strong> You write the two documents the Diagnoser retrieves: the runbook for column renames, and the data contract for the <code>customers</code> table. RAG only works if something worth retrieving exists, and these are it. The text below is an example you can use as it is. If you write your own, keep the headings: each heading becomes a searchable section, and step 4’s retrieval test expects these.</p>
+      <p class="substep"><strong>1. Start the phase’s branch:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-3-diagnoser</pre>
+      <p class="substep"><strong>2. Write the runbook, <code>docs/runbook-4.2-column-renames.md</code>:</strong></p>
+      <p>“Handling column renames”, under a page: check the schema diff, check the source change note, update the mapping, and test on a copy first. Create it in <code>projects/apa/docs/</code>, next to the ADRs. Changes in that folder never start a deploy.</p>
+      <pre># Runbook 4.2: Handling column renames
+
+Use this runbook when the nightly load fails because a column it expects is missing from tonight's file. The usual cause is that the source system renamed the column.
+
+## 1. Check the schema diff
+
+Compare the columns of staging_customers, which holds tonight's file as loaded, with the columns the current mapping expects. A rename shows up as one expected column missing and one unknown column in its place, holding the same kind of values.
+
+## 2. Check the source change note
+
+Look for a change note from the source system that announces the new column name. A matching note confirms the rename. With no note, the cause is unknown: ask the source team before you change anything.
+
+## 3. Update the mapping
+
+Publish a new mapping version that reads the new file column into the existing table column, for example customer_status into cust_status. The table's column names come from the data contract and stay as they are.
+
+## 4. Test on a copy first
+
+Load tonight's file with the new mapping into customers_test, a copy of the live table, and check the copy: row count, column names, status values and a sample of rows. Ask a human to approve the swap only when every check passes.</pre>
+      <p class="substep"><strong>3. Write the data contract, <code>docs/customers-contract.md</code>:</strong></p>
+      <p>The <code>customers</code> table’s columns and what they mean, and the source system’s change notes. The last line is the walkthrough’s change note: the source announced the rename the evening before the failure.</p>
+      <pre># Data contract v3: customers
+
+The customers table is the analytics copy of the source system's customer records. Each nightly file is a delta, not a full copy, and the table keeps 3 years of history. The column names below are fixed by this contract.
+
+## Columns
+
+- customer_id: a whole number that identifies the customer. Never empty, never repeated.
+- name: the customer's full name.
+- email: the customer's email address.
+- cust_status: one of active, inactive, suspended or closed.
+- signup_date: the day the customer signed up. Never in the future.
+- orders: how many orders the customer has placed, 0 or more.
+
+## Change notes from the source system
+
+17 Nov 2026, 17:40: release 5.3 of the source system renames cust_status to customer_status in the nightly customers file, starting with the next file. The values do not change.</pre>
+      <div class="why"><span class="kicker">Why write docs for a machine</span><p>A runbook written for the agent is also one for the human, and writing it forces you to decide what the correct procedure actually is.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">4</span>Chunk, embed, and store them in pgvector</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-3-diagnoser</code> · Commit: <code>model.py</code>, <code>index_docs.py</code> and <code>evals/test_retrieval.py</code>, in PR 14 at step 9</p>
+      <p><strong>What you’re doing and why.</strong> You make the two documents searchable by meaning. Each document is split into chunks, one per section; each chunk is turned into an embedding by Titan, the embedding model in Bedrock; and the chunks and their embeddings go into a Postgres table with a <code>vector</code> column, which the pgvector extension from Phase 0 provides.</p>
+      <p class="substep"><strong>1. Add Titan to the model settings, <code>src/shared/model.py</code>:</strong></p>
+      <p>The settings and <code>bedrock()</code> now read as below: the region is a setting of its own, which both models use, and Titan’s ID joins Nova’s.</p>
+      <pre>REGION = "ap-southeast-2"
+# Phase 7 compares models by setting APA_MODEL_ID; otherwise it is the ID that Spike B confirmed.
+MODEL_ID = os.environ.get("APA_MODEL_ID", "amazon.nova-micro-v1:0")
+EMBED_MODEL_ID = "amazon.titan-embed-text-v2:0"
+
+
+def bedrock() -&gt; BedrockModel:
+    """Temperature 0: the same question gets the same answer, as far as the model allows."""
+    return BedrockModel(model_id=MODEL_ID, region_name=REGION, temperature=0)</pre>
+      <p>Add <code>embed</code> at the end of the file, and <code>import json</code> and <code>import boto3</code> at the top. It sends one text to Titan and returns its embedding: 1,024 numbers, scaled to length 1 (<code>normalize</code>) so that comparing two embeddings is fair.</p>
+      <pre>def embed(text: str) -&gt; list[float]:
+    """Titan's 1,024 numbers for a text: texts that mean similar things get similar numbers."""
+    body = json.dumps({"inputText": text, "dimensions": 1024, "normalize": True})
+    response = boto3.client("bedrock-runtime", region_name=REGION).invoke_model(modelId=EMBED_MODEL_ID, body=body)
+    return json.loads(response["body"].read())["embedding"]</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""The model settings (ADR-002), so no model ID is pasted in several places."""
+
+import json
+import os
+
+import boto3
+from strands.models import BedrockModel
+
+REGION = "ap-southeast-2"
+# Phase 7 compares models by setting APA_MODEL_ID; otherwise it is the ID that Spike B confirmed.
+MODEL_ID = os.environ.get("APA_MODEL_ID", "amazon.nova-micro-v1:0")
+EMBED_MODEL_ID = "amazon.titan-embed-text-v2:0"
+
+
+def bedrock() -&gt; BedrockModel:
+    """Temperature 0: the same question gets the same answer, as far as the model allows."""
+    return BedrockModel(model_id=MODEL_ID, region_name=REGION, temperature=0)
+
+
+def embed(text: str) -&gt; list[float]:
+    """Titan's 1,024 numbers for a text: texts that mean similar things get similar numbers."""
+    body = json.dumps({"inputText": text, "dimensions": 1024, "normalize": True})
+    response = boto3.client("bedrock-runtime", region_name=REGION).invoke_model(modelId=EMBED_MODEL_ID, body=body)
+    return json.loads(response["body"].read())["embedding"]</pre>
+      <p class="substep"><strong>2. Write the indexer, <code>src/tools/index_docs.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/tools/</code> and add the pieces below in order.</p>
+      <p><strong>What it is, and what it indexes.</strong> The two documents, and the chunk size: about 500 characters, never cutting a paragraph in two.</p>
+      <pre>"""Index the runbook and the data contract for search: ~500-character chunks, embedded, stored in pgvector."""
+
+import os
+import re
+from pathlib import Path
+
+import psycopg
+
+from src.shared.model import embed
+
+DOCS = [Path("docs/runbook-4.2-column-renames.md"), Path("docs/customers-contract.md")]
+SIZE = 500  # characters per chunk, roughly: a whole paragraph is never split</pre>
+      <p><strong>Chunking.</strong> <code>chunks</code> splits a document at each heading, then packs whole paragraphs into chunks of up to about 500 characters, so a chunk never ends mid-sentence. Each chunk’s source is the document’s name and its heading, such as <code>runbook-4.2-column-renames / 3. Update the mapping</code>: that is what the agents cite.</p>
+      <pre>def chunks(doc: Path) -&gt; list[tuple[str, str]]:
+    """(source, text) pairs: one section per heading, packed into whole paragraphs up to about SIZE."""
+    found = []
+    for section in re.split(r"\n(?=#)", doc.read_text()):
+        source = f"{doc.stem} / {section.splitlines()[0].lstrip('# ')}"
+        text = ""
+        for paragraph in section.strip().split("\n\n"):
+            if text and len(text) + len(paragraph) &gt; SIZE:
+                found.append((source, text))
+                text = ""
+            text = f"{text}\n\n{paragraph}".strip()
+        found.append((source, text))
+    return found</pre>
+      <p><strong>Searching.</strong> <code>search</code> embeds the question and asks Postgres for the chunks whose embeddings are nearest to it. <code>&lt;=&gt;</code> is pgvector’s cosine distance: the smaller it is, the closer the meaning.</p>
+      <pre>def search(conn: psycopg.Connection, query: str, k: int = 3) -&gt; list[tuple[str, str]]:
+    """The k chunks nearest in meaning to the query, as (source, text), nearest first."""
+    return conn.execute(
+        "SELECT source, chunk FROM documents ORDER BY embedding &lt;=&gt; %s::vector LIMIT %s",
+        (str(embed(query)), k),
+    ).fetchall()</pre>
+      <p><strong>Building the index.</strong> <code>main</code> rebuilds the <code>documents</code> table from the files every time, with a <code>vector(1024)</code> column for Titan’s 1,024 numbers, and stores each chunk with its embedding. Then it shows which chunk is nearest to “column rename”.</p>
+      <pre>def main() -&gt; None:
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
+        conn.execute("DROP TABLE IF EXISTS documents")  # rebuilt from the files every time
+        conn.execute("CREATE TABLE documents (id serial PRIMARY KEY, source text NOT NULL,"
+                     " chunk text NOT NULL, embedding vector(1024) NOT NULL)")
+        pieces = [piece for doc in DOCS for piece in chunks(doc)]
+        for source, text in pieces:
+            conn.execute("INSERT INTO documents (source, chunk, embedding) VALUES (%s, %s, %s::vector)",
+                         (source, text, str(embed(text))))
+        print(f"indexed {len(pieces)} chunks")
+        print("nearest to 'column rename':", search(conn, "column rename", k=1)[0][0])
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""Index the runbook and the data contract for search: ~500-character chunks, embedded, stored in pgvector."""
+
+import os
+import re
+from pathlib import Path
+
+import psycopg
+
+from src.shared.model import embed
+
+DOCS = [Path("docs/runbook-4.2-column-renames.md"), Path("docs/customers-contract.md")]
+SIZE = 500  # characters per chunk, roughly: a whole paragraph is never split
+
+
+def chunks(doc: Path) -&gt; list[tuple[str, str]]:
+    """(source, text) pairs: one section per heading, packed into whole paragraphs up to about SIZE."""
+    found = []
+    for section in re.split(r"\n(?=#)", doc.read_text()):
+        source = f"{doc.stem} / {section.splitlines()[0].lstrip('# ')}"
+        text = ""
+        for paragraph in section.strip().split("\n\n"):
+            if text and len(text) + len(paragraph) &gt; SIZE:
+                found.append((source, text))
+                text = ""
+            text = f"{text}\n\n{paragraph}".strip()
+        found.append((source, text))
+    return found
+
+
+def search(conn: psycopg.Connection, query: str, k: int = 3) -&gt; list[tuple[str, str]]:
+    """The k chunks nearest in meaning to the query, as (source, text), nearest first."""
+    return conn.execute(
+        "SELECT source, chunk FROM documents ORDER BY embedding &lt;=&gt; %s::vector LIMIT %s",
+        (str(embed(query)), k),
+    ).fetchall()
+
+
+def main() -&gt; None:
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
+        conn.execute("DROP TABLE IF EXISTS documents")  # rebuilt from the files every time
+        conn.execute("CREATE TABLE documents (id serial PRIMARY KEY, source text NOT NULL,"
+                     " chunk text NOT NULL, embedding vector(1024) NOT NULL)")
+        pieces = [piece for doc in DOCS for piece in chunks(doc)]
+        for source, text in pieces:
+            conn.execute("INSERT INTO documents (source, chunk, embedding) VALUES (%s, %s, %s::vector)",
+                         (source, text, str(embed(text))))
+        print(f"indexed {len(pieces)} chunks")
+        print("nearest to 'column rename':", search(conn, "column rename", k=1)[0][0])
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p class="substep"><strong>3. Run it and look at what it stored:</strong></p>
+      <p>It calls Titan, so it runs as the runtime role:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.tools.index_docs</pre>
+      <p class="subexpect">expect <code>indexed 8 chunks</code>, then <code>nearest to 'column rename': runbook-4.2-column-renames / Runbook 4.2: Handling column renames</code></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "SELECT source, length(chunk) FROM documents;"</pre>
+      <p class="subexpect">expect 8 rows: five sections of the runbook and three of the contract, each under 500 characters</p>
+      <p class="substep"><strong>4. Write the retrieval test, <code>evals/test_retrieval.py</code>:</strong></p>
+      <p>These are the first 10 of the project’s 20 eval cases. Each question’s answer is in one section, and the test checks that <code>search</code> brings that section back first. It lives in <code>evals/</code>, not <code>tests/</code>, because it calls Titan and needs the database: Phase 5 adds the other 10 cases there.</p>
+      <pre>"""Eval cases 1 to 10: for each question, does search bring the right section back first?"""
+
+import os
+
+import psycopg
+import pytest
+
+from src.tools.index_docs import search
+
+RUNBOOK = "runbook-4.2-column-renames / "
+CONTRACT = "customers-contract / "
+
+CASES = [
+    ("Which runbook covers a nightly load that fails because the source renamed a column?",
+     RUNBOOK + "Runbook 4.2: Handling column renames"),
+    ("Which two sets of columns do I compare to spot a rename?",
+     RUNBOOK + "1. Check the schema diff"),
+    ("How does a renamed column show up when I compare the file's columns with the mapping?",
+     RUNBOOK + "1. Check the schema diff"),
+    ("What do I do if the source team sent no note about the new column name?",
+     RUNBOOK + "2. Check the source change note"),
+    ("Who should I ask before changing anything when the cause is unclear?",
+     RUNBOOK + "2. Check the source change note"),
+    ("How do I make the load read customer_status into the cust_status column?",
+     RUNBOOK + "3. Update the mapping"),
+    ("What should a new mapping version do after a source rename?",
+     RUNBOOK + "3. Update the mapping"),
+    ("Where do I load tonight's file before it touches the live table?",
+     RUNBOOK + "4. Test on a copy first"),
+    ("Which checks must pass before I ask a human to approve the swap?",
+     RUNBOOK + "4. Test on a copy first"),
+    ("When did the source system announce that cust_status would be renamed?",
+     CONTRACT + "Change notes from the source system"),
+]
+
+
+@pytest.mark.parametrize(("question", "source"), CASES)
+def test_the_right_section_comes_back_first(question, source):
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        assert search(conn, question, k=1)[0][0] == source</pre>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env pytest evals/test_retrieval.py</pre>
+      <p class="subexpect">expect at least <code>8 passed</code>. A failed case prints the section that came back instead</p>
+      <div class="why"><span class="kicker">What an embedding is</span><p>A list of 1,024 numbers capturing meaning: texts that mean similar things get similar numbers, so the database answers “most similar chunk” with arithmetic instead of keyword matching. Chunking matters because you want the one paragraph that answers the question, not the whole manual.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">5</span>Add the runbook and memory tool servers</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-3-diagnoser</code> · Commit: <code>src/shared/tools.py</code>, the Detector’s change and the two servers, in PR 14 at step 9</p>
+      <p><strong>What you’re doing and why.</strong> You give the Diagnoser two more tool servers: one that searches the runbook, and one for memory. Memory is reached <strong>only through these tools</strong>, <code>save_note(incident, note)</code> and <code>recall_lessons(topic)</code>, never directly by an agent. The notes are also how the Orchestrator picks an incident back up after the approval wait in Phase 6.</p>
+      <p class="substep"><strong>1. Write one helper for every agent’s tools, <code>src/shared/tools.py</code>:</strong></p>
+      <p>The Detector started its tool server with its own <code>MCPClient</code> code. From now on every agent does the same with a different server, so that code moves into one function: <code>tool_server(name, allowed)</code> runs <code>src/tools/&lt;name&gt;.py</code> as a subprocess, passes our environment on, and shows the agent only the allowed tools.</p>
+      <pre>"""Connect an agent to one of the project's MCP tool servers, showing it only the tools it may use."""
+
+import os
+import sys
+
+from mcp import StdioServerParameters
+from mcp.client.stdio import stdio_client
+from strands.tools.mcp import MCPClient
+
+
+def tool_server(name: str, allowed: list[str]) -&gt; MCPClient:
+    """Runs src/tools/&lt;name&gt;.py as a subprocess on this Python, with our environment passed on."""
+    return MCPClient(
+        lambda: stdio_client(StdioServerParameters(
+            command=sys.executable, args=["-m", f"src.tools.{name}"], env=dict(os.environ),
+        )),
+        tool_filters={"allowed": allowed},
+    )</pre>
+      <p>Then use it in <code>src/agents/detector.py</code>: the <code>MCPClient</code> block becomes one line, and the imports it needed go. The top of the file now reads:</p>
+      <pre>"""The Detector: finds what broke in a failed run, through two tools, and cites what they return."""
+
+from datetime import UTC, datetime, timedelta
+
+from strands import Agent
+
+from src.shared.model import bedrock
+from src.shared.tools import tool_server
+
+logs = tool_server("logs_server", ["read_job_logs", "get_table_schema"])</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""The Detector: finds what broke in a failed run, through two tools, and cites what they return."""
+
+from datetime import UTC, datetime, timedelta
+
+from strands import Agent
+
+from src.shared.model import bedrock
+from src.shared.tools import tool_server
+
+logs = tool_server("logs_server", ["read_job_logs", "get_table_schema"])
+
+PROMPT = ("You are the Detector. Find what broke in the failed run. Use only your tools. "
+          "The load's job name is 'load'. Tonight's file is loaded into the table 'staging_customers', "
+          "and the live table is 'customers'. Cite the tool result for every claim.")
+
+
+def detect(question: str) -&gt; str:
+    """Ask the Detector one question. Its tools exist only while the client is open."""
+    with logs:
+        detector = Agent(model=bedrock(), tools=logs.list_tools_sync(), system_prompt=PROMPT)
+        return str(detector(question))
+
+
+def main():
+    since = (datetime.now(UTC) - timedelta(days=1)).isoformat(timespec="seconds")
+    print(detect(f"A load failed in the last 24 hours, since {since}. What broke?"))
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p class="substep"><strong>2. Write the runbook tool, <code>src/tools/runbook_server.py</code>:</strong></p>
+      <p>One tool, <code>search_runbook(query)</code>. It uses the indexer’s <code>search</code> and returns the three nearest passages, each under its source in square brackets. The Diagnoser copies those brackets into its answer as citations.</p>
+      <pre>"""The runbook tool: search the indexed runbook and data contract (RAG)."""
+
+import os
+
+import psycopg
+from fastmcp import FastMCP
+
+from src.tools.index_docs import search
+
+mcp = FastMCP("runbook")
+
+
+@mcp.tool
+def search_runbook(query: str) -&gt; str:
+    """Return the runbook and contract passages nearest to the query, each under its [source]."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        found = search(conn, query)
+    return "\n\n".join(f"[{source}]\n{text}" for source, text in found)
+
+
+if __name__ == "__main__":
+    mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
+      <p class="substep"><strong>3. Write the memory tools, <code>src/tools/memory_server.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/tools/</code> and add the pieces below in order.</p>
+      <p><strong>What it is, and where it keeps things.</strong> boto3 talks to DynamoDB. <code>table()</code> opens the memory table named in <code>APA_MEMORY_TABLE</code>.</p>
+      <pre>"""The memory tools (DynamoDB): short-term notes for one incident, long-term lessons from past ones."""
+
+import os
+from datetime import UTC, datetime
+
+import boto3
+from boto3.dynamodb.conditions import Attr
+from fastmcp import FastMCP
+
+mcp = FastMCP("memory")
+
+
+def table():
+    return boto3.resource("dynamodb").Table(os.environ["APA_MEMORY_TABLE"])</pre>
+      <p><strong>Short-term memory.</strong> <code>save_note</code> stores a note about this incident, keyed by the incident and the time:</p>
+      <pre>@mcp.tool
+def save_note(incident: str, note: str) -&gt; str:
+    """Save a note about this incident (short-term memory)."""
+    key = {"PK": f"incident#{incident}", "SK": f"note#{datetime.now(UTC).isoformat()}"}
+    table().put_item(Item=key | {"note": note})
+    return f"saved {key['PK']} {key['SK']}"</pre>
+      <p><strong>Long-term memory.</strong> <code>recall_lessons</code> lists the lessons, and returns those that mention a word of the topic, each under its <code>[lesson#…]</code> key. The <code>shortcut:</code> comment says when word matching would stop being enough.</p>
+      <pre>@mcp.tool
+def recall_lessons(topic: str) -&gt; str:
+    """Return past lessons that mention a word of the topic, each under its [lesson#id] (long-term memory)."""
+    # shortcut: a scan with word matching is fine for a handful of lessons; search embeddings if they grow
+    lessons = table().scan(FilterExpression=Attr("PK").begins_with("lesson#"))["Items"]
+    words = [word for word in topic.lower().split() if len(word) &gt; 3]
+    found = [item for item in lessons if any(word in item["lesson"].lower() for word in words)]
+    return "\n\n".join(f"[{item['PK']}] {item['lesson']}" for item in found) or "No lessons on this topic."</pre>
+      <p><strong>Starting the server,</strong> as for the other two:</p>
+      <pre>if __name__ == "__main__":
+    mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The memory tools (DynamoDB): short-term notes for one incident, long-term lessons from past ones."""
+
+import os
+from datetime import UTC, datetime
+
+import boto3
+from boto3.dynamodb.conditions import Attr
+from fastmcp import FastMCP
+
+mcp = FastMCP("memory")
+
+
+def table():
+    return boto3.resource("dynamodb").Table(os.environ["APA_MEMORY_TABLE"])
+
+
+@mcp.tool
+def save_note(incident: str, note: str) -&gt; str:
+    """Save a note about this incident (short-term memory)."""
+    key = {"PK": f"incident#{incident}", "SK": f"note#{datetime.now(UTC).isoformat()}"}
+    table().put_item(Item=key | {"note": note})
+    return f"saved {key['PK']} {key['SK']}"
+
+
+@mcp.tool
+def recall_lessons(topic: str) -&gt; str:
+    """Return past lessons that mention a word of the topic, each under its [lesson#id] (long-term memory)."""
+    # shortcut: a scan with word matching is fine for a handful of lessons; search embeddings if they grow
+    lessons = table().scan(FilterExpression=Attr("PK").begins_with("lesson#"))["Items"]
+    words = [word for word in topic.lower().split() if len(word) &gt; 3]
+    found = [item for item in lessons if any(word in item["lesson"].lower() for word in words)]
+    return "\n\n".join(f"[{item['PK']}] {item['lesson']}" for item in found) or "No lessons on this topic."
+
+
+if __name__ == "__main__":
+    mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
+      <p class="substep"><strong>4. Write one lesson by hand:</strong></p>
+      <p>The walkthrough’s long-term lesson: in September, a similar rename in the orders table was first fixed by rebuilding the table from the raw files, which lost history, because the bucket keeps only 7 days of files. Write it to a file, then store it as the runtime role:</p>
+      <pre>$ cat &gt; /tmp/lesson.json &lt;&lt;'JSON'
+{"PK": {"S": "lesson#sept-rename"}, "SK": {"S": "meta"},
+ "lesson": {"S": "September 2026, orders table: the source renamed a column. Rebuilding from the raw files lost history. What worked: update the mapping, don't rebuild."}}
+JSON</pre>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws dynamodb put-item --table-name kazi-dev-apa-memory --item file:///tmp/lesson.json</pre>
+      <p class="substep"><strong>5. Try both new tools by hand:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -c "from src.tools.runbook_server import search_runbook; print(search_runbook('the file has a new name for a column'))"</pre>
+      <p class="subexpect">expect three passages, each under its source in square brackets, the runbook’s first</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -c "from src.tools.memory_server import recall_lessons; print(recall_lessons('column rename'))"</pre>
+      <p class="subexpect">expect <code>[lesson#sept-rename]</code> and the lesson’s text</p>
+      <div class="why"><span class="kicker">Why two kinds of memory</span><p>If you can’t tell which kind a piece of information is, you can’t design memory at all.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">6</span>Write the Diagnoser, with grounding in code</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-3-diagnoser</code> · Commit: <code>src/agents/diagnoser.py</code> and <code>tests/test_grounding.py</code>, in PR 14 at step 9</p>
+      <p><strong>What you’re doing and why.</strong> You write the Diagnoser: an agent that retrieves before it explains, and whose answer is checked in code. Every claim in its diagnosis must carry a source, a tool result, a runbook section or a lesson. After the model answers, a small function checks each claim, and any claim without a real source becomes “unknown”.</p>
+      <p class="substep"><strong>1. Write <code>src/agents/diagnoser.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/agents/</code> and add the pieces below in order.</p>
+      <p><strong>What it is, and its tools.</strong> Three tool servers, each with its own allow-list: the Detector’s two log tools, <code>search_runbook</code>, and only <code>recall_lessons</code> from memory.</p>
+      <pre>"""The Diagnoser: says why the load broke and what the fix is, from retrieved evidence only."""
+
+import re
+import sys
+
+from strands import Agent
+
+from src.shared.model import bedrock
+from src.shared.tools import tool_server
+
+logs = tool_server("logs_server", ["read_job_logs", "get_table_schema"])
+runbook = tool_server("runbook_server", ["search_runbook"])
+memory = tool_server("memory_server", ["recall_lessons"])</pre>
+      <p><strong>The system prompt.</strong> Retrieve before you explain: the runbook first, then the lessons, then the facts. The answer has exactly five labelled lines, each ending with its source in square brackets, copied from a tool result. A line no tool result supports says unknown.</p>
+      <pre>PROMPT = """You are the Diagnoser. You get the Detector's finding, and you say why the load broke and what the fix is.
+Retrieve before you explain: call search_runbook for the procedure, and again for a change note about the column.
+Then call recall_lessons for past incidents like this one.
+Check facts with read_job_logs (job 'load') and get_table_schema.
+Answer with exactly these five lines. End each with its source in square brackets, copied exactly from a tool
+result, or the name of the tool, such as [read_job_logs] or [get_table_schema]:
+Log: the log line that shows the failure [source]
+Schema diff: the column the load expects and what the file has instead [source]
+Change note: what the source system announced [source]
+Cause: why the load broke [source]
+Fix: what to do, and what not to do [source]
+If no tool result supports a line, write unknown after its label."""</pre>
+      <p><strong>The grounding rule, in code.</strong> <code>ground</code> keeps a labelled line only if it cites at least one source and every source it cites appears in the evidence, what the tools actually returned. Any other line, and any missing one, becomes <code>unknown</code>. The model can’t talk its way past this.</p>
+      <pre>LABELS = ["Log", "Schema diff", "Change note", "Cause", "Fix"]
+
+
+def ground(answer: str, evidence: str) -&gt; str:
+    """The grounding rule, in code: a claim stands only if every [source] it cites is in the evidence."""
+    claims = {}
+    for line in answer.splitlines():
+        label, _, claim = line.partition(":")
+        label = label.strip(" *-#")
+        cited = re.findall(r"\[[^\]]+\]", claim)
+        if label in LABELS and cited and all(source in evidence for source in cited):
+            claims[label] = claim.strip()
+    return "\n".join(f"{label}: {claims.get(label, 'unknown')}" for label in LABELS)</pre>
+      <p><strong>The evidence.</strong> <code>evidence_of</code> collects, from the agent’s conversation, the text of every tool result, plus each called tool’s name in brackets, such as <code>[get_table_schema]</code>, so a fact from a tool can cite the tool.</p>
+      <pre>def evidence_of(agent: Agent) -&gt; str:
+    """What the tools returned in this conversation, plus each called tool's name as a [source]."""
+    found = []
+    for message in agent.messages:
+        for block in message["content"]:
+            if "toolUse" in block:
+                found.append(f"[{block['toolUse']['name']}]")
+            if "toolResult" in block:
+                found += [part["text"] for part in block["toolResult"]["content"] if "text" in part]
+    return "\n".join(found)</pre>
+      <p><strong>Asking it.</strong> <code>diagnose</code> opens all three tool servers, builds the agent, asks the question, and returns the answer only after <code>ground</code> has checked it:</p>
+      <pre>def diagnose(question: str) -&gt; str:
+    """Ask the Diagnoser one question; return its answer after the grounding rule."""
+    with logs, runbook, memory:
+        tools = logs.list_tools_sync() + runbook.list_tools_sync() + memory.list_tools_sync()
+        diagnoser = Agent(model=bedrock(), tools=tools, system_prompt=PROMPT)
+        answer = str(diagnoser(question))
+        return ground(answer, evidence_of(diagnoser))</pre>
+      <p><strong>Running it by hand.</strong> With no question on the command line, <code>main</code> asks about the walkthrough’s failure, as the Detector reported it in Phase 2.</p>
+      <pre>def main():
+    question = " ".join(sys.argv[1:]) or (
+        "The Detector found: the load failed because the column cust_status is missing from staging_customers, "
+        "which has customer_status instead. Why did it break, and what is the fix?")
+    print(diagnose(question))
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The Diagnoser: says why the load broke and what the fix is, from retrieved evidence only."""
+
+import re
+import sys
+
+from strands import Agent
+
+from src.shared.model import bedrock
+from src.shared.tools import tool_server
+
+logs = tool_server("logs_server", ["read_job_logs", "get_table_schema"])
+runbook = tool_server("runbook_server", ["search_runbook"])
+memory = tool_server("memory_server", ["recall_lessons"])
+
+PROMPT = """You are the Diagnoser. You get the Detector's finding, and you say why the load broke and what the fix is.
+Retrieve before you explain: call search_runbook for the procedure, and again for a change note about the column.
+Then call recall_lessons for past incidents like this one.
+Check facts with read_job_logs (job 'load') and get_table_schema.
+Answer with exactly these five lines. End each with its source in square brackets, copied exactly from a tool
+result, or the name of the tool, such as [read_job_logs] or [get_table_schema]:
+Log: the log line that shows the failure [source]
+Schema diff: the column the load expects and what the file has instead [source]
+Change note: what the source system announced [source]
+Cause: why the load broke [source]
+Fix: what to do, and what not to do [source]
+If no tool result supports a line, write unknown after its label."""
+
+LABELS = ["Log", "Schema diff", "Change note", "Cause", "Fix"]
+
+
+def ground(answer: str, evidence: str) -&gt; str:
+    """The grounding rule, in code: a claim stands only if every [source] it cites is in the evidence."""
+    claims = {}
+    for line in answer.splitlines():
+        label, _, claim = line.partition(":")
+        label = label.strip(" *-#")
+        cited = re.findall(r"\[[^\]]+\]", claim)
+        if label in LABELS and cited and all(source in evidence for source in cited):
+            claims[label] = claim.strip()
+    return "\n".join(f"{label}: {claims.get(label, 'unknown')}" for label in LABELS)
+
+
+def evidence_of(agent: Agent) -&gt; str:
+    """What the tools returned in this conversation, plus each called tool's name as a [source]."""
+    found = []
+    for message in agent.messages:
+        for block in message["content"]:
+            if "toolUse" in block:
+                found.append(f"[{block['toolUse']['name']}]")
+            if "toolResult" in block:
+                found += [part["text"] for part in block["toolResult"]["content"] if "text" in part]
+    return "\n".join(found)
+
+
+def diagnose(question: str) -&gt; str:
+    """Ask the Diagnoser one question; return its answer after the grounding rule."""
+    with logs, runbook, memory:
+        tools = logs.list_tools_sync() + runbook.list_tools_sync() + memory.list_tools_sync()
+        diagnoser = Agent(model=bedrock(), tools=tools, system_prompt=PROMPT)
+        answer = str(diagnoser(question))
+        return ground(answer, evidence_of(diagnoser))
+
+
+def main():
+    question = " ".join(sys.argv[1:]) or (
+        "The Detector found: the load failed because the column cust_status is missing from staging_customers, "
+        "which has customer_status instead. Why did it break, and what is the fix?")
+    print(diagnose(question))
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p class="substep"><strong>2. Test the grounding rule, <code>tests/test_grounding.py</code>:</strong></p>
+      <p>The test gives <code>ground</code> an answer with one real citation, one claim with no source, and one that cites a source no tool returned. Only the first may survive. It needs no model, no database and no AWS.</p>
+      <pre>"""A claim that cites no source the tools returned becomes unknown."""
+
+from src.agents.diagnoser import ground
+
+# What the tools returned: one log line, and one runbook passage under its source.
+EVIDENCE = """[read_job_logs]
+{"event": "task_failed", "job": "load", "error": "column cust_status not found in staging; found: customer_status"}
+[runbook-4.2-column-renames / 3. Update the mapping]
+Publish a new mapping version that reads the new file column into the existing table column."""
+
+
+def test_a_claim_without_a_real_source_becomes_unknown():
+    answer = ("Log: column cust_status not found in staging [read_job_logs]\n"
+              "Cause: the source system was hacked\n"                         # no source at all
+              "Fix: rebuild the table from the raw files [runbook 9.9]")      # a source no tool returned
+    assert ground(answer, EVIDENCE).splitlines() == [
+        "Log: column cust_status not found in staging [read_job_logs]",
+        "Schema diff: unknown",
+        "Change note: unknown",
+        "Cause: unknown",
+        "Fix: unknown",
+    ]</pre>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run pytest tests/test_grounding.py</pre>
+      <p class="subexpect">expect <code>1 passed</code></p>
+      <p class="substep"><strong>3. Run the Diagnoser:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.agents.diagnoser</pre>
+      <p class="subexpect">expect it to call <code>search_runbook</code> first, then <code>recall_lessons</code> and the log tools, and to answer with five lines: the log line, the schema diff, the 17 November change note, the cause and the fix, each with its source, not an invented cause. The fix cites the September lesson: update the mapping, don’t rebuild</p>
+      <p class="substep"><strong>4. Ask it something with no evidence:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.agents.diagnoser "Why did the payments export fail on Monday?"</pre>
+      <p class="subexpect">expect <code>unknown</code> on the lines no tool result supports, such as the cause and the fix, instead of an invented answer</p>
+      <div class="why"><span class="kicker">Why grounding must be code</span><p>A prompt says “please cite sources”; a model under pressure still invents a confident answer. Code that checks the output can’t be talked out of it. This is the pattern of the whole project: important rules live in code, and the prompt is a suggestion.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">7</span>Prove memory is load-bearing: run the Diagnoser without the lesson</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-3-diagnoser</code> · Commit: nothing</p>
+      <p><strong>What you’re doing and why.</strong> You delete the September lesson for a moment and ask again. If the suggested fix changes, memory is load-bearing, not decorative.</p>
+      <p class="substep"><strong>1. Delete the lesson:</strong></p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws dynamodb delete-item --table-name kazi-dev-apa-memory --key '{"PK": {"S": "lesson#sept-rename"}, "SK": {"S": "meta"}}'</pre>
+      <p class="substep"><strong>2. Run the Diagnoser again:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.agents.diagnoser</pre>
+      <p class="subexpect">expect a different fix line: without the lesson, it cites only the runbook, and the warning not to rebuild is gone</p>
+      <p class="substep"><strong>3. Put the lesson back:</strong></p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws dynamodb put-item --table-name kazi-dev-apa-memory --item file:///tmp/lesson.json</pre>
+      <div class="callout"><span class="kicker">Only if /tmp/lesson.json is gone</span><p>macOS clears <code>/tmp</code> when it restarts. Write the file again with the command in step 5, sub-step 4.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">8</span>Add the Diagnoser to the runner, and the runbook to the brief</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-3-diagnoser</code> · Commit: <code>context.py</code>, <code>test_context.py</code> and <code>runner.py</code>, in PR 14 at step 9</p>
+      <p><strong>What you’re doing and why.</strong> The incident task now runs two agents in order: the Detector, then the Diagnoser with the Detector’s finding. And the brief’s runbook item, a stub since Phase 2, now names the section retrieval finds for this kind of failure.</p>
+      <p class="substep"><strong>1. Put the runbook in the brief, <code>src/shared/context.py</code>:</strong></p>
+      <p><code>gather_facts</code> now also searches the runbook for this kind of failure, and keeps the nearest section’s source. Import <code>search</code> at the top, next to <code>current_mapping</code>, and change <code>gather_facts</code>:</p>
+      <pre>def gather_facts() -&gt; dict:
+    """What the brief needs: the file columns the current mapping expects, and the runbook section for this failure."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        expected = list(current_mapping(conn))
+        source, _ = search(conn, "a column the load expects is missing from tonight's file", k=1)[0]
+    return {"expected": expected, "runbook": source}</pre>
+      <p>Then the runbook item in <code>build_brief</code> names that section, in square brackets:</p>
+      <pre>        f"Runbook: [{facts['runbook']}] covers this kind of failure.",</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""The Detector's brief: six short items and nothing else. The raw log never goes in."""
+
+import os
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import psycopg
+
+from src.pipeline.transform import current_mapping
+from src.tools.index_docs import search
+
+
+def run_id(timestamp: str) -&gt; str:
+    """A run's ID is its start in Sydney time: 2026-11-18T02:14 there is run 2026-11-18-0214."""
+    started = datetime.fromisoformat(timestamp).astimezone(ZoneInfo("Australia/Sydney"))
+    return started.strftime("%Y-%m-%d-%H%M")
+
+
+def gather_facts() -&gt; dict:
+    """What the brief needs: the file columns the current mapping expects, and the runbook section for this failure."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        expected = list(current_mapping(conn))
+        source, _ = search(conn, "a column the load expects is missing from tonight's file", k=1)[0]
+    return {"expected": expected, "runbook": source}
+
+
+def build_brief(run: str, facts: dict) -&gt; str:
+    """Six numbered items. Anything else in facts, such as raw log lines, stays out."""
+    started = datetime.strptime(run, "%Y-%m-%d-%H%M")
+    deadline = started.date() if started.hour &lt; 8 else started.date() + timedelta(days=1)  # the next 08:00
+    items = [
+        "Schema diff: compare the columns of staging_customers with the columns the mapping expects: "
+        + ", ".join(facts["expected"]) + ".",
+        f"Runbook: [{facts['runbook']}] covers this kind of failure.",
+        "Owner: the on-call data engineer owns customers and approves any change to it.",
+        "Target: staging_customers holds tonight's file as loaded; customers is the live table.",
+        "Rules: change nothing, and cite a tool result for every claim.",
+        f"Deadline: fixed before 08:00 on {deadline}, Sydney time.",
+    ]
+    return "\n".join(f"{n}. {item}" for n, item in enumerate(items, start=1))</pre>
+      <p>The brief now reads <code>facts["runbook"]</code>, so the test’s facts need one too. In <code>tests/test_context.py</code>, add the <code>"runbook"</code> line to <code>FACTS</code>:</p>
+      <pre>FACTS = {
+    "expected": ["customer_id", "name", "email", "cust_status", "signup_date", "orders"],
+    "runbook": "runbook-4.2-column-renames / Runbook 4.2: Handling column renames",
+    "log": [RAW_LOG_LINE] * 40_000,
+}</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""The brief stays small and never carries the raw log."""
+
+from src.shared.context import build_brief, run_id
+
+# A known raw log line from the failed run: it must never appear in the brief.
+RAW_LOG_LINE = "2026-11-18T02:14:03Z INFO ingest-worker-7 batch 412/40000 rows=10000"
+
+# What the brief is built from, plus the raw log a careless brief would paste in.
+FACTS = {
+    "expected": ["customer_id", "name", "email", "cust_status", "signup_date", "orders"],
+    "runbook": "runbook-4.2-column-renames / Runbook 4.2: Handling column renames",
+    "log": [RAW_LOG_LINE] * 40_000,
+}
+
+
+def test_brief_is_small():
+    brief = build_brief("2026-11-18-0214", FACTS)
+    assert len(brief) &lt; 2_000          # characters, not tokens
+    assert "cust_status" in brief
+    assert RAW_LOG_LINE not in brief   # the raw log line must not leak in
+
+
+def test_run_id_is_the_sydney_start_time():
+    assert run_id("2026-11-17T15:14:03.120Z") == "2026-11-18-0214"</pre>
+      <p class="substep"><strong>2. Add the Diagnoser to the runner, <code>src/agents/runner.py</code>:</strong></p>
+      <p>After the Detector, the runner asks the Diagnoser why it broke and what the fix is, with the finding and the brief. The task’s result gains <code>diagnosis</code>.</p>
+      <pre>"""The failure branch's task until Phase 6: a plain function that calls the agents in order.
+
+The Orchestrator replaces it in Phase 6. The task's input and output stay the same.
+"""
+
+from src.agents.detector import detect
+from src.agents.diagnoser import diagnose
+from src.shared.context import build_brief, gather_facts, run_id
+
+
+def handler(event: dict, context=None) -&gt; dict:
+    """Task input {"job": "incident", "timestamp": ...}: the timestamp is when the failed run started."""
+    run = run_id(event["timestamp"])
+    brief = build_brief(run, gather_facts())
+    finding = detect(f"Run {run} failed. The load started at {event['timestamp']}. "
+                     f"What broke?\n\nYour brief:\n{brief}")
+    diagnosis = diagnose(f"Run {run}. The Detector found:\n{finding}\n\n"
+                         f"Why did it break, and what is the fix?\n\nYour brief:\n{brief}")
+    return {"job": "incident", "run": run, "finding": finding, "diagnosis": diagnosis}</pre>
+      <p class="substep"><strong>3. Run the tests, then a renamed-column execution:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run pytest</pre>
+      <p class="subexpect">expect <code>3 passed</code>: the two brief tests and the grounding test</p>
+      <p>Start the worker in its own window, then an execution in a second one. Tonight’s file still has the renamed column from Phase 2:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main</pre>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
+    --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-pipeline --region ap-southeast-2</pre>
+      <p class="subexpect">expect the execution to end <code>FAILED</code>, as in Phase 2, and Run incident’s output in the console to hold both <code>incident.finding</code> and <code>incident.diagnosis</code>, with the diagnosis’s five lines and their sources</p>
+    </div>
+
+    <div class="step"><h4><span class="n">9</span>Open PR 14: the Diagnoser</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/phase-3-diagnoser</code> · Commit: everything from steps 3 to 8, as PR 14</p>
+      <p><strong>What you’re doing and why.</strong> You send the Diagnoser to <code>main</code>. The table already went out in PR 13, so this pull request changes nothing in AWS.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add -A projects/apa
+$ git status --short
+$ git commit -m "apa: Phase 3: the Diagnoser, with RAG, memory and grounding"
+$ git push -u origin feature/phase-3-diagnoser</pre>
+      <p class="subexpect"><code>git status</code> lists the two documents, <code>evals/test_retrieval.py</code>, <code>tests/test_grounding.py</code>, the new <code>tools.py</code>, <code>index_docs.py</code>, <code>runbook_server.py</code>, <code>memory_server.py</code> and <code>diagnoser.py</code>, and the changed <code>model.py</code>, <code>detector.py</code>, <code>context.py</code>, <code>test_context.py</code> and <code>runner.py</code>. Both previews say <code>no changes</code>. Merge, then approve <em>Deploy apa</em>’s prod step</p>
+    </div>
+
+    <h3>Check yourself — Phase 3 is done when all of these are true</h3>
+    <ul class="check">
+      <li>The retrieval test passes at least 8 of its 10 questions: for each, the right section of the runbook or the contract comes back first.</li>
+      <li>The diagnosis for the seeded incident cites the log line, the schema diff and the change note.</li>
+      <li>Deleting the September lesson changes the Diagnoser’s suggested fix.</li>
+      <li>A claim without a real source becomes unknown: the grounding test passes, and a question with no evidence gets unknown.</li>
+      <li>A renamed-column execution’s incident task returns both the finding and the diagnosis.</li>
+      <li>PRs 12 to 14 are merged.</li>
+    </ul>
+    <div class="callout warn">
+      <span class="kicker">Watch out</span>
+      <ul class="prose" style="margin-top:6px">
+        <li>Chunks too big, and the model drowns; too small, and the answer is split. About 500 characters is a start: tune it if retrieval scores low.</li>
+        <li>DynamoDB has no servers, but every item needs its keys right. If a read returns nothing, check the <code>PK</code> value first.</li>
+        <li>Run <code>index_docs</code> again after you change either document: the index doesn’t notice on its own.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<nav class="docnav" aria-label="Previous and next page">
+  <a href="Phase_2.html">← Phase 2</a>
+  <a href="Phase_4.html">Phase 4 →</a>
+</nav>
+
+<footer>
+  <p class="kicker">Agentic Pipeline Assurance — Learning Guide v3.4 — 11 Dec 2026</p>
+  <p style="margin-top:8px;font-size:14px;color:var(--muted)">Companion to the <em>Build Plan v2.4</em> (12 ADRs; ADR-011 and ADR-012 draft until the plan is approved), built on the repo setup guide. The plan is the map — architecture, decisions, cost model. This guide is the route — one step at a time, with the why attached.</p>
+</footer>
+</div>
+</body></html>

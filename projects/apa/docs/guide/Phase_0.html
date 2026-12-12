@@ -1,0 +1,1210 @@
+<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agentic Pipeline Assurance — Learning Guide · Phase 0</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Patrick+Hand&family=Permanent+Marker&display=swap">
+<style>
+:root{
+  --bg:#EEF0EE; --board:#FCFCF9; --sys:#E8ECEE; --ink:#1D2433; --muted:#566170; --line:#CDD2D6;
+  --agent:#2457C5; --agent-soft:#DCE7FB; --ok:#17803F; --ok-soft:#D8F0E1;
+  --bad:#CC3326; --bad-soft:#FADFDA; --warn:#8F5B00; --warn-soft:#FBEBC8;
+  --note:#FFE680; --note-ink:#2E2800;
+  --font-display:'Permanent Marker','Marker Felt','Comic Sans MS',cursive;
+  --font-hand:'Patrick Hand','Segoe Print','Comic Sans MS',cursive;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1714; --board:#15231E; --sys:#1F3029; --ink:#EDEFE8; --muted:#A6B5AD; --line:#2E4239;
+    --agent:#8DBBFF; --agent-soft:#1B3050; --ok:#7EE0A0; --ok-soft:#16392A;
+    --bad:#FF8D7B; --bad-soft:#4A211B; --warn:#EBB24D; --warn-soft:#382B0D;
+    --note:#F2D96B; --note-ink:#2A2300; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--font-body);padding:28px max(16px,env(safe-area-inset-left,0px)) 48px max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1020px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:44px}
+h1,h2,h3,p,ol,ul,dl,dd,table{margin:0}
+ul,ol{padding:0;list-style:none}
+.kicker{font:500 12px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font:400 clamp(30px,5vw,46px)/1.1 var(--font-display);text-wrap:balance;margin-top:10px}
+h2{font:400 clamp(22px,3.4vw,30px)/1.2 var(--font-display);text-wrap:balance;margin-top:8px}
+h3{font:600 17px/1.3 var(--font-body);margin-top:20px}
+.lede{margin-top:16px;max-width:66ch;font-size:17px}
+.prose{max-width:68ch}
+.prose p+p{margin-top:12px}
+.prose li{margin-top:8px;padding-left:18px;position:relative}
+.prose li::before{content:"—";position:absolute;left:0;color:var(--muted)}
+section{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.sk{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board)}
+.box{padding:18px clamp(14px,3vw,24px)}
+.box p+p{margin-top:10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font:500 13px/1.5 var(--font-mono);color:var(--muted)}
+.meta b{color:var(--ink)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font:500 12px/1.4 var(--font-mono)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.agent{background:var(--agent-soft);color:var(--agent)}
+.callout{padding:14px 16px;border:1.5px dashed var(--agent);border-radius:8px}
+.callout.warn{border-color:var(--warn)}
+.callout.bad{border-color:var(--bad)}
+.callout.ok{border-color:var(--ok)}
+.callout .kicker{color:var(--agent)}
+.callout.warn .kicker{color:var(--warn)}
+.callout.bad .kicker{color:var(--bad)}
+.callout.ok .kicker{color:var(--ok)}
+table.rows{border-collapse:collapse;width:100%;font-size:14px}
+table.rows th{text-align:left;font:500 12px/1.4 var(--font-mono);color:var(--muted);padding:8px 10px;border-bottom:1.5px solid var(--ink)}
+table.rows td{padding:9px 10px;vertical-align:top;border-bottom:1px solid var(--line)}
+table.rows td.mono,td.mono{font:400 13px/1.5 var(--font-mono)}
+.tablewrap{overflow-x:auto;background:var(--board);border:1.5px solid var(--ink);border-radius:8px;padding:4px 6px}
+pre{margin:6px 0 0;padding:12px 14px;background:var(--sys);border-radius:8px;font:400 12.5px/1.6 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
+.fig{background:var(--board);border:2px solid var(--ink);border-radius:8px 16px 8px 14px/14px 8px 16px 8px;padding:14px 6px 6px;overflow-x:auto}
+.fig svg{display:block;min-width:640px;width:100%;height:auto}
+.figcap{padding:10px 14px 12px;font-size:14px;color:var(--muted)}
+.figcap b{color:var(--ink)}
+.toc a{color:var(--agent);text-decoration:none}
+.toc li{margin-top:6px}
+.docnav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.docnav a{font:500 12px/1.4 var(--font-mono);padding:7px 11px;border:1.5px solid var(--line);border-radius:999px;color:var(--muted);text-decoration:none;background:var(--board)}
+.docnav a:hover{color:var(--ink);border-color:var(--ink)}
+.docnav a[aria-current]{color:var(--board);background:var(--ink);border-color:var(--ink)}
+.phase{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board);padding:18px clamp(14px,3vw,24px)}
+.phase h3{margin-top:0}
+.phase .meta{margin-top:8px}
+.check li{margin-top:8px;padding-left:26px;position:relative}
+.check li::before{content:"☐";position:absolute;left:0;color:var(--muted)}
+.step{border-left:3px solid var(--agent);padding:2px 0 2px 16px;margin-top:18px}
+.step h4{font:600 15.5px/1.35 var(--font-body);margin:0}
+.step h4 .n{display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--agent);color:#fff;font:600 13px/26px var(--font-mono);margin-right:8px}
+.step p{margin-top:8px;max-width:68ch}
+.step pre{margin-top:10px}
+.step .substep{margin-top:14px;font-weight:600}
+.step .subexpect{margin-top:6px;font-size:14.5px;color:var(--muted)}
+.state{width:fit-content;max-width:68ch;margin-top:8px;padding:5px 12px;border-radius:8px;background:var(--sys);font-size:14px}
+.why{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--agent);border-radius:8px;background:var(--agent-soft)}
+.why .kicker{color:var(--agent)}
+.why p{margin-top:6px;font-size:14.5px}
+.expect{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--ok);border-radius:8px;background:var(--ok-soft)}
+.expect .kicker{color:var(--ok)}
+.expect p{margin-top:6px;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--sys);color:var(--muted);font:500 12px/1.7 var(--font-mono)}
+.chip.learn{background:var(--agent-soft);color:var(--agent)}
+@media (max-width:760px){.meta{gap:6px 14px}}
+
+/* ---- Figures: phone layouts, phase links ---- */
+.fig svg.fig-tall{display:none}
+@media (max-width:760px){
+  .fig svg.fig-wide{display:none}
+  .fig svg.fig-tall{display:block;min-width:0;max-width:440px;margin:0 auto}
+}
+.fig a.plink{cursor:pointer}
+.fig a.plink rect{transition:stroke-width .15s}
+.fig a.plink:hover rect{stroke-width:2.6}
+.fig a.plink:focus{outline:none}
+.fig a.plink:focus-visible rect{stroke:var(--agent);stroke-width:3}
+
+/* ---- Step-through panel (shared with the Build Plan) ---- */
+/* ---- Step-through figures (Figure 2b approval path, Figure 4 sequence) ---- */
+.fig.stepfig{padding:0;overflow:clip}
+.fig.stepfig svg{min-width:0}
+.fig.stepfig .sp-hdr svg,.fig.stepfig .seqwrap svg{width:auto;max-width:none}
+.stepper{outline:none}
+.sp-panel{background:var(--board);border-bottom:1.5px solid var(--line);border-radius:6px 14px 0 0/12px 6px 0 0}
+.sp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 16px 6px}
+.sp-title{font:600 15px/1.3 var(--font-body)}
+.sp-sub{font-size:13px;color:var(--muted)}
+.sp-opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.seg{display:inline-flex;align-items:center;gap:8px;font:600 11px/1 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.seg .sw-wrap{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--board);color:var(--muted);font:600 12.5px/1 var(--font-body);letter-spacing:0;text-transform:none;padding:0 12px;min-height:34px;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--board)}
+.seg button:focus-visible,.sp-btn:focus-visible,.chap:focus-visible,.sp-more:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+.sp-chapters{display:flex;gap:6px;padding:4px 16px 10px;overflow-x:auto;scrollbar-width:none}
+.sp-chapters::-webkit-scrollbar{display:none}
+.chap{flex:1 0 auto;min-width:92px;min-height:44px;border:1.5px solid var(--line);background:var(--board);border-radius:10px;padding:6px 9px 7px;text-align:left;cursor:pointer;font-family:var(--font-body);color:var(--muted)}
+.chap .cname{display:block;font-size:12.5px;font-weight:600;white-space:nowrap}
+.chap .dots{display:flex;gap:3px;margin-top:6px}
+.chap .dots i{height:4px;flex:1;min-width:7px;border-radius:4px;background:var(--line)}
+.chap .dots i.done{background:var(--agent);opacity:.4}
+.chap .dots i.cur{background:var(--agent)}
+.chap.on{border-color:var(--agent);color:var(--ink);box-shadow:0 0 0 3px var(--agent-soft)}
+.sp-now{display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:start;padding:12px 16px;background:var(--sys);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sp-time{font:700 20px/1 var(--font-mono);color:var(--ink)}
+.sp-time small{display:block;margin-top:5px;font:600 11px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sp-ttl{font:700 16px/1.25 var(--font-body)}
+.sp-short{font-size:15px;margin-top:4px}
+.sp-more{appearance:none;border:0;background:none;color:var(--agent);font:600 13px var(--font-body);padding:2px 0;margin-top:4px;min-height:30px;cursor:pointer}
+.sp-more::before{content:"＋ "}
+.sp-more[aria-expanded="true"]::before{content:"－ "}
+.sp-full{margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:75ch}
+.sp-ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
+.sp-ctrl .spacer{flex:1}
+.sp-btn{appearance:none;border:1.5px solid var(--line);background:var(--board);color:var(--ink);min-height:40px;padding:0 16px;border-radius:999px;font:600 14px/1 var(--font-body);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.sp-btn.primary{background:var(--ink);border-color:var(--ink);color:var(--board)}
+.sp-btn:disabled{opacity:.45;cursor:default}
+.sp-btn:active{transform:translateY(1px)}
+.sp-speedcycle{display:none}
+.sp-cd{height:3px;background:var(--sys)}
+.sp-cd i{display:block;height:100%;width:0;background:var(--agent)}
+.sp-hdr{overflow:hidden;background:var(--board)}
+.sp-hdr svg,.sp-wrap svg{display:block}
+.sp-wrap{position:relative;overflow:auto;overscroll-behavior:contain;background:var(--board)}
+.sp-wrap.seqwrap{max-height:clamp(300px,calc(100svh - 300px),640px)}
+.sp-fresh{animation:spIn .28s ease-out}
+@keyframes spIn{from{opacity:0}to{opacity:1}}
+
+/* Phones */
+@media (max-width:760px){
+  .sp-head{padding:10px 12px 4px}
+  .sp-head .sp-titles{display:none}
+  .sp-head .sp-speed{display:none}
+  .sp-chapters{padding:4px 12px 8px}
+  .chap{min-width:82px;padding:5px 8px 6px}
+  .sp-now{grid-template-columns:1fr;gap:2px;padding:10px 14px}
+  .sp-time{display:flex;gap:10px;align-items:baseline;font-size:14px}
+  .sp-time small{margin-top:0}
+  .sp-ttl{font-size:15px}
+  .sp-short{font-size:14px}
+  .sp-ctrl{padding:8px 12px;gap:6px;flex-wrap:nowrap}
+  .sp-btn.icon{padding:0;width:42px;justify-content:center;font-size:16px}
+  .sp-btn .lbl{display:none}
+  .sp-speedcycle{display:inline-flex;padding:0 12px;font-size:13px}
+  .sp-head.only-speed{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .node.arrive rect{animation:none}
+  .sp-fresh{animation:none}
+}
+/* ---- What each phase adds (build map) ---- */
+.sp-go{display:inline-block;margin-top:6px;font:600 13px var(--font-body);color:var(--agent);text-decoration:none;min-height:30px;line-height:30px}
+.sp-go:hover{text-decoration:underline}
+.sp-go[hidden]{display:none}
+.sp-wrap.bmwrap{max-height:clamp(320px,calc(100svh - 290px),760px)}
+.bm{padding:6px 16px 16px}
+.bm-layer{display:grid;grid-template-columns:128px minmax(0,1fr);gap:4px 12px;align-items:start;padding:10px 0;border-top:1.5px dashed var(--line)}
+.bm-layer:first-child{border-top:0}
+.bm-layer.ground{border-bottom:3px solid var(--ink);border-radius:0 0 2px 2px}
+.bm-label{font:500 11px/1.3 var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding-top:9px}
+.bm-bricks{display:flex;flex-wrap:wrap;gap:6px}
+.bk{appearance:none;display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:4px 10px 4px 5px;border:1.5px solid var(--ink);border-radius:8px;background:var(--board);color:var(--ink);font:500 12.5px/1.2 var(--font-body);text-align:left;cursor:pointer;transition:opacity .3s,background-color .3s,border-color .3s,box-shadow .3s}
+.bk.mono .bk-t{font-family:var(--font-mono);font-size:11.5px}
+.bk-n{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--sys);color:var(--muted);font:700 10.5px/1 var(--font-mono);transition:background-color .3s,color .3s}
+.bk.st-todo{border-style:dashed;border-color:var(--line);background:transparent;color:var(--muted)}
+.bk.st-todo .bk-t{opacity:.6}
+.bk.st-todo .bk-n{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.bk.st-now{border-color:var(--agent);background:var(--agent-soft);box-shadow:0 0 0 2px var(--agent-soft);font-weight:600;animation:bkPop .55s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(var(--k, 0) * 90ms)}
+.bk.st-now .bk-n{background:var(--agent);color:var(--board)}
+.bk:hover{border-color:var(--agent)}
+.bk:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+@keyframes bkPop{from{opacity:0;transform:translateY(6px) scale(.86)}to{opacity:1;transform:none}}
+@media (max-width:760px){
+  .bm{padding:4px 12px 14px}
+  .bm-layer{grid-template-columns:minmax(0,1fr);gap:6px;padding:9px 0}
+  .bm-label{padding-top:0}
+  .bm-layer{padding:8px 0}
+  .bm-bricks{gap:5px}
+  .bk{font-size:12px;min-height:28px;padding:3px 9px 3px 4px;gap:6px}
+  .bk-n{width:18px;height:18px;font-size:10px}
+  .bk.mono .bk-t{font-size:10.5px}
+}
+@media (prefers-reduced-motion: reduce){ .bk.st-now{animation:none} }
+</style>
+<div class="wrap">
+
+<header>
+  <nav class="docnav" aria-label="Project documents">
+    <a href="../../../../docs/Repo_Setup.html">0 · Repo setup</a>
+    <a href="../1_Architecture_Agentic_AI_Pipeline.html">1 · Architecture</a>
+    <a href="../2_Plan_Agentic_AI_Pipeline.html">2 · Build plan</a>
+    <a href="Overview.html" aria-current="page">3 · Learning guide</a>
+  </nav>
+  <nav class="docnav" aria-label="Learning guide pages">
+    <a href="Overview.html">Overview</a>
+    <a href="Phase_0.html" aria-current="page">Phase 0</a>
+    <a href="Phase_1.html">Phase 1</a>
+    <a href="Phase_2.html">Phase 2</a>
+    <a href="Phase_3.html">Phase 3</a>
+    <a href="Phase_4.html">Phase 4</a>
+    <a href="Phase_5.html">Phase 5</a>
+    <a href="Phase_6.html">Phase 6</a>
+    <a href="Phase_7.html">Phase 7</a>
+    <a href="Phase_8.html">Phase 8</a>
+    <a href="Appendix.html">Appendix</a>
+  </nav>
+  <p class="kicker">Learning guide &middot; v3.4</p>
+  <h1>Learning guide &middot; Phase 0</h1>
+</header>
+
+<section aria-labelledby="p0-h">
+  <div>
+    <p class="kicker">Phase 0 &middot; 1 week &middot; $0</p>
+    <h2 id="p0-h">Foundations: your machine, your account, your repo</h2>
+  </div>
+  <div class="phase">
+    <h3>The idea</h3>
+    <div class="prose" style="margin-top:8px">
+      <p>Before any agent code, three things must be true:</p>
+      <ul>
+        <li>Your Mac can build and run the project’s Python code reliably.</li>
+        <li>Your AWS account is safe to experiment in: the system’s code runs as a limited role, never as an administrator.</li>
+        <li>Three unknowns are answered and written down, because later phases depend on them. Each answer comes from a <strong>spike</strong>, a small test that answers one question before you build on it: (A) is any free AWS credit left, (B) which Bedrock model IDs work in Sydney, and (C) can Step Functions in the cloud hand work to code on your Mac.</li>
+      </ul>
+    </div>
+    <div class="chips"><span class="chip learn">You will learn</span><span class="chip">uv &amp; lockfiles</span><span class="chip">Branches &amp; PRs</span><span class="chip">Bedrock model IDs</span><span class="chip">Least-privilege roles</span><span class="chip">CloudFormation deploy</span></div>
+    <div class="callout" style="margin-top:14px">
+      <span class="kicker">Phase 0 is four pull requests</span>
+      <ul class="prose" style="margin-top:6px">
+        <li><strong>PR 1</strong> (steps 2–8): the project’s folders and settings, its ADRs (short records of each design decision), and the answers to Spikes A and B.</li>
+        <li><strong>PR 2</strong> (step 9): a platform change, so the pipeline that deploys your stacks may create Lambda functions, log groups and Step Functions resources.</li>
+        <li><strong>PR 3</strong> (step 10): the foundation stack, which holds the runtime role your code runs as, plus a hello Lambda, the AWS side of Spike C and this project’s deploy workflow.</li>
+        <li><strong>PR 4</strong> (step 13): remove the hello Lambda and the Spike C resources, keep the foundation, and commit the Spike C worker script, which Phase 1 builds on.</li>
+      </ul>
+      <p style="margin-top:8px">Merge each pull request before you start the next. Every step begins with a grey line that says which folder to work in, which branch to be on, and what gets committed.</p>
+    </div>
+
+    <div class="step"><h4><span class="n">1</span>Check your tools</h4>
+      <p class="state">Folder: any · Branch: any · Commit: nothing</p>
+      <p><strong>What you’re doing and why.</strong> You check that every tool this project needs is installed. The repo setup guide (§3.2) installed git, uv (the tool that installs Python and its packages), Python 3.13 and the AWS CLI. This project adds one more: Docker Desktop, which runs the local database in step 3.</p>
+      <pre>$ git --version
+$ uv --version
+$ uv python find 3.13
+$ aws --version
+$ docker --version</pre>
+      <p class="subexpect">expect a version number from each, and a path ending in <code>python3.13</code>. If <code>docker</code> is missing, install Docker Desktop for Mac from docker.com (the official download), open it, and wait until it says it is running</p>
+      <div class="why"><span class="kicker">Why uv, not pip + venv</span><p>pip installs whatever is newest today, so “it worked on my machine” breaks on someone else’s. uv writes <code>uv.lock</code>, which pins every package to an exact version. You commit that file, so anyone who clones the repo gets the identical environment.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">2</span>Start a branch and create the project skeleton</h4>
+      <p class="state">Folder: repo root, then <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> (new) · Commit: yes, in PR 1 at step 8</p>
+      <p><strong>What you’re doing and why.</strong> You create the project’s folder, <code>projects/apa/</code>, with its Python settings and libraries, on a new branch. Every later phase adds files to these folders, so you set them up once now: moving files around mid-project breaks imports.</p>
+      <p>The folder sits next to the <code>sample</code> project from the setup guide. <code>apa</code> is short for Agentic Pipeline Assurance. Project names are limited to 20 lowercase characters, and the short name also starts every AWS resource name, such as <code>kazi-dev-apa-memory</code>.</p>
+      <p class="substep"><strong>1. Start a branch from an up-to-date <code>main</code>:</strong></p>
+      <p><code>main</code> refuses direct pushes, so every change happens on a branch and reaches <code>main</code> through a pull request. That is the protection you built in the setup guide.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull
+$ git switch -c feature/apa-skeleton</pre>
+      <p class="subexpect">expect <code>Switched to a new branch 'feature/apa-skeleton'</code></p>
+      <p class="substep"><strong>2. Create the folders:</strong></p>
+      <p><code>src/</code> holds the code, <code>tests/</code> the tests, <code>evals/</code> the eval set that scores the agents, <code>dashboard/</code> the status page, <code>scripts/</code> small helper scripts, and <code>docs/adr/</code> the decision records.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ mkdir -p projects/apa &amp;&amp; cd projects/apa
+$ mkdir -p src/pipeline src/worker src/agents src/tools src/shared tests evals dashboard scripts docs/adr</pre>
+      <p class="subexpect">no output. From here on you work inside <code>projects/apa/</code></p>
+      <p>Don’t create <code>stacks/</code> yet. Stacks are the CloudFormation templates the pipeline deploys, one folder per phase (<code>00-foundation/</code>, <code>01-pipeline/</code>, …), each with its own <code>template.yml</code>, <code>dev.json</code> and <code>prod.json</code>. The pipeline previews and deploys any project that has a <code>stacks/</code> folder, and the first stack arrives in step 10.</p>
+      <p class="substep"><strong>3. Keep junk out of git:</strong></p>
+      <p>A <code>.gitignore</code> file lists files that git must never track. The repo’s root <code>.gitignore</code> already covers <code>.venv</code> and <code>.DS_Store</code>. Create <code>projects/apa/.gitignore</code> with these lines:</p>
+      <pre>.env
+__pycache__/
+.pytest_cache/
+data/
+build/
+logs/</pre>
+      <p class="substep"><strong>4. Pin Python 3.13 and create <code>pyproject.toml</code>:</strong></p>
+      <p><code>pyproject.toml</code> is the project’s settings file: its name, its Python version and, after the next sub-step, its libraries. <code>.python-version</code> tells uv which Python to use in this folder.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv python pin 3.13
+$ uv init --bare --no-workspace --name agentic-pipeline-assurance</pre>
+      <p class="subexpect">expect <code>Pinned `.python-version` to `3.13`</code>. Then <code>ls -a</code> shows <code>.python-version</code> and a short <code>pyproject.toml</code> containing <code>requires-python = "&gt;=3.13"</code></p>
+      <div class="why"><span class="kicker">Why <code>--no-workspace</code> and <code>--bare</code></span><p>The repo root has its own <code>pyproject.toml</code>, for the platform’s tools. Without <code>--no-workspace</code>, uv quietly turns the repo into a workspace with this project as a member, so your agent libraries would land in the platform’s lockfile and be installed in every CI run. <code>--bare</code> writes only <code>pyproject.toml</code>, with no sample code or layout of its own, so your <code>src/</code> folders stay as you made them.</p></div>
+      <p class="substep"><strong>5. Add the libraries:</strong></p>
+      <p>The project uses <code>boto3</code> (the AWS SDK for Python), <code>strands-agents</code> (the agent framework, ADR-001), <code>fastmcp</code> (for the tool servers the agents call), <code>psycopg</code> (the PostgreSQL driver) and <code>pydantic</code> (typed data models). <code>pytest</code> runs the tests. One setting depends on which kind of Mac you have, so check that first:</p>
+      <pre>$ uname -m</pre>
+      <p class="subexpect"><code>x86_64</code> is an Intel Mac; <code>arm64</code> is Apple Silicon (M1 or later)</p>
+      <div class="callout warn"><span class="kicker">Only if you have an Intel Mac</span><p style="margin-top:6px">Add these two lines to <code>pyproject.toml</code> before you run the <code>uv add</code> commands below:</p>
+        <pre>[tool.uv]
+constraint-dependencies = ["cryptography&lt;49"]</pre>
+        <p>Why: <code>cryptography</code> is a security library that <code>fastmcp</code> and Strands need through their own dependencies. No release from 49.0.0 on (checked up to 51.0.1) publishes a prebuilt Intel macOS wheel (a ready-to-install package), so uv would have to build it from source, which needs Rust and OpenSSL. The two lines make uv pick an older release that has a wheel your Mac can use. The pin is saved in <code>uv.lock</code>, so CI, and in Phase 8 the Lambda bundle, get the same older release. Sub-step 8 covers what this means for Dependabot.</p></div>
+      <div class="callout ok" style="margin-top:10px"><span class="kicker">Apple Silicon Mac</span><p style="margin-top:6px">Skip the pin. Every current <code>cryptography</code> release has an Apple Silicon wheel, so uv takes the latest, and Dependabot can apply security fixes as usual.</p></div>
+      <p>Then, on either Mac:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv add boto3 strands-agents fastmcp "psycopg[binary]" pydantic
+$ uv add --dev pytest</pre>
+      <p class="subexpect">uv records them in <code>pyproject.toml</code> and writes <code>uv.lock</code></p>
+      <p class="substep"><strong>6. Tell pytest where your code is:</strong></p>
+      <p>Open <code>pyproject.toml</code> and add the section below at the end. Without it, pytest puts <code>tests/</code> on Python’s import path but not the project folder, so a test line such as <code>from src.shared.context import build_brief</code> fails with <code>ModuleNotFoundError</code>. <code>pythonpath = ["."]</code> adds the project folder, and <code>testpaths = ["tests"]</code> tells pytest where the tests are:</p>
+      <pre>[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]</pre>
+      <p class="substep"><strong>7. Build the environment:</strong></p>
+      <p><code>uv sync</code> creates the project’s own Python environment, <code>.venv/</code>, and installs exactly what <code>uv.lock</code> lists.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv sync</pre>
+      <p class="subexpect"><code>uv sync</code> finishes with no errors. From now on, run Python <em>modules</em> from <code>projects/apa</code>, for example <code>uv run python -m src.pipeline.ingest</code>. Never run <code>python src/…/file.py</code>, which can’t import the other <code>src</code> packages</p>
+      <div class="callout warn"><span class="kicker">Only if uv prints a VIRTUAL_ENV warning</span><p style="margin-top:6px">The warning reads <code>VIRTUAL_ENV=… does not match the project environment path .venv and will be ignored</code>. It means the repo-root environment is still active in your shell. It’s harmless: uv ignores it and uses <code>projects/apa/.venv</code>. To switch your shell to the project environment and silence the warning:</p>
+        <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ deactivate
+$ source .venv/bin/activate</pre></div>
+      <p class="substep"><strong>8. Let Dependabot update the project’s packages:</strong></p>
+      <p>Dependabot is GitHub’s bot that opens pull requests to update packages. Its settings file, <code>.github/dependabot.yml</code> at the repo root, watches only the root <code>uv.lock</code>. Security updates reach <code>projects/apa</code> anyway, but the weekly version updates don’t until you list it. In the <code>uv</code> entry, replace <code>directory: /</code> with:</p>
+      <pre>    directories:
+      - /
+      - /projects/apa</pre>
+      <div class="callout warn"><span class="kicker">Only if you have an Intel Mac and Dependabot flags <code>cryptography</code></span><p style="margin-top:6px">The fixed <code>cryptography</code> releases are 49 or later, which the pin from sub-step 5 rules out. So Dependabot raises alerts it can’t fix, and its security update for <code>projects/apa</code> fails with <code>dependency_file_not_resolvable</code>. You have two choices. Either dismiss each alert under <strong>Security → Dependabot</strong> as <em>Risk is tolerable</em>, with a comment naming the pin. Or set up a source build (Rust and OpenSSL; <code>cryptography</code>’s installation docs list the steps), delete the two lines and run <code>uv lock --upgrade-package cryptography &amp;&amp; uv sync</code>.</p></div>
+      <div class="expect"><span class="kicker">You should see</span><p>From <code>projects/apa</code>, <code>uv run python -c "import boto3, strands; print('ok')"</code> prints <code>ok</code>.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">3</span>Start Postgres locally with Docker</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> · Commit: <code>docker-compose.yml</code>, in PR 1 at step 8</p>
+      <p><strong>What you’re doing and why.</strong> You start a PostgreSQL 16 database on your Mac, inside Docker. In Phases 1 to 7 the pipeline keeps its data there instead of in a paid cloud database (ADR-004). You also switch on pgvector, a Postgres extension that stores and searches embeddings (lists of numbers that capture what a piece of text means). Phase 3 needs it, and switching it on now means the database never changes shape later.</p>
+      <p class="substep"><strong>1. Create the compose file:</strong></p>
+      <p><code>docker-compose.yml</code> tells Docker which container to run, and with which settings. Its four parts are below, each with what it does. Then one command writes the whole file.</p>
+      <p><strong>The image.</strong> <code>pgvector/pgvector:pg16</code> is PostgreSQL 16 with pgvector already installed:</p>
+      <pre>services:
+  postgres:
+    image: pgvector/pgvector:pg16</pre>
+      <p><strong>The database and its login.</strong> These set the user, its password and the database’s name. The password is a throwaway for local use only; never reuse it.</p>
+      <pre>    environment:
+      POSTGRES_USER: apa
+      POSTGRES_PASSWORD: apa-dev-only
+      POSTGRES_DB: assurance</pre>
+      <p><strong>The port.</strong> It binds to your Mac only: <code>"127.0.0.1:5432:5432"</code>. Don’t shorten it to <code>"5432:5432"</code>, which listens on every network interface and could expose the database on café Wi-Fi.</p>
+      <pre>    ports:
+      - "127.0.0.1:5432:5432"</pre>
+      <p><strong>The data.</strong> A named volume, <code>pgdata</code>, keeps the database’s files when the container stops or is re-created.</p>
+      <pre>    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:</pre>
+      <p>Now write the whole file with one command:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ cat &gt; docker-compose.yml &lt;&lt;'EOF'
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: apa
+      POSTGRES_PASSWORD: apa-dev-only
+      POSTGRES_DB: assurance
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
+EOF</pre>
+      <p class="substep"><strong>2. Start it and switch on pgvector:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose up -d
+$ docker compose exec postgres psql -U apa -d assurance -c "CREATE EXTENSION IF NOT EXISTS vector;"</pre>
+      <p class="subexpect">expect <code>CREATE EXTENSION</code>. The image <em>contains</em> pgvector, but nothing switches it on until you run this</p>
+      <p class="substep"><strong>3. Check it answers:</strong></p>
+      <p><code>psql</code> is Postgres’s command-line client. You run it <em>inside</em> the container, so nothing needs installing on your Mac.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -P pager=off -U apa -d assurance -c "SELECT version();"</pre>
+      <p class="subexpect">expect the Postgres 16 version string. From here on, “psql” means this command</p>
+      <div class="why"><span class="kicker">Why Docker, not installing Postgres</span><p>A disposable database: if it breaks, delete the container and start again in a minute. The same image runs in CI, so “works locally” means something.</p></div>
+      <div class="expect"><span class="kicker">You should see</span><p>The version prints. If Docker says it isn’t running, open Docker Desktop. If it fails with a port error, something else is using port 5432: stop it, or change the host port.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">4</span>Check your SSO profiles</h4>
+      <p class="state">Folder: any · Branch: any · Commit: nothing</p>
+      <p><strong>What you’re doing and why.</strong> You check that you can sign in to AWS and that your commands reach the right account. You sign in with SSO (single sign-on), which gives you short-lived credentials instead of stored keys. A <em>profile</em> is a named entry in <code>~/.aws/config</code> that says which account and role a command uses. You set these up in the setup guide, so do <strong>not</strong> run <code>aws configure sso</code> again: it would overwrite your profiles.</p>
+      <p class="substep"><strong>1. List your profiles:</strong></p>
+      <pre>$ aws configure list-profiles</pre>
+      <p class="subexpect">expect these profiles: <code>kazi-mgmt-admin</code>, <code>kazi-dev-admin</code>, <code>kazi-dev-readonly</code>, <code>kazi-prod-admin</code>, <code>kazi-prod-readonly</code></p>
+      <p class="substep"><strong>2. Sign in:</strong></p>
+      <pre>$ aws sso login --sso-session kazi</pre>
+      <p class="subexpect">your browser opens: approve it</p>
+      <p class="substep"><strong>3. Prove who you are:</strong></p>
+      <p>This prints the account and role your command ran as. Run it first whenever something in AWS fails: half of all AWS errors are the wrong account or the wrong region.</p>
+      <pre>$ AWS_PROFILE=kazi-dev-admin aws sts get-caller-identity --region ap-southeast-2</pre>
+      <p class="subexpect">the account must be <code>456015013426</code>, the dev account</p>
+      <div class="expect"><span class="kicker">You should see</span><p>Account <code>456015013426</code>. If it shows <code>989250983762</code> (mgmt) or <code>668281913396</code> (prod), you used the wrong profile.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">5</span>Copy the ADRs into the project</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> · Commit: the twelve ADR files, in PR 1 at step 8</p>
+      <p><strong>What you’re doing and why.</strong> You copy the project’s twelve ADRs into the repo. An ADR (architecture decision record) is a short file that records one design decision: its context, the decision, the alternatives and the consequences. Do this before the spikes, so each spike’s answer has a file to go into.</p>
+      <p>Copy each ADR from §8 of the Build Plan into <code>projects/apa/docs/adr/</code> as a small Markdown file, named like this:</p>
+      <div class="tablewrap"><table class="rows">
+        <tr><th>ADR</th><th>File</th><th>ADR</th><th>File</th></tr>
+        <tr><td>001</td><td class="mono">adr-001-strands.md</td><td>007</td><td class="mono">adr-007-dynamodb-memory.md</td></tr>
+        <tr><td>002</td><td class="mono">adr-002-bedrock-nova-micro.md</td><td>008</td><td class="mono">adr-008-evals.md</td></tr>
+        <tr><td>003</td><td class="mono">adr-003-postgres-pgvector.md</td><td>009</td><td class="mono">adr-009-uv.md</td></tr>
+        <tr><td>004</td><td class="mono">adr-004-mac-local-rds-demo.md</td><td>010</td><td class="mono">adr-010-cloudformation-actions.md</td></tr>
+        <tr><td>005</td><td class="mono">adr-005-lambda.md</td><td>011</td><td class="mono">adr-011-approvals-table.md</td></tr>
+        <tr><td>006</td><td class="mono">adr-006-step-functions.md</td><td>012</td><td class="mono">adr-012-activities-worker.md</td></tr>
+      </table></div>
+      <p>ADR-011 and ADR-012 are marked DRAFT in the Plan until you approve it. Change them to ACCEPTED here when you do.</p>
+      <div class="why"><span class="kicker">Why ADRs live in the repo</span><p>A reviewer should be able to answer “why did they choose this?” without asking you. ADRs are that answer, written when the decision was made.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">6</span>Spike A — is there any free credit left?</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> · Commit: one line in ADR-004, in PR 1 at step 8</p>
+      <p><strong>What you’re doing and why.</strong> A spike is a small, time-boxed test that answers one question before you build on it. Spike A asks whether this account has AWS credits that would make a cloud database (RDS) free, which would change ADR-004’s choice of a local database. The cost plan rests on this answer, and ten minutes of checking beats guessing.</p>
+      <p>AWS changed its free tier for accounts created from 15 July 2025: it is now a credit balance, not “750 RDS hours for 12 months”. So you look for credits, not hours.</p>
+      <p class="substep"><strong>1. Look in the console:</strong></p>
+      <p>In the dev account console, open Billing → Credits and the Free Tier page. Note any credit balance and its expiry date. Check the mgmt account too, because credits apply to the whole organisation.</p>
+      <p class="substep"><strong>2. Write one line in <code>docs/adr/adr-004-mac-local-rds-demo.md</code>:</strong></p>
+      <p>For example “no credits, verified 23 Nov 2026”. Your first run (21 Nov) found none. If credits do exist, treat them as a bonus for the Phase 8 demo day only. ADR-004’s local-Postgres decision stands either way, because credits expire and the budget must hold without them.</p>
+      <p class="subexpect">expect no credit balance: a normal paid account</p>
+    </div>
+
+    <div class="step"><h4><span class="n">7</span>Spike B — find the model IDs that work in Sydney</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> · Commit: the working IDs in ADR-002, in PR 1 at step 8</p>
+      <p><strong>What you’re doing and why.</strong> Bedrock is AWS’s service for calling AI models. This project uses two: Nova Micro, the language model behind the agents (from Phase 2), and Titan Text Embeddings v2, which turns text into embeddings (from Phase 3). Spike B finds the exact model IDs that work in Sydney. If an ID is wrong, you want to find out now, when the fix is a string, not in Phase 2, when you can’t tell whether the model, the code or the access is broken.</p>
+      <p>Bedrock now grants serverless models by default, so there is no access request. (Anthropic models, such as Claude Haiku for Phase 7, still need a one-time usage form.) The only unknown is the <strong>model ID</strong>. Try the plain ID <code>amazon.nova-micro-v1:0</code> first. These calls use your admin profile, because this is a one-off check and the limited runtime profile only arrives in step 11.</p>
+      <div class="callout warn"><span class="kicker">Only if the plain ID fails and only a cross-region profile works</span><p style="margin-top:6px">A cross-region profile (an ID starting <code>apac.…</code> or <code>au.…</code>) sends your call on to other regions, such as Singapore, Tokyo or Melbourne. Your guardrails (an SCP, a policy over the whole AWS organisation) deny every region except Sydney and N. Virginia, so a profile that touches any other region is <strong>refused</strong>, even though your own region is fine. In that case, stop. Either the guardrails SCP gets a deliberate, reviewed change (<a href="../../../../docs/Repo_Setup.html#s5-2">setup guide §5.2</a>, a human deploy from mgmt), or you pick another model. Record the decision in ADR-002.</p></div>
+      <p class="substep"><strong>1. Call Nova Micro with the plain ID:</strong></p>
+      <p><code>invoke-model</code> sends one request to the model and saves its reply in a file. AWS CLI v2 needs <code>--cli-binary-format raw-in-base64-out</code> because the request body is plain JSON.</p>
+      <pre>$ AWS_PROFILE=kazi-dev-admin aws bedrock-runtime invoke-model \
+    --model-id amazon.nova-micro-v1:0 \
+    --region ap-southeast-2 \
+    --cli-binary-format raw-in-base64-out \
+    --body '{"messages":[{"role":"user","content":[{"text":"Say hello in one word."}]}],"inferenceConfig":{"maxTokens":10}}' \
+    /tmp/bedrock-test.json
+$ cat /tmp/bedrock-test.json</pre>
+      <p class="subexpect">expect JSON containing a short reply. Your 21 Nov run: the plain ID worked</p>
+      <p class="substep"><strong>2. Call the embedding model used in Phase 3:</strong></p>
+      <p>The same kind of call, to Titan v2. It sends a short text and asks for an embedding of 1,024 numbers:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-admin aws bedrock-runtime invoke-model \
+    --model-id amazon.titan-embed-text-v2:0 \
+    --region ap-southeast-2 \
+    --cli-binary-format raw-in-base64-out \
+    --body '{"inputText":"column renamed","dimensions":1024,"normalize":true}' \
+    /tmp/titan-test.json</pre>
+      <p>Then count the numbers in the embedding the model returned:</p>
+      <pre>$ python3 -c "import json;print(len(json.load(open('/tmp/titan-test.json'))['embedding']))"</pre>
+      <p class="subexpect">expect <code>1024</code>: Titan v2 works in Sydney, with the embedding size pgvector will use</p>
+      <p class="substep"><strong>3. Record the working IDs in ADR-002:</strong></p>
+      <p>Write both working IDs in <code>docs/adr/adr-002-bedrock-nova-micro.md</code>. Every later phase reads the model ID from one setting, so a different ID later is a one-line change.</p>
+      <div class="expect"><span class="kicker">You should see</span><p>A short Nova reply and <code>1024</code>. An <code>AccessDeniedException</code> that mentions an explicit deny in a service control policy means a region problem (see the box above), not a missing permission.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">8</span>Open PR 1: skeleton, ADRs, spike answers</h4>
+      <p class="state">Folder: any folder in the repo · Branch: <code>feature/apa-skeleton</code> · Commit: everything from steps 2 to 7, as PR 1</p>
+      <p><strong>What you’re doing and why.</strong> You send steps 2 to 7 to <code>main</code> as one pull request. It changes nothing in AWS, because the project has no stacks yet.</p>
+      <p class="substep"><strong>1. Commit on your branch and push it:</strong></p>
+      <p><code>git add -A</code> stages every change in the repo. Read the <code>git status</code> list before you commit: it must not include <code>.venv</code>, <code>.env</code> or any keys.</p>
+      <pre>$ git add -A
+$ git status --short
+$ git commit -m "apa: project skeleton, ADRs, spike answers"
+$ git push -u origin feature/apa-skeleton</pre>
+      <p class="substep"><strong>2. Open the pull request and merge it:</strong></p>
+      <p>Say in the description that no AWS environment is affected. Three checks run on every pull request: <em>Lint and policy scan</em> checks the templates, workflows and scripts, and <em>Preview dev</em> and <em>Preview prod</em> show what the pull request would change in each AWS account. Wait for all three, squash and merge, then update your local <code>main</code> with <code>git switch main &amp;&amp; git pull</code>.</p>
+      <p class="subexpect">expect three green checks, with both previews saying <em>No project changes to preview</em>, because <code>projects/apa/</code> has no stacks yet. Merging starts no deploy, because the project has no deploy workflow until step 10</p>
+    </div>
+
+    <div class="step"><h4><span class="n">9</span>Let the pipeline create Lambda, logs and Step Functions (PR 2, a platform change)</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/platform-lambda-logs-states</code> (new) · Commit: yes, as PR 2</p>
+      <p><strong>What you’re doing and why.</strong> Step 10 creates three kinds of AWS resource that the pipeline isn’t yet allowed to create: a <strong>Lambda</strong> function (the hello function), its <strong>CloudWatch Logs</strong> log group, and the <strong>Step Functions</strong> resources for Spike C. In this step you give the pipeline those permissions, in a pull request of their own, and then deploy that change yourself.</p>
+      <ul class="prose">
+        <li><strong>The service role</strong> (<code>kazi-cfn-service-&lt;env&gt;</code>) is the IAM role CloudFormation acts as when the pipeline deploys your stacks. Today it may create only S3 buckets, and IAM roles that carry the permissions boundary.</li>
+        <li><strong>The permissions boundary</strong> is the platform’s upper limit on what any role a stack creates may do. IAM needs no widening: the platform already lets stacks create roles named <code>kazi-&lt;env&gt;-…</code> that carry the boundary.</li>
+        <li><strong><code>bootstrap/workload/pipeline-identity.yml</code></strong> is the platform template that defines the service role. This step changes it.</li>
+      </ul>
+      <p class="substep"><strong>1. Start a branch and add four statements to the service role:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/platform-lambda-logs-states</pre>
+      <p>Then open <code>bootstrap/workload/pipeline-identity.yml</code> and find the service role’s <code>stack-resources</code> statements. Add the four statements below after the S3 one, in order. Each one’s <code>Sid</code> says what it is for.</p>
+      <p><strong>Lambda functions.</strong> CloudFormation may create, change and delete functions named <code>kazi-&lt;env&gt;-…</code>, such as the hello function:</p>
+      <pre>              - Sid: FunctionsForThisEnvironment
+                Effect: Allow
+                Action: 'lambda:*'
+                Resource: !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-*'</pre>
+      <p><strong>Their log groups.</strong> It may do the same with the functions’ log groups, which Lambda names <code>/aws/lambda/</code> plus the function’s name:</p>
+      <pre>              - Sid: LambdaLogGroupsForThisEnvironment
+                Effect: Allow
+                Action: 'logs:*'
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${OrgPrefix}-${Environment}-*'</pre>
+      <p><strong>The one read on <code>*</code>.</strong> <code>logs:DescribeLogGroups</code> only reads, and AWS allows it only on <code>*</code>, so it gets a statement of its own:</p>
+      <pre>              - Sid: DescribeLogGroupsOnlyWorksOnStar
+                Effect: Allow
+                Action: 'logs:DescribeLogGroups'
+                Resource: '*'</pre>
+      <p><strong>Step Functions.</strong> It may create, change and delete state machines and Activities named <code>kazi-&lt;env&gt;-…</code>, such as Spike C’s:</p>
+      <pre>              - Sid: StepFunctionsForThisEnvironment
+                Effect: Allow
+                Action: 'states:*'
+                Resource:
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${OrgPrefix}-${Environment}-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-*'</pre>
+      <p>All four together, to check yours against:</p>
+      <pre>              - Sid: FunctionsForThisEnvironment
+                Effect: Allow
+                Action: 'lambda:*'
+                Resource: !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-*'
+              - Sid: LambdaLogGroupsForThisEnvironment
+                Effect: Allow
+                Action: 'logs:*'
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${OrgPrefix}-${Environment}-*'
+              - Sid: DescribeLogGroupsOnlyWorksOnStar
+                Effect: Allow
+                Action: 'logs:DescribeLogGroups'
+                Resource: '*'
+              - Sid: StepFunctionsForThisEnvironment
+                Effect: Allow
+                Action: 'states:*'
+                Resource:
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${OrgPrefix}-${Environment}-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-*'</pre>
+      <p class="subexpect">every statement is scoped to names starting <code>kazi-&lt;env&gt;-</code>, except the one read-only action AWS allows only on <code>*</code></p>
+      <p class="substep"><strong>2. Check it, then commit it on its own:</strong></p>
+      <p>cfn-lint checks a CloudFormation template for mistakes. It is one of the repo’s own tools, listed in the repo root’s <code>pyproject.toml</code>, so you run it from the repo root. No output means it passed.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint bootstrap/workload/pipeline-identity.yml</pre>
+      <p>Then commit and push. <code>git status</code> must list only <code>pipeline-identity.yml</code>.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add bootstrap/workload/pipeline-identity.yml
+$ git status --short
+$ git commit -m "platform: let the pipeline create Lambda, log groups and Step Functions"
+$ git push -u origin feature/platform-lambda-logs-states</pre>
+      <p>Open the pull request and merge it. It changes <code>bootstrap/</code>, so its previews check every project, and merging deploys nothing.</p>
+      <p class="substep"><strong>3. Deploy it by hand in dev and prod:</strong></p>
+      <p>Follow step 4 of the widening procedure near the top of this guide. It updates <code>main</code>, signs you in and deploys the platform stack <code>kazi-pipeline-identity</code> with your admin profiles, dev first.</p>
+      <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>
+      <div class="why"><span class="kicker">Why the platform is changed by hand</span><p>A pipeline job can’t grant itself new permissions: if it could, any pull request could. The one human step is deploying the identity stack. It is still a CloudFormation deployment with a reviewed pull request behind it, not a console click that leaves no record.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">10</span>The foundation, a hello Lambda and the Spike C resources (PR 3)</h4>
+      <p class="state">Folder: repo root, and <code>projects/apa</code> for the hello function · Branch: <code>feature/apa-foundation</code> (new) · Commit: yes, as PR 3</p>
+      <p><strong>What you’re doing and why.</strong> You give the project its first CloudFormation stack and its own deploy workflow. CloudFormation is AWS’s service that creates resources from a template file. A hello Lambda proves the whole path from your code to a running function in AWS: GitHub runs the workflow, signs in to AWS with OIDC (no stored keys), and CloudFormation creates the function. The same stack creates the AWS side of Spike C, which step 12 runs.</p>
+      <p>The stack, <code>00-foundation</code>, holds four things:</p>
+      <ul class="prose">
+        <li><strong>The runtime role</strong> <code>kazi-dev-apa-runtime</code>: the identity the system’s code on your Mac runs as, from step 11 on.</li>
+        <li><strong>A placeholder</strong>, because a stack must create at least one resource and prod creates no role. It costs nothing.</li>
+        <li><strong>The hello Lambda</strong> <code>kazi-&lt;env&gt;-apa-hello</code>: a tiny Python 3.13 function that returns <code>{"message": "hello"}</code>, with its own role and log group. It exists only to prove the deploy path.</li>
+        <li><strong>The Spike C resources</strong>: a Step Functions <em>state machine</em> (a workflow) with one step that hands a task to a worker, an <em>Activity</em> (a small queue inside Step Functions) where that task waits, and the state machine’s role.</li>
+      </ul>
+      <p>Step 13 removes the hello Lambda and the Spike C resources again. The runtime role and the placeholder stay for every later phase.</p>
+      <p class="substep"><strong>1. Start a branch and add the project’s deploy workflow:</strong></p>
+      <p>A workflow is a GitHub Actions file. You copy the sample project’s deploy workflow and rename <code>sample</code> to <code>apa</code>. It deploys this project’s stacks after every merge that changes <code>projects/apa/</code>, the repo root’s <code>scripts/</code> folder or a deploy workflow (the full list is under “What starts a deploy” in <a href="Overview.html#flow-h">One road to AWS</a>): dev first, then prod after your approval (<a href="../../../../docs/Repo_Setup.html#s9-3">setup guide §9.3</a>).</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/apa-foundation
+$ sed 's/sample/apa/g' .github/workflows/deploy-sample.yml &gt; .github/workflows/deploy-apa.yml
+$ grep apa .github/workflows/deploy-apa.yml</pre>
+      <p class="subexpect">nine lines, each naming <code>apa</code></p>
+      <p class="substep"><strong>2. Write the foundation template, one piece at a time:</strong></p>
+      <p>Create the folder <code>projects/apa/stacks/00-foundation/</code> and, in it, the file <code>template.yml</code>. Add the pieces below in order, each at the end of the file. The whole file follows the last piece, so you can check yours.</p>
+      <p><strong>The parameters.</strong> Every resource name in the template is built from two parameters: <code>OrgPrefix</code> (<code>kazi</code>) and <code>Environment</code> (<code>dev</code> or <code>prod</code>). Sub-step 3 gives them their values, as the sample project’s files do. The condition <code>IsDev</code> is true only in dev, so a resource marked <code>Condition: IsDev</code> exists only there. <code>Resources:</code> starts the list that every later piece adds to.</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA foundation: the dev-only runtime role the Mac runs as (ADR-004), plus,
+  for Phase 0 only, a hello Lambda and the Spike C state machine (ADR-012).
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+
+Conditions:
+  IsDev: !Equals [!Ref Environment, dev]
+
+Resources:</pre>
+      <p><strong>The runtime role: who can use it.</strong> Your Mac takes this role through the <code>kazi-dev-apa</code> profile you add in step 11.</p>
+      <ul class="prose">
+        <li>It exists only in dev (<code>Condition: IsDev</code>), because nothing runs in prod.</li>
+        <li>Only your SSO administrator role in the dev account can assume it, for at most an hour at a time (<code>MaxSessionDuration: 3600</code>).</li>
+        <li>Like every role a stack creates, it carries the platform’s permissions boundary (<a href="../../../../docs/Repo_Setup.html#s9-4">setup guide §9.4</a>).</li>
+      </ul>
+      <pre>  # The role the Mac assumes as the kazi-dev-apa profile. Dev only: nothing runs in prod.
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Condition: IsDev
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-runtime'
+      Description: Scoped runtime role for the APA code on the Mac. Never IAM, CloudFormation or approvals writes.
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'
+            Action: 'sts:AssumeRole'
+            Condition:
+              ArnLike:
+                'aws:PrincipalArn': !Sub 'arn:aws:iam::${AWS::AccountId}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_AdministratorAccess_*'</pre>
+      <p><strong>The runtime role: what it may do.</strong> It gets only what the system’s code needs, in three statements:</p>
+      <div class="tablewrap" style="margin-top:10px"><table class="rows">
+        <tr><th>To…</th><th>It gets</th><th>On</th></tr>
+        <tr><td>Call the two models (Strands streams its replies, so it needs both actions)</td><td class="mono">bedrock:InvokeModel<br>bedrock:InvokeModelWithResponseStream</td><td>Nova Micro and Titan v2 in <code>ap-southeast-2</code></td></tr>
+        <tr><td>Start and check runs, and take tasks</td><td class="mono">states:StartExecution<br>states:DescribeExecution<br>states:GetActivityTask</td><td>This project’s state machines, executions and Activities</td></tr>
+        <tr><td>Report back on a task</td><td class="mono">states:SendTaskSuccess<br>states:SendTaskFailure<br>states:SendTaskHeartbeat</td><td><code>*</code>, because these calls name no resource</td></tr>
+      </table></div>
+      <p>It <strong>never</strong> gets IAM, CloudFormation or any write to the approvals table. Later phases add permissions only when they need them.</p>
+      <pre>      Policies:
+        - PolicyName: runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: InvokeTheTwoModels
+                Effect: Allow
+                Action:
+                  - 'bedrock:InvokeModel'
+                  - 'bedrock:InvokeModelWithResponseStream'
+                Resource:
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0'
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0'
+              - Sid: WorkerCallsOnThisProject
+                Effect: Allow
+                Action:
+                  - 'states:GetActivityTask'
+                  - 'states:StartExecution'
+                  - 'states:DescribeExecution'
+                Resource:
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:execution:${OrgPrefix}-${Environment}-apa-*:*'
+              - Sid: TaskTokenCallsTakeNoResource
+                Effect: Allow
+                Action:
+                  - 'states:SendTaskSuccess'
+                  - 'states:SendTaskFailure'
+                  - 'states:SendTaskHeartbeat'
+                Resource: '*'</pre>
+      <p><strong>The placeholder.</strong> A <code>WaitConditionHandle</code> creates nothing in AWS, so it costs nothing, and it gives the prod stack the one resource every stack needs:</p>
+      <pre>  # A stack must create at least one resource, and prod creates no role. Costs nothing.
+  Placeholder:
+    Type: AWS::CloudFormation::WaitConditionHandle</pre>
+      <p><strong>The hello function’s role.</strong> The comment line marks where the Phase 0 part starts: step 13 deletes everything from it to the end of the file. The hello function runs as its own role. Only the Lambda service can assume it, and the AWS-managed policy <code>AWSLambdaBasicExecutionRole</code> lets the function write its logs.</p>
+      <pre>  # --- Phase 0 only: removed again in PR 4 (step 13) ---------------------------
+
+  HelloRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-hello'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: 'sts:AssumeRole'
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'</pre>
+      <p><strong>The hello function’s log group.</strong> Lambda writes a function’s logs to a log group named <code>/aws/lambda/</code> plus the function’s name. This one keeps them for 7 days. <code>DeletionPolicy</code> and <code>UpdateReplacePolicy</code> make CloudFormation delete the log group, not keep it, when it is removed or replaced.</p>
+      <pre>  HelloLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${OrgPrefix}-${Environment}-apa-hello'
+      RetentionInDays: 7</pre>
+      <p><strong>The hello function.</strong> It runs Python 3.13 with 128 MB of memory and a 10-second limit, and calls the <code>handler</code> function in <code>app.py</code> (<code>Handler: app.handler</code>). <code>Code: ../../src/hello</code> points at a folder in the repo. You never upload anything yourself: the pipeline zips the folder into the platform’s artifacts bucket when it deploys. cfn-lint warns that a local folder only works once packaged (warning <code>W3002</code>), and the lint check fails on warnings, so the function’s <code>Metadata</code> tells cfn-lint this is intended.</p>
+
+      <pre>  HelloFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: HelloLogGroup   # create the 7-day log group before Lambda makes one that never expires
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W3002   # Code is a local folder; the pipeline packages it before deploying
+    Properties:
+      FunctionName: !Sub '${OrgPrefix}-${Environment}-apa-hello'
+      Runtime: python3.13
+      Handler: app.handler
+      Code: ../../src/hello
+      Role: !GetAtt HelloRole.Arn
+      MemorySize: 128
+      Timeout: 10</pre>
+      <div class="why"><span class="kicker">Why the log group comes first</span><p>Lambda creates its own log group on the first invoke, and that one never expires. <code>DependsOn: HelloLogGroup</code> makes CloudFormation create the 7-day one first, so the function writes there.</p></div>
+
+      <p><strong>The Spike C Activity.</strong> The queue where the state machine’s task waits until, in step 12, the worker on your Mac collects it:</p>
+      <pre>  SpikeActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-spike'</pre>
+      <p><strong>The state machine’s role.</strong> Every state machine needs a role, even though handing a task to an Activity needs no permissions. Only Step Functions, acting for this account, can assume it.</p>
+      <pre>  # Activity tasks need no permissions on the state machine's role, but a state machine must have one.
+  SpikeStateMachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-spike-sfn'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId</pre>
+      <p><strong>The state machine.</strong> It has one state, <code>AskTheMac</code>: a task that waits in the Activity until a worker replies. <code>DefinitionSubstitutions</code> fills in the Activity’s ARN. Each execution (one run) gets 60 seconds in total, so a run with no worker ends instead of waiting forever. The comments on the two <code>TimeoutSeconds</code> lines explain why the limit must cover the whole execution and not only the task.</p>
+      <pre>  SpikeStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub '${OrgPrefix}-${Environment}-apa-spike'
+      StateMachineType: STANDARD
+      RoleArn: !GetAtt SpikeStateMachineRole.Arn
+      DefinitionSubstitutions:
+        ActivityArn: !Ref SpikeActivity
+      Definition:
+        Comment: Spike C - one Activity task served by the worker on the Mac (ADR-012).
+        TimeoutSeconds: 60   # counts from the start, so it fires even if no worker ever polls
+        StartAt: AskTheMac
+        States:
+          AskTheMac:
+            Type: Task
+            Resource: '${ActivityArn}'
+            TimeoutSeconds: 60   # counts only once a worker has taken the task
+            End: true</pre>
+      <p>The whole of <code>template.yml</code>, to check yours against. Everything after the <code># --- Phase 0 only</code> line is removed again in step 13:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA foundation: the dev-only runtime role the Mac runs as (ADR-004), plus,
+  for Phase 0 only, a hello Lambda and the Spike C state machine (ADR-012).
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+
+Conditions:
+  IsDev: !Equals [!Ref Environment, dev]
+
+Resources:
+  # The role the Mac assumes as the kazi-dev-apa profile. Dev only: nothing runs in prod.
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Condition: IsDev
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-runtime'
+      Description: Scoped runtime role for the APA code on the Mac. Never IAM, CloudFormation or approvals writes.
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'
+            Action: 'sts:AssumeRole'
+            Condition:
+              ArnLike:
+                'aws:PrincipalArn': !Sub 'arn:aws:iam::${AWS::AccountId}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_AdministratorAccess_*'
+      Policies:
+        - PolicyName: runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: InvokeTheTwoModels
+                Effect: Allow
+                Action:
+                  - 'bedrock:InvokeModel'
+                  - 'bedrock:InvokeModelWithResponseStream'
+                Resource:
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0'
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0'
+              - Sid: WorkerCallsOnThisProject
+                Effect: Allow
+                Action:
+                  - 'states:GetActivityTask'
+                  - 'states:StartExecution'
+                  - 'states:DescribeExecution'
+                Resource:
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:execution:${OrgPrefix}-${Environment}-apa-*:*'
+              - Sid: TaskTokenCallsTakeNoResource
+                Effect: Allow
+                Action:
+                  - 'states:SendTaskSuccess'
+                  - 'states:SendTaskFailure'
+                  - 'states:SendTaskHeartbeat'
+                Resource: '*'
+
+  # A stack must create at least one resource, and prod creates no role. Costs nothing.
+  Placeholder:
+    Type: AWS::CloudFormation::WaitConditionHandle
+
+  # --- Phase 0 only: removed again in PR 4 (step 13) ---------------------------
+
+  HelloRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-hello'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: 'sts:AssumeRole'
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
+
+  HelloLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${OrgPrefix}-${Environment}-apa-hello'
+      RetentionInDays: 7
+
+  HelloFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: HelloLogGroup   # create the 7-day log group before Lambda makes one that never expires
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W3002   # Code is a local folder; the pipeline packages it before deploying
+    Properties:
+      FunctionName: !Sub '${OrgPrefix}-${Environment}-apa-hello'
+      Runtime: python3.13
+      Handler: app.handler
+      Code: ../../src/hello
+      Role: !GetAtt HelloRole.Arn
+      MemorySize: 128
+      Timeout: 10
+
+  SpikeActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-spike'
+
+  # Activity tasks need no permissions on the state machine's role, but a state machine must have one.
+  SpikeStateMachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-spike-sfn'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+
+  SpikeStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub '${OrgPrefix}-${Environment}-apa-spike'
+      StateMachineType: STANDARD
+      RoleArn: !GetAtt SpikeStateMachineRole.Arn
+      DefinitionSubstitutions:
+        ActivityArn: !Ref SpikeActivity
+      Definition:
+        Comment: Spike C - one Activity task served by the worker on the Mac (ADR-012).
+        TimeoutSeconds: 60   # counts from the start, so it fires even if no worker ever polls
+        StartAt: AskTheMac
+        States:
+          AskTheMac:
+            Type: Task
+            Resource: '${ActivityArn}'
+            TimeoutSeconds: 60   # counts only once a worker has taken the task
+            End: true</pre>
+      <p class="substep"><strong>3. Add the values for each account:</strong></p>
+      <p>Create <code>dev.json</code> and <code>prod.json</code> in the same folder. They give the two parameters their values and differ only in <code>Environment</code>. <code>dev.json</code>, then <code>prod.json</code>:</p>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "dev" }
+]</pre>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "prod" }
+]</pre>
+      <p class="substep"><strong>4. Write the hello function’s code:</strong></p>
+      <p><code>Code: ../../src/hello</code> in the template points at this folder, and <code>app.py</code> holds the <code>handler</code> function the template names:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ mkdir -p src/hello
+$ cat &gt; src/hello/app.py &lt;&lt;'PY'
+def handler(event, context):
+    return {"message": "hello"}
+PY</pre>
+      <p class="substep"><strong>5. Check it from the repo root:</strong></p>
+      <p>cfn-lint checks the template. <code>cfn-change.sh name</code> prints the name the pipeline will give the stack.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint projects/apa/stacks/*/template.yml
+$ ORG_PREFIX=kazi scripts/cfn-change.sh name projects/apa/stacks/00-foundation dev</pre>
+      <p class="subexpect">no output from cfn-lint, then <code>kazi-dev-apa-foundation</code>: the stack’s name</p>
+      <p class="substep"><strong>6. Commit, push, open the pull request and merge it:</strong></p>
+      <p><code>git status</code> must list the workflow, the three stack files and <code>app.py</code>.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add .github/workflows/deploy-apa.yml projects/apa/stacks projects/apa/src/hello
+$ git status --short
+$ git commit -m "apa: foundation stack, hello Lambda, Spike C, deploy workflow"
+$ git push -u origin feature/apa-foundation</pre>
+      <p class="subexpect"><em>Preview dev</em> lists the runtime role, the placeholder, the function with its role and log group, the Activity, and the state machine with its role. <em>Preview prod</em> lists the same without the runtime role. Merging starts <em>Deploy apa</em>: dev deploys, then you approve prod</p>
+      <p class="substep"><strong>7. Invoke the hello Lambda:</strong></p>
+      <p>This calls the function once in dev and prints its answer.</p>
+      <pre>$ aws lambda invoke --function-name kazi-dev-apa-hello --region ap-southeast-2 --profile kazi-dev-admin /tmp/hello.json &amp;&amp; cat /tmp/hello.json</pre>
+      <p class="subexpect">expect <code>"StatusCode": 200</code>, then <code>{"message": "hello"}</code></p>
+      <div class="why"><span class="kicker">Why a scoped runtime role, not your admin profile</span><p>With admin credentials on the Mac, “an agent cannot approve itself” would be a promise, not a fact: admin can write any table. The Phase 4 test that a write to the approvals table returns <code>AccessDenied</code> only means something if the Mac runs as a role that really lacks it.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">11</span>Switch the Mac to the scoped runtime profile</h4>
+      <p class="state">Folder: any · Branch: any · Commit: nothing (this changes <code>~/.aws/config</code> on your Mac, not the repo)</p>
+      <p><strong>What you’re doing and why.</strong> From now on, everything the system does on your Mac runs as the limited runtime role from step 10, not as your administrator. You add a profile, <code>kazi-dev-apa</code>, that switches to that role. Do this after PR 3 has deployed to dev, because the role must exist first.</p>
+      <p><code>~/.aws/config</code> is the AWS CLI’s settings file in your home folder. Finder hides it, because its folder name starts with a dot. The new profile has three settings. <code>role_arn</code> is the runtime role from step 10. <code>source_profile = kazi-dev-admin</code> means the CLI signs in through your admin SSO session, then switches to that role. <code>region</code> makes Sydney the default. Add this block to the end of the file, in an editor (for example <code>nano ~/.aws/config</code>) or with the command after it:</p>
+      <pre>[profile kazi-dev-apa]
+role_arn = arn:aws:iam::456015013426:role/kazi-dev-apa-runtime
+source_profile = kazi-dev-admin
+region = ap-southeast-2</pre>
+      <pre>$ cat &gt;&gt; ~/.aws/config &lt;&lt;'CFG'
+
+[profile kazi-dev-apa]
+role_arn = arn:aws:iam::456015013426:role/kazi-dev-apa-runtime
+source_profile = kazi-dev-admin
+region = ap-southeast-2
+CFG</pre>
+      <p class="substep"><strong>1. Prove you are the runtime role:</strong></p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws sts get-caller-identity</pre>
+      <p class="subexpect">expect an <code>assumed-role/kazi-dev-apa-runtime/…</code> ARN in account 456015013426. The session lasts at most one hour and renews from your SSO session</p>
+      <p class="substep"><strong>2. Prove it is not an administrator:</strong></p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws iam list-users</pre>
+      <p class="subexpect">expect <code>AccessDenied</code>: that failure is the point</p>
+      <p>Don’t create a prod runtime profile: nothing runs in prod. If the budget brake (the platform’s guard that freezes dev and prod when the month’s spend reaches $5) is ever attached, it freezes this role too, so a runaway agent stops spending.</p>
+    </div>
+
+    <div class="step"><h4><span class="n">12</span>Spike C: prove Step Functions can hand work to your Mac</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: none needed · Commit: nothing yet (step 13 commits the worker script)</p>
+      <p><strong>What you’re doing and why.</strong> In Phases 1 to 7, the pipeline’s code runs on your Mac, while a Step Functions workflow in the cloud decides when each part runs (ADR-012). This step tests that link once, with a tiny example, so a problem shows up now and not in Phase 1. It is the third spike, Spike C.</p>
+      <ul class="prose">
+        <li><strong>The state machine</strong> <code>kazi-dev-apa-spike</code> is the Step Functions workflow you deployed in step 10. It has one step, which creates a task for a worker and waits for the reply.</li>
+        <li><strong>An execution</strong> is one run of that state machine. It has 60 seconds to finish, or it ends as <code>TIMED_OUT</code>.</li>
+        <li><strong>The Activity</strong> <code>kazi-dev-apa-spike</code> is a small queue inside Step Functions. The execution’s task waits there until a worker collects it.</li>
+        <li><strong>The worker script</strong> <code>spike_worker.py</code> is a small Python program you run on your Mac. It asks the Activity for a task, reports success and stops. It only makes outgoing calls to AWS, so your Mac needs no open port. Phase 1 extends it into the pipeline’s worker.</li>
+      </ul>
+      <p class="substep"><strong>1. Write the worker script:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa</pre>
+      <p>Create <code>scripts/spike_worker.py</code> in that folder, so it lands in <code>projects/apa/scripts/</code> and not in the repo root’s <code>scripts/</code>. Add the pieces below in order. The whole script follows them, so you can check yours.</p>
+      <p><strong>What it is, and what it uses.</strong> The docstring says what the script does and how to run it. Then come the imports: <code>json</code>, <code>os</code> and <code>socket</code> from Python itself, for the task’s data, the environment variable and your Mac’s name; <code>boto3</code> to call AWS; and botocore’s <code>Config</code> to set a time-out.</p>
+      <pre>"""Spike C (ADR-012): serve one task from the cloud state machine, then exit.
+
+The worker only dials out: it long-polls the Activity and reports back.
+Run from projects/apa:  APA_SPIKE_ACTIVITY_ARN=... uv run python -m scripts.spike_worker
+"""
+
+import json
+import os
+import socket
+
+import boto3
+from botocore.config import Config</pre>
+      <p><strong>Where the task waits.</strong> The worker reads the Activity’s ARN from the environment variable <code>APA_SPIKE_ACTIVITY_ARN</code>, because this project never writes resource names into code. If the variable isn’t set, the script stops with a <code>KeyError</code>.</p>
+      <pre>ACTIVITY_ARN = os.environ["APA_SPIKE_ACTIVITY_ARN"]</pre>
+      <p><strong>The Step Functions client.</strong> <code>GetActivityTask</code> waits up to 60 seconds for a task before it answers, and boto3 stops waiting for an answer after 60 seconds by default, so this client waits 70.</p>
+      <pre># GetActivityTask holds the connection open for up to 60 s, so wait longer than that.
+sfn = boto3.client("stepfunctions", config=Config(read_timeout=70))</pre>
+      <p><strong>The loop.</strong> The worker asks the Activity for a task, naming your Mac as the worker. An answer with no <code>taskToken</code> means 60 seconds passed with no task, so it asks again. When a task arrives, it prints the task’s input, replies with <code>send_task_success</code> and the task’s token, and stops.</p>
+      <pre>while True:
+    print("polling", ACTIVITY_ARN)
+    task = sfn.get_activity_task(activityArn=ACTIVITY_ARN, workerName=socket.gethostname())
+    if not task.get("taskToken"):  # 60 s passed with no work: poll again
+        continue
+    print("got task, input:", task["input"])
+    output = {"message": "hello from the Mac", "input": json.loads(task["input"])}
+    sfn.send_task_success(taskToken=task["taskToken"], output=json.dumps(output))
+    print("sent SendTaskSuccess")
+    break</pre>
+      <p>The whole script, to check yours against:</p>
+      <pre>"""Spike C (ADR-012): serve one task from the cloud state machine, then exit.
+
+The worker only dials out: it long-polls the Activity and reports back.
+Run from projects/apa:  APA_SPIKE_ACTIVITY_ARN=... uv run python -m scripts.spike_worker
+"""
+
+import json
+import os
+import socket
+
+import boto3
+from botocore.config import Config
+
+ACTIVITY_ARN = os.environ["APA_SPIKE_ACTIVITY_ARN"]
+
+# GetActivityTask holds the connection open for up to 60 s, so wait longer than that.
+sfn = boto3.client("stepfunctions", config=Config(read_timeout=70))
+
+while True:
+    print("polling", ACTIVITY_ARN)
+    task = sfn.get_activity_task(activityArn=ACTIVITY_ARN, workerName=socket.gethostname())
+    if not task.get("taskToken"):  # 60 s passed with no work: poll again
+        continue
+    print("got task, input:", task["input"])
+    output = {"message": "hello from the Mac", "input": json.loads(task["input"])}
+    sfn.send_task_success(taskToken=task["taskToken"], output=json.dumps(output))
+    print("sent SendTaskSuccess")
+    break</pre>
+      <p class="substep"><strong>2. Start a Step Functions execution, then run the worker within 60 seconds:</strong></p>
+      <p>Run the commands below in the same terminal window: the worker reads the variable that the first one sets. <code>AWS_PROFILE=kazi-dev-apa</code> runs <code>start-execution</code> and the worker as the runtime role from step 11.</p>
+      <p>Store the Activity’s ARN (Amazon Resource Name, its address in AWS) in the variable the worker reads:</p>
+      <pre>$ export APA_SPIKE_ACTIVITY_ARN=arn:aws:states:ap-southeast-2:456015013426:activity:kazi-dev-apa-spike</pre>
+      <p>Start an execution. It creates a task in the Activity and waits, and its 60 seconds start now:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
+    --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-spike --region ap-southeast-2</pre>
+      <p>Run the worker. It collects the task and replies, so the execution finishes:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run python -m scripts.spike_worker</pre>
+      <p class="subexpect">expect the worker to print <code>got task</code>, then <code>sent SendTaskSuccess</code>. It handles one task and stops, so start one execution at a time. Copy the <code>executionArn</code> that <code>start-execution</code> printed, and check how the execution ended:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions describe-execution --execution-arn &lt;executionArn&gt; --query status --region ap-southeast-2</pre>
+      <p class="subexpect">expect <code>"SUCCEEDED"</code>. The Step Functions console shows the same</p>
+      <p class="substep"><strong>3. Now try it without the worker:</strong></p>
+      <p>This proves the other half: with no worker, the execution ends visibly instead of waiting forever. Start one more execution, and don’t run the worker:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
+    --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-spike --region ap-southeast-2</pre>
+      <p>Wait a little over 60 seconds, then check how it ended, with the new <code>executionArn</code>:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions describe-execution --execution-arn &lt;executionArn&gt; --query status --region ap-southeast-2</pre>
+      <p class="subexpect">expect <code>"TIMED_OUT"</code>: the whole execution ran out of time because no worker took the task. Note both results, because step 13 writes them into ADR-012</p>
+    </div>
+
+    <div class="step"><h4><span class="n">13</span>Remove the hello Lambda and the Spike C resources, keep the foundation (PR 4)</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/apa-foundation-cleanup</code> (new) · Commit: yes, as PR 4</p>
+      <p><strong>What you’re doing and why.</strong> You remove what only Phase 0 needed: the hello Lambda and the Spike C resources in AWS. You keep the foundation stack, which holds the runtime role, and you commit the Spike C worker script, because Phase 1 builds the real worker from it. Deleting a resource from a template deletes it from AWS, and the pipeline does that for you. That is the other half of the proof: you can turn things off.</p>
+      <p class="substep"><strong>1. Start a branch and delete the hello function’s code:</strong></p>
+      <p><code>git rm -r</code> deletes the folder and stages the deletion. Leave <code>projects/apa/scripts/spike_worker.py</code> where it is: you commit it in sub-step 4. Once this pull request deploys, the spike’s Activity no longer exists, so the script can’t run as it is. Phase 1 extends it into the pipeline’s worker, which polls the pipeline’s own Activities.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/apa-foundation-cleanup
+$ git rm -r projects/apa/src/hello</pre>
+      <p class="substep"><strong>2. Trim the foundation template:</strong></p>
+      <p>Make two changes in <code>projects/apa/stacks/00-foundation/template.yml</code>.</p>
+      <p><strong>Shorten the description.</strong> The stack will hold only the runtime role and the placeholder, so replace the <code>Description</code> with:</p>
+      <pre>Description: &gt;-
+  APA foundation: the dev-only runtime role the Mac runs as (ADR-004).
+  Never delete this stack: every later phase uses the runtime role.</pre>
+      <p><strong>Delete the Phase 0 part.</strong> Delete everything from the <code># --- Phase 0 only</code> line to the end of the file. That removes the hello Lambda and the Spike C resources, and keeps the runtime role and the placeholder.</p>
+      <p>The whole file now, to check yours against:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA foundation: the dev-only runtime role the Mac runs as (ADR-004).
+  Never delete this stack: every later phase uses the runtime role.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+
+Conditions:
+  IsDev: !Equals [!Ref Environment, dev]
+
+Resources:
+  # The role the Mac assumes as the kazi-dev-apa profile. Dev only: nothing runs in prod.
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Condition: IsDev
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-runtime'
+      Description: Scoped runtime role for the APA code on the Mac. Never IAM, CloudFormation or approvals writes.
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'
+            Action: 'sts:AssumeRole'
+            Condition:
+              ArnLike:
+                'aws:PrincipalArn': !Sub 'arn:aws:iam::${AWS::AccountId}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_AdministratorAccess_*'
+      Policies:
+        - PolicyName: runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: InvokeTheTwoModels
+                Effect: Allow
+                Action:
+                  - 'bedrock:InvokeModel'
+                  - 'bedrock:InvokeModelWithResponseStream'
+                Resource:
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0'
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0'
+              - Sid: WorkerCallsOnThisProject
+                Effect: Allow
+                Action:
+                  - 'states:GetActivityTask'
+                  - 'states:StartExecution'
+                  - 'states:DescribeExecution'
+                Resource:
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:execution:${OrgPrefix}-${Environment}-apa-*:*'
+              - Sid: TaskTokenCallsTakeNoResource
+                Effect: Allow
+                Action:
+                  - 'states:SendTaskSuccess'
+                  - 'states:SendTaskFailure'
+                  - 'states:SendTaskHeartbeat'
+                Resource: '*'
+
+  # A stack must create at least one resource, and prod creates no role. Costs nothing.
+  Placeholder:
+    Type: AWS::CloudFormation::WaitConditionHandle</pre>
+      <p class="substep"><strong>3. Record Spike C in ADR-012:</strong></p>
+      <p>Write the step 12 results in <code>projects/apa/docs/adr/adr-012-activities-worker.md</code>, for example “Spike C passed, 10 Dec 2026: SUCCEEDED with the worker, TIMED_OUT after 60 s without it”. It ships in this pull request.</p>
+      <p class="substep"><strong>4. Check, commit, push, open the pull request and merge it:</strong></p>
+      <p><code>git add -A projects/apa</code> stages every change in the project, including the worker script. <code>git status</code> must show <code>template.yml</code> and <code>adr-012-activities-worker.md</code> modified, <code>src/hello/app.py</code> deleted, and <code>scripts/spike_worker.py</code> added.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint projects/apa/stacks/*/template.yml
+$ git add -A projects/apa
+$ git status --short
+$ git commit -m "apa: remove the hello Lambda and Spike C resources, keep the spike worker, record Spike C in ADR-012"
+$ git push -u origin feature/apa-foundation-cleanup</pre>
+      <p class="subexpect">the previews show <code>Remove</code> rows for those resources, with the script’s warning. After merging and approving prod, the foundation stack holds only the runtime role (in dev) and the placeholder</p>
+      <p class="substep"><strong>5. Check what is left:</strong></p>
+      <p>This lists what is left in the foundation stack in each account, using your read-only profiles.</p>
+      <pre>$ for env in dev prod; do
+    aws cloudformation describe-stack-resources --stack-name kazi-$env-apa-foundation \
+      --query 'StackResources[].LogicalResourceId' --output text --region ap-southeast-2 --profile kazi-$env-readonly
+  done</pre>
+      <p class="subexpect">expect <code>Placeholder</code> and <code>RuntimeRole</code> for dev, and only <code>Placeholder</code> for prod</p>
+      <p>Never delete the foundation stack itself: it holds the runtime role every later phase uses.</p>
+      <div class="why"><span class="kicker">Why deploy something just to delete it</span><p>It is the cheapest proof the whole chain works. If it fails, the failure is in the plumbing, and you fix plumbing now, not in Phase 1 while also debugging a data pipeline.</p></div>
+      <div class="expect"><span class="kicker">You should see</span><p>If a deploy fails, open the stack’s Events tab in CloudFormation: it names the exact failing resource and the missing permission. A first-deploy failure leaves <code>ROLLBACK_COMPLETE</code>: delete that stack with the admin profile (<a href="../../../../docs/runbooks.md#a-deploy-failed">runbook: A deploy failed</a>), fix the cause, and run the deploy again.</p></div>
+    </div>
+
+    <h3>Check yourself — Phase 0 is done when all of these are true</h3>
+    <ul class="check">
+      <li>From <code>projects/apa</code>, <code>uv run python -c "import boto3, strands; print('ok')"</code> prints <code>ok</code>, and <code>uv run pytest</code> runs (even with no tests).</li>
+      <li>Local Postgres answers <code>psql</code> (via <code>docker compose exec</code>) and <code>CREATE EXTENSION vector</code> has run.</li>
+      <li><code>aws sts get-caller-identity</code> with <code>kazi-dev-admin</code> shows 456015013426; with <code>kazi-dev-apa</code> it shows the runtime role, and <code>iam list-users</code> is denied.</li>
+      <li>The Phase 0 platform change is merged and deployed by hand in dev and prod.</li>
+      <li>Spike A (credits), Spike B (Nova and Titan IDs) and Spike C (worker SUCCEEDED, and a visible timeout without it) are written down.</li>
+      <li>The hello Lambda deployed through <em>Deploy apa</em>, was invoked, and was removed by a PR; the foundation keeps the runtime role and the placeholder.</li>
+      <li><code>projects/apa/scripts/spike_worker.py</code> is on <code>main</code>, ready for Phase 1.</li>
+      <li>All twelve ADRs are in <code>projects/apa/docs/adr/</code> on <code>main</code>.</li>
+    </ul>
+    <div class="callout warn">
+      <span class="kicker">Watch out</span>
+      <ul class="prose" style="margin-top:6px">
+        <li>Wrong region is the #1 time-waster: check that the console says “Sydney” before you create anything.</li>
+        <li>Never commit <code>.env</code>, keys or <code>aws configure</code> output.</li>
+        <li>A template over 51,200 bytes can’t be previewed, because the preview script sends it in the request body. That is why this project has one stack per phase.</li>
+        <li>Preview passing doesn’t prove the service role may create something. Only the deploy proves that.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+<nav class="docnav" aria-label="Previous and next page">
+  <a href="Overview.html">← Overview</a>
+  <a href="Phase_1.html">Phase 1 →</a>
+</nav>
+
+<footer>
+  <p class="kicker">Agentic Pipeline Assurance — Learning Guide v3.4 — 11 Dec 2026</p>
+  <p style="margin-top:8px;font-size:14px;color:var(--muted)">Companion to the <em>Build Plan v2.4</em> (12 ADRs; ADR-011 and ADR-012 draft until the plan is approved), built on the repo setup guide. The plan is the map — architecture, decisions, cost model. This guide is the route — one step at a time, with the why attached.</p>
+</footer>
+</div>
+</body></html>
