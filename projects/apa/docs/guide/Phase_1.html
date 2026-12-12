@@ -1,0 +1,1806 @@
+<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agentic Pipeline Assurance — Learning Guide · Phase 1</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Patrick+Hand&family=Permanent+Marker&display=swap">
+<style>
+:root{
+  --bg:#EEF0EE; --board:#FCFCF9; --sys:#E8ECEE; --ink:#1D2433; --muted:#566170; --line:#CDD2D6;
+  --agent:#2457C5; --agent-soft:#DCE7FB; --ok:#17803F; --ok-soft:#D8F0E1;
+  --bad:#CC3326; --bad-soft:#FADFDA; --warn:#8F5B00; --warn-soft:#FBEBC8;
+  --note:#FFE680; --note-ink:#2E2800;
+  --font-display:'Permanent Marker','Marker Felt','Comic Sans MS',cursive;
+  --font-hand:'Patrick Hand','Segoe Print','Comic Sans MS',cursive;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1714; --board:#15231E; --sys:#1F3029; --ink:#EDEFE8; --muted:#A6B5AD; --line:#2E4239;
+    --agent:#8DBBFF; --agent-soft:#1B3050; --ok:#7EE0A0; --ok-soft:#16392A;
+    --bad:#FF8D7B; --bad-soft:#4A211B; --warn:#EBB24D; --warn-soft:#382B0D;
+    --note:#F2D96B; --note-ink:#2A2300; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--font-body);padding:28px max(16px,env(safe-area-inset-left,0px)) 48px max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1020px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:44px}
+h1,h2,h3,p,ol,ul,dl,dd,table{margin:0}
+ul,ol{padding:0;list-style:none}
+.kicker{font:500 12px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font:400 clamp(30px,5vw,46px)/1.1 var(--font-display);text-wrap:balance;margin-top:10px}
+h2{font:400 clamp(22px,3.4vw,30px)/1.2 var(--font-display);text-wrap:balance;margin-top:8px}
+h3{font:600 17px/1.3 var(--font-body);margin-top:20px}
+.lede{margin-top:16px;max-width:66ch;font-size:17px}
+.prose{max-width:68ch}
+.prose p+p{margin-top:12px}
+.prose li{margin-top:8px;padding-left:18px;position:relative}
+.prose li::before{content:"—";position:absolute;left:0;color:var(--muted)}
+section{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.sk{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board)}
+.box{padding:18px clamp(14px,3vw,24px)}
+.box p+p{margin-top:10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font:500 13px/1.5 var(--font-mono);color:var(--muted)}
+.meta b{color:var(--ink)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font:500 12px/1.4 var(--font-mono)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.agent{background:var(--agent-soft);color:var(--agent)}
+.callout{padding:14px 16px;border:1.5px dashed var(--agent);border-radius:8px}
+.callout.warn{border-color:var(--warn)}
+.callout.bad{border-color:var(--bad)}
+.callout.ok{border-color:var(--ok)}
+.callout .kicker{color:var(--agent)}
+.callout.warn .kicker{color:var(--warn)}
+.callout.bad .kicker{color:var(--bad)}
+.callout.ok .kicker{color:var(--ok)}
+table.rows{border-collapse:collapse;width:100%;font-size:14px}
+table.rows th{text-align:left;font:500 12px/1.4 var(--font-mono);color:var(--muted);padding:8px 10px;border-bottom:1.5px solid var(--ink)}
+table.rows td{padding:9px 10px;vertical-align:top;border-bottom:1px solid var(--line)}
+table.rows td.mono,td.mono{font:400 13px/1.5 var(--font-mono)}
+.tablewrap{overflow-x:auto;background:var(--board);border:1.5px solid var(--ink);border-radius:8px;padding:4px 6px}
+pre{margin:6px 0 0;padding:12px 14px;background:var(--sys);border-radius:8px;font:400 12.5px/1.6 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
+.fig{background:var(--board);border:2px solid var(--ink);border-radius:8px 16px 8px 14px/14px 8px 16px 8px;padding:14px 6px 6px;overflow-x:auto}
+.fig svg{display:block;min-width:640px;width:100%;height:auto}
+.figcap{padding:10px 14px 12px;font-size:14px;color:var(--muted)}
+.figcap b{color:var(--ink)}
+.toc a{color:var(--agent);text-decoration:none}
+.toc li{margin-top:6px}
+.docnav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.docnav a{font:500 12px/1.4 var(--font-mono);padding:7px 11px;border:1.5px solid var(--line);border-radius:999px;color:var(--muted);text-decoration:none;background:var(--board)}
+.docnav a:hover{color:var(--ink);border-color:var(--ink)}
+.docnav a[aria-current]{color:var(--board);background:var(--ink);border-color:var(--ink)}
+.phase{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board);padding:18px clamp(14px,3vw,24px)}
+.phase h3{margin-top:0}
+.phase .meta{margin-top:8px}
+.check li{margin-top:8px;padding-left:26px;position:relative}
+.check li::before{content:"☐";position:absolute;left:0;color:var(--muted)}
+.step{border-left:3px solid var(--agent);padding:2px 0 2px 16px;margin-top:18px}
+.step h4{font:600 15.5px/1.35 var(--font-body);margin:0}
+.step h4 .n{display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--agent);color:#fff;font:600 13px/26px var(--font-mono);margin-right:8px}
+.step p{margin-top:8px;max-width:68ch}
+.step pre{margin-top:10px}
+.step .substep{margin-top:14px;font-weight:600}
+.step .subexpect{margin-top:6px;font-size:14.5px;color:var(--muted)}
+.state{width:fit-content;max-width:68ch;margin-top:8px;padding:5px 12px;border-radius:8px;background:var(--sys);font-size:14px}
+.why{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--agent);border-radius:8px;background:var(--agent-soft)}
+.why .kicker{color:var(--agent)}
+.why p{margin-top:6px;font-size:14.5px}
+.expect{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--ok);border-radius:8px;background:var(--ok-soft)}
+.expect .kicker{color:var(--ok)}
+.expect p{margin-top:6px;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--sys);color:var(--muted);font:500 12px/1.7 var(--font-mono)}
+.chip.learn{background:var(--agent-soft);color:var(--agent)}
+@media (max-width:760px){.meta{gap:6px 14px}}
+
+/* ---- Figures: phone layouts, phase links ---- */
+.fig svg.fig-tall{display:none}
+@media (max-width:760px){
+  .fig svg.fig-wide{display:none}
+  .fig svg.fig-tall{display:block;min-width:0;max-width:440px;margin:0 auto}
+}
+.fig a.plink{cursor:pointer}
+.fig a.plink rect{transition:stroke-width .15s}
+.fig a.plink:hover rect{stroke-width:2.6}
+.fig a.plink:focus{outline:none}
+.fig a.plink:focus-visible rect{stroke:var(--agent);stroke-width:3}
+
+/* ---- Step-through panel (shared with the Build Plan) ---- */
+/* ---- Step-through figures (Figure 2b approval path, Figure 4 sequence) ---- */
+.fig.stepfig{padding:0;overflow:clip}
+.fig.stepfig svg{min-width:0}
+.fig.stepfig .sp-hdr svg,.fig.stepfig .seqwrap svg{width:auto;max-width:none}
+.stepper{outline:none}
+.sp-panel{background:var(--board);border-bottom:1.5px solid var(--line);border-radius:6px 14px 0 0/12px 6px 0 0}
+.sp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 16px 6px}
+.sp-title{font:600 15px/1.3 var(--font-body)}
+.sp-sub{font-size:13px;color:var(--muted)}
+.sp-opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.seg{display:inline-flex;align-items:center;gap:8px;font:600 11px/1 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.seg .sw-wrap{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--board);color:var(--muted);font:600 12.5px/1 var(--font-body);letter-spacing:0;text-transform:none;padding:0 12px;min-height:34px;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--board)}
+.seg button:focus-visible,.sp-btn:focus-visible,.chap:focus-visible,.sp-more:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+.sp-chapters{display:flex;gap:6px;padding:4px 16px 10px;overflow-x:auto;scrollbar-width:none}
+.sp-chapters::-webkit-scrollbar{display:none}
+.chap{flex:1 0 auto;min-width:92px;min-height:44px;border:1.5px solid var(--line);background:var(--board);border-radius:10px;padding:6px 9px 7px;text-align:left;cursor:pointer;font-family:var(--font-body);color:var(--muted)}
+.chap .cname{display:block;font-size:12.5px;font-weight:600;white-space:nowrap}
+.chap .dots{display:flex;gap:3px;margin-top:6px}
+.chap .dots i{height:4px;flex:1;min-width:7px;border-radius:4px;background:var(--line)}
+.chap .dots i.done{background:var(--agent);opacity:.4}
+.chap .dots i.cur{background:var(--agent)}
+.chap.on{border-color:var(--agent);color:var(--ink);box-shadow:0 0 0 3px var(--agent-soft)}
+.sp-now{display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:start;padding:12px 16px;background:var(--sys);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sp-time{font:700 20px/1 var(--font-mono);color:var(--ink)}
+.sp-time small{display:block;margin-top:5px;font:600 11px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sp-ttl{font:700 16px/1.25 var(--font-body)}
+.sp-short{font-size:15px;margin-top:4px}
+.sp-more{appearance:none;border:0;background:none;color:var(--agent);font:600 13px var(--font-body);padding:2px 0;margin-top:4px;min-height:30px;cursor:pointer}
+.sp-more::before{content:"＋ "}
+.sp-more[aria-expanded="true"]::before{content:"－ "}
+.sp-full{margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:75ch}
+.sp-ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
+.sp-ctrl .spacer{flex:1}
+.sp-btn{appearance:none;border:1.5px solid var(--line);background:var(--board);color:var(--ink);min-height:40px;padding:0 16px;border-radius:999px;font:600 14px/1 var(--font-body);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.sp-btn.primary{background:var(--ink);border-color:var(--ink);color:var(--board)}
+.sp-btn:disabled{opacity:.45;cursor:default}
+.sp-btn:active{transform:translateY(1px)}
+.sp-speedcycle{display:none}
+.sp-cd{height:3px;background:var(--sys)}
+.sp-cd i{display:block;height:100%;width:0;background:var(--agent)}
+.sp-hdr{overflow:hidden;background:var(--board)}
+.sp-hdr svg,.sp-wrap svg{display:block}
+.sp-wrap{position:relative;overflow:auto;overscroll-behavior:contain;background:var(--board)}
+.sp-wrap.seqwrap{max-height:clamp(300px,calc(100svh - 300px),640px)}
+.sp-fresh{animation:spIn .28s ease-out}
+@keyframes spIn{from{opacity:0}to{opacity:1}}
+
+/* Phones */
+@media (max-width:760px){
+  .sp-head{padding:10px 12px 4px}
+  .sp-head .sp-titles{display:none}
+  .sp-head .sp-speed{display:none}
+  .sp-chapters{padding:4px 12px 8px}
+  .chap{min-width:82px;padding:5px 8px 6px}
+  .sp-now{grid-template-columns:1fr;gap:2px;padding:10px 14px}
+  .sp-time{display:flex;gap:10px;align-items:baseline;font-size:14px}
+  .sp-time small{margin-top:0}
+  .sp-ttl{font-size:15px}
+  .sp-short{font-size:14px}
+  .sp-ctrl{padding:8px 12px;gap:6px;flex-wrap:nowrap}
+  .sp-btn.icon{padding:0;width:42px;justify-content:center;font-size:16px}
+  .sp-btn .lbl{display:none}
+  .sp-speedcycle{display:inline-flex;padding:0 12px;font-size:13px}
+  .sp-head.only-speed{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .node.arrive rect{animation:none}
+  .sp-fresh{animation:none}
+}
+/* ---- What each phase adds (build map) ---- */
+.sp-go{display:inline-block;margin-top:6px;font:600 13px var(--font-body);color:var(--agent);text-decoration:none;min-height:30px;line-height:30px}
+.sp-go:hover{text-decoration:underline}
+.sp-go[hidden]{display:none}
+.sp-wrap.bmwrap{max-height:clamp(320px,calc(100svh - 290px),760px)}
+.bm{padding:6px 16px 16px}
+.bm-layer{display:grid;grid-template-columns:128px minmax(0,1fr);gap:4px 12px;align-items:start;padding:10px 0;border-top:1.5px dashed var(--line)}
+.bm-layer:first-child{border-top:0}
+.bm-layer.ground{border-bottom:3px solid var(--ink);border-radius:0 0 2px 2px}
+.bm-label{font:500 11px/1.3 var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding-top:9px}
+.bm-bricks{display:flex;flex-wrap:wrap;gap:6px}
+.bk{appearance:none;display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:4px 10px 4px 5px;border:1.5px solid var(--ink);border-radius:8px;background:var(--board);color:var(--ink);font:500 12.5px/1.2 var(--font-body);text-align:left;cursor:pointer;transition:opacity .3s,background-color .3s,border-color .3s,box-shadow .3s}
+.bk.mono .bk-t{font-family:var(--font-mono);font-size:11.5px}
+.bk-n{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--sys);color:var(--muted);font:700 10.5px/1 var(--font-mono);transition:background-color .3s,color .3s}
+.bk.st-todo{border-style:dashed;border-color:var(--line);background:transparent;color:var(--muted)}
+.bk.st-todo .bk-t{opacity:.6}
+.bk.st-todo .bk-n{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.bk.st-now{border-color:var(--agent);background:var(--agent-soft);box-shadow:0 0 0 2px var(--agent-soft);font-weight:600;animation:bkPop .55s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(var(--k, 0) * 90ms)}
+.bk.st-now .bk-n{background:var(--agent);color:var(--board)}
+.bk:hover{border-color:var(--agent)}
+.bk:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+@keyframes bkPop{from{opacity:0;transform:translateY(6px) scale(.86)}to{opacity:1;transform:none}}
+@media (max-width:760px){
+  .bm{padding:4px 12px 14px}
+  .bm-layer{grid-template-columns:minmax(0,1fr);gap:6px;padding:9px 0}
+  .bm-label{padding-top:0}
+  .bm-layer{padding:8px 0}
+  .bm-bricks{gap:5px}
+  .bk{font-size:12px;min-height:28px;padding:3px 9px 3px 4px;gap:6px}
+  .bk-n{width:18px;height:18px;font-size:10px}
+  .bk.mono .bk-t{font-size:10.5px}
+}
+@media (prefers-reduced-motion: reduce){ .bk.st-now{animation:none} }
+</style>
+<div class="wrap">
+
+<header>
+  <nav class="docnav" aria-label="Project documents">
+    <a href="../../../../docs/Repo_Setup.html">0 · Repo setup</a>
+    <a href="../1_Architecture_Agentic_AI_Pipeline.html">1 · Architecture</a>
+    <a href="../2_Plan_Agentic_AI_Pipeline.html">2 · Build plan</a>
+    <a href="Overview.html" aria-current="page">3 · Learning guide</a>
+  </nav>
+  <nav class="docnav" aria-label="Learning guide pages">
+    <a href="Overview.html">Overview</a>
+    <a href="Phase_0.html">Phase 0</a>
+    <a href="Phase_1.html" aria-current="page">Phase 1</a>
+    <a href="Phase_2.html">Phase 2</a>
+    <a href="Phase_3.html">Phase 3</a>
+    <a href="Phase_4.html">Phase 4</a>
+    <a href="Phase_5.html">Phase 5</a>
+    <a href="Phase_6.html">Phase 6</a>
+    <a href="Phase_7.html">Phase 7</a>
+    <a href="Phase_8.html">Phase 8</a>
+    <a href="Appendix.html">Appendix</a>
+  </nav>
+  <p class="kicker">Learning guide &middot; v3.4</p>
+  <h1>Learning guide &middot; Phase 1</h1>
+</header>
+
+<section aria-labelledby="p1-h">
+  <div>
+    <p class="kicker">Phase 1 &middot; 2 weeks &middot; &lt; $1</p>
+    <h2 id="p1-h">The pipeline, no agents: make the load fail properly</h2>
+  </div>
+  <div class="phase">
+    <h3>The idea</h3>
+    <div class="prose" style="margin-top:8px">
+      <p>Agents are useless without a system to look after. So first you build that system, with no agent in it:</p>
+      <ul>
+        <li><strong>A nightly load that works.</strong> Each night the source system drops a CSV file in S3, and the load copies it into the <code>customers</code> table in Postgres.</li>
+        <li><strong>A cloud state machine that drives it.</strong> Step Functions stays in the cloud, and a small worker on your Mac does the work it hands out, as Spike C proved (ADR-012).</li>
+        <li><strong>A way to break it on demand</strong>, exactly as the walkthrough describes. The walkthrough is the story this project is built from: at 02:14 the nightly load fails because the source system renamed a column. If you can’t make that failure happen on demand, you can’t test whether an agent can fix it.</li>
+      </ul>
+    </div>
+    <div class="chips"><span class="chip learn">You will learn</span><span class="chip">S3</span><span class="chip">Step Functions Activities</span><span class="chip">EventBridge Scheduler</span><span class="chip">ETL</span></div>
+    <div class="callout" style="margin-top:14px">
+      <span class="kicker">Phase 1 is five pull requests</span>
+      <ul class="prose" style="margin-top:6px">
+        <li><strong>PR 5</strong> (step 1): a platform change, so the pipeline may create EventBridge schedules.</li>
+        <li><strong>PR 6</strong> (step 2): the pipeline stack, <code>01-pipeline</code>: the raw bucket, the Activities, the state machine and the schedule, which starts disabled. It also lets the runtime role use the bucket.</li>
+        <li><strong>PR 7</strong> (step 8): the pipeline’s code from steps 3 to 7: the seeder, the load, the publisher and the worker.</li>
+        <li><strong>PR 8 and PR 9</strong> (step 9): switch the schedule on in dev for one night, then off again.</li>
+      </ul>
+      <p style="margin-top:8px">Merge each pull request before you start the next. Steps 3 to 7 work on one branch, <code>feature/phase-1-pipeline</code>, which step 8 sends as one pull request.</p>
+    </div>
+
+    <div class="step"><h4><span class="n">1</span>Let the pipeline create the schedule (PR 5, a platform change)</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/platform-scheduler</code> (new) · Commit: yes, as PR 5</p>
+      <p><strong>What you’re doing and why.</strong> Step 2 creates a schedule with <strong>EventBridge Scheduler</strong>, the AWS service that starts something at a set time: here, the pipeline at 02:00 each night. The pipeline’s service role may not create schedules yet, so you add that permission in a pull request of its own and deploy it yourself, as you did for Lambda, logs and Step Functions in Phase 0 step 9.</p>
+      <ul class="prose">
+        <li>Everything else step 2 creates is already allowed: S3 buckets from the start, and Step Functions since Phase 0.</li>
+        <li>The schedule starts the state machine through a role of its own. That needs nothing new: the platform already lets stacks create roles named <code>kazi-&lt;env&gt;-…</code> that carry the permissions boundary.</li>
+      </ul>
+      <p class="substep"><strong>1. Start a branch and add the statement to the service role:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/platform-scheduler</pre>
+      <p>Open <code>bootstrap/workload/pipeline-identity.yml</code> and add the statement below to the service role’s <code>stack-resources</code> policy, after <code>StepFunctionsForThisEnvironment</code>, the last one you added in Phase 0. It lets CloudFormation create, change and delete schedules whose names start <code>kazi-&lt;env&gt;-</code>. The <code>*</code> after <code>schedule/</code> stands for the schedule group, a named set of schedules, so a schedule in any group is allowed.</p>
+      <pre>              - Sid: SchedulesForThisEnvironment
+                Effect: Allow
+                Action: 'scheduler:*'
+                Resource: !Sub 'arn:aws:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/*/${OrgPrefix}-${Environment}-*'</pre>
+      <p class="substep"><strong>2. Check it, then commit it on its own:</strong></p>
+      <p>cfn-lint checks the template for mistakes. No output means it passed.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint bootstrap/workload/pipeline-identity.yml</pre>
+      <p>Then commit and push. <code>git status</code> must list only <code>pipeline-identity.yml</code>.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add bootstrap/workload/pipeline-identity.yml
+$ git status --short
+$ git commit -m "platform: let the pipeline create EventBridge schedules"
+$ git push -u origin feature/platform-scheduler</pre>
+      <p>Open the pull request and merge it. It changes <code>bootstrap/</code>, so its previews check every project, and merging deploys nothing.</p>
+      <p class="substep"><strong>3. Deploy it by hand in dev and prod:</strong></p>
+      <p>Follow step 4 of the widening procedure near the top of this guide. It updates <code>main</code>, signs you in and deploys the platform stack <code>kazi-pipeline-identity</code> with your admin profiles, dev first.</p>
+      <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>
+    </div>
+
+    <div class="step"><h4><span class="n">2</span>Build the pipeline stack: raw bucket, Activities, state machine, schedule (PR 6)</h4>
+      <p class="state">Folder: repo root, then <code>projects/apa</code> for <code>.env</code> · Branch: <code>feature/phase-1-stack</code> (new) · Commit: the stack files, as PR 6 (never <code>.env</code>)</p>
+      <p><strong>What you’re doing and why.</strong> You create the pipeline’s AWS side as a new stack, <code>01-pipeline</code>, in a pull request of its own. It goes first, so the code you write in steps 3 to 7 has something real in AWS to talk to. Like <code>00-foundation</code>, the stack is a folder, <code>projects/apa/stacks/01-pipeline/</code>, with three files: <code>template.yml</code> for the resources, and <code>dev.json</code> and <code>prod.json</code> for the values in each account. It holds:</p>
+      <ul class="prose">
+        <li><strong>The raw bucket</strong>, where the (simulated) source system drops each night’s file.</li>
+        <li><strong>Two Activities</strong>, one for the load and one for the publish, where tasks wait for the worker on your Mac.</li>
+        <li><strong>The state machine</strong> <code>kazi-&lt;env&gt;-apa-pipeline</code>, which runs the load, then the publish, and takes a failure path when the load fails.</li>
+        <li><strong>The schedule</strong>, which starts the state machine at 02:00 each night. It starts disabled.</li>
+      </ul>
+      <p>The same pull request lets the runtime role read and write the bucket. Then, once it has deployed, you put the stack’s values in <code>projects/apa/.env</code> for the code to read.</p>
+      <p class="substep"><strong>1. Start a branch:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-1-stack</pre>
+      <p class="substep"><strong>2. Write the pipeline template, one piece at a time:</strong></p>
+      <p>Create the folder <code>projects/apa/stacks/01-pipeline/</code> and, in it, the file <code>template.yml</code>. Add the pieces below in order, each at the end of the file. The whole file follows the last piece, so you can check yours.</p>
+      <p><strong>The parameters.</strong> <code>OrgPrefix</code> and <code>Environment</code> build every name, as in the foundation stack. <code>ScheduleState</code> switches the 02:00 schedule on or off. It is <code>DISABLED</code> unless a values file says otherwise, and only step 9 does that, in dev, for one night.</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA pipeline: the raw bucket the source system writes to, the Activities the
+  Mac worker serves (ADR-012), the state machine that runs the nightly load,
+  and its 02:00 schedule, disabled unless ScheduleState says otherwise.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+  ScheduleState:
+    Type: String
+    AllowedValues: [ENABLED, DISABLED]
+    Default: DISABLED
+    Description: The 02:00 schedule. ENABLED only for a test evening or the demo, and only in dev.
+
+Resources:</pre>
+      <p><strong>The raw bucket.</strong> The source system drops each night’s file here, as <code>raw/dt=YYYY-MM-DD/customers.csv</code>. A bucket’s name must be unique across all of AWS, so this one ends with the account ID and the region. Its settings follow the sample project’s bucket:</p>
+      <ul class="prose">
+        <li>The Guard rules, the platform’s policy checks in <em>Lint and policy scan</em>, require encryption, blocked public access and <code>UpdateReplacePolicy: Retain</code>.</li>
+        <li><code>DeletionPolicy: Delete</code> and no versioning, like every bucket on the platform (decision D13 in the repo’s <code>docs/decisions.md</code>).</li>
+        <li><code>BucketOwnerEnforced</code> switches off per-object permissions (ACLs), so only IAM policies decide who may read or write.</li>
+        <li>The lifecycle rule deletes each file 7 days after it lands: a file is only needed on its own night.</li>
+      </ul>
+      <pre>  # Where the source system drops each night's file: raw/dt=YYYY-MM-DD/customers.csv.
+  RawBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub '${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-after-7-days
+            Status: Enabled
+            ExpirationInDays: 7</pre>
+      <p><strong>The bucket’s policy.</strong> It refuses any request that doesn’t use HTTPS, as the sample project’s bucket does:</p>
+      <pre>  RawBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref RawBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt RawBucket.Arn
+              - !Sub '${RawBucket.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': 'false'</pre>
+      <p><strong>The two Activities.</strong> As in Spike C, an Activity is a queue inside Step Functions where a task waits until a worker collects it. The load and the publish get one each, so the worker can serve them side by side:</p>
+      <pre>  # The queues where the state machine's tasks wait until the worker on the Mac collects them.
+  LoadActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-load'
+
+  PublishActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-publish'</pre>
+      <p><strong>The state machine’s role.</strong> The same as Spike C’s: only Step Functions, acting for this account, can assume it, and handing tasks to Activities needs no permissions.</p>
+      <pre>  # Activity tasks need no permissions on the state machine's role, but a state machine must have one.
+  PipelineStateMachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline-sfn'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId</pre>
+      <p><strong>The state machine.</strong> It has five states:</p>
+      <div class="tablewrap" style="margin-top:10px"><table class="rows">
+        <tr><th>State</th><th>What it does</th><th>Then</th></tr>
+        <tr><td>Run load</td><td>A task in the load Activity</td><td>Publish. On any error, Publish-stale</td></tr>
+        <tr><td>Publish</td><td>A task in the publish Activity</td><td>Success</td></tr>
+        <tr><td>Publish-stale</td><td>The same task, after a failed load</td><td>Fail</td></tr>
+        <tr><td>Success, Fail</td><td>End the execution</td><td>—</td></tr>
+      </table></div>
+      <p>The first piece names the state machine and its role, and fills the two Activities’ ARNs into the definition (<code>DefinitionSubstitutions</code>). Each execution gets 30 minutes in total, the two 15-minute tasks it runs. As Spike C showed, only this execution-wide limit ends a run that no worker ever picks up, so a later phase that adds a state raises it by that state’s limit.</p>
+      <pre>  PipelineStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline'
+      StateMachineType: STANDARD
+      RoleArn: !GetAtt PipelineStateMachineRole.Arn
+      DefinitionSubstitutions:
+        LoadActivityArn: !Ref LoadActivity
+        PublishActivityArn: !Ref PublishActivity
+      Definition:
+        Comment: The nightly load. A failed load publishes the last good data as stale, then fails.
+        TimeoutSeconds: 1800   # every task's 900 added up; counts from the start, so it ends a run no worker picks up
+        StartAt: Run load
+        States:</pre>
+      <p><strong>The load.</strong> <code>Run load</code> hands a task to the load Activity and waits for the worker’s answer:</p>
+      <ul class="prose">
+        <li><code>TimeoutSeconds: 900</code> is 15 minutes, the most a Lambda function may run. In Phase 8 this task becomes a Lambda function, so the limits already match.</li>
+        <li><code>Parameters</code> is the task’s input: the job’s name and the time this execution started. <code>$$</code> is the execution’s context object, and the <code>.$</code> at the end of <code>timestamp.$</code> means “take the value from this path”.</li>
+        <li><code>ResultPath: $.load</code> keeps the execution’s input and adds the task’s result to it, under <code>load</code>.</li>
+        <li>The <code>Catch</code> sends any error to <code>Publish-stale</code>, and keeps the error under <code>error</code>.</li>
+      </ul>
+      <pre>          Run load:
+            Type: Task
+            Resource: '${LoadActivityArn}'
+            TimeoutSeconds: 900   # the Lambda maximum; counts only once a worker has taken the task
+            Parameters:
+              job: load
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.load
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: Publish-stale
+            Next: Publish</pre>
+      <p><strong>The publish, both ways, and the ends.</strong> <code>Publish</code> and <code>Publish-stale</code> hand the same job to the same Activity: the publisher works out for itself whether the data is fresh (step 5). After a good load the execution ends at <code>Success</code>. After a failed one it ends at <code>Fail</code>, which reports the load’s own error, so the console shows what broke.</p>
+      <pre>          Publish:
+            Type: Task
+            Resource: '${PublishActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: publish
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.publish
+            Next: Success
+          Publish-stale:
+            Type: Task
+            Resource: '${PublishActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: publish
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.publish
+            Next: Fail
+          Success:
+            Type: Succeed
+          Fail:
+            Type: Fail
+            ErrorPath: $.error.Error   # the load's own error, so the console shows what broke
+            CausePath: $.error.Cause</pre>
+      <p><strong>The schedule’s role.</strong> EventBridge Scheduler assumes it to start the state machine, and it may do nothing else:</p>
+      <pre>  # The schedule assumes this role to start the state machine, and can do nothing else.
+  ScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline-schedule'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+      Policies:
+        - PolicyName: start-the-pipeline
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: 'states:StartExecution'
+                Resource: !Ref PipelineStateMachine</pre>
+      <p><strong>The schedule.</strong> <code>cron(0 2 * * ? *)</code> means minute 0 of hour 2, every day. Its six fields are minute, hour, day of month, month, day of week and year. <code>ScheduleExpressionTimezone</code> makes that 02:00 in Sydney, daylight saving included. <code>Mode: 'OFF'</code> starts the run on the minute, and is quoted because YAML would read a bare <code>OFF</code> as false. <code>State</code> comes from <code>ScheduleState</code>: your Mac is asleep at 02:00, and the pipeline only makes progress while the worker runs, so the schedule stays disabled except for step 9’s night. Until then you start runs with <code>aws stepfunctions start-execution</code>.</p>
+      <pre>  NightlySchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-nightly'
+      Description: Starts the pipeline at 02:00 Sydney time, when ScheduleState is ENABLED.
+      ScheduleExpression: 'cron(0 2 * * ? *)'
+      ScheduleExpressionTimezone: Australia/Sydney
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      State: !Ref ScheduleState
+      Target:
+        Arn: !Ref PipelineStateMachine
+        RoleArn: !GetAtt ScheduleRole.Arn</pre>
+      <p><strong>The outputs.</strong> The four values you need on the Mac. Sub-step 7 copies three of them into <code>.env</code>, and you start runs with the fourth, the state machine’s ARN.</p>
+      <pre># What the Mac needs: the values for projects/apa/.env, and the ARN that starts a run.
+Outputs:
+  RawBucketName:
+    Value: !Ref RawBucket
+  LoadActivityArn:
+    Value: !Ref LoadActivity
+  PublishActivityArn:
+    Value: !Ref PublishActivity
+  StateMachineArn:
+    Value: !Ref PipelineStateMachine</pre>
+      <p>The whole of <code>template.yml</code>, to check yours against:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA pipeline: the raw bucket the source system writes to, the Activities the
+  Mac worker serves (ADR-012), the state machine that runs the nightly load,
+  and its 02:00 schedule, disabled unless ScheduleState says otherwise.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+  ScheduleState:
+    Type: String
+    AllowedValues: [ENABLED, DISABLED]
+    Default: DISABLED
+    Description: The 02:00 schedule. ENABLED only for a test evening or the demo, and only in dev.
+
+Resources:
+  # Where the source system drops each night's file: raw/dt=YYYY-MM-DD/customers.csv.
+  RawBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub '${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-after-7-days
+            Status: Enabled
+            ExpirationInDays: 7
+
+  RawBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref RawBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt RawBucket.Arn
+              - !Sub '${RawBucket.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': 'false'
+
+  # The queues where the state machine's tasks wait until the worker on the Mac collects them.
+  LoadActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-load'
+
+  PublishActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-publish'
+
+  # Activity tasks need no permissions on the state machine's role, but a state machine must have one.
+  PipelineStateMachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline-sfn'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+
+  PipelineStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline'
+      StateMachineType: STANDARD
+      RoleArn: !GetAtt PipelineStateMachineRole.Arn
+      DefinitionSubstitutions:
+        LoadActivityArn: !Ref LoadActivity
+        PublishActivityArn: !Ref PublishActivity
+      Definition:
+        Comment: The nightly load. A failed load publishes the last good data as stale, then fails.
+        TimeoutSeconds: 1800   # every task's 900 added up; counts from the start, so it ends a run no worker picks up
+        StartAt: Run load
+        States:
+          Run load:
+            Type: Task
+            Resource: '${LoadActivityArn}'
+            TimeoutSeconds: 900   # the Lambda maximum; counts only once a worker has taken the task
+            Parameters:
+              job: load
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.load
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: Publish-stale
+            Next: Publish
+          Publish:
+            Type: Task
+            Resource: '${PublishActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: publish
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.publish
+            Next: Success
+          Publish-stale:
+            Type: Task
+            Resource: '${PublishActivityArn}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: publish
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.publish
+            Next: Fail
+          Success:
+            Type: Succeed
+          Fail:
+            Type: Fail
+            ErrorPath: $.error.Error   # the load's own error, so the console shows what broke
+            CausePath: $.error.Cause
+
+  # The schedule assumes this role to start the state machine, and can do nothing else.
+  ScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline-schedule'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+      Policies:
+        - PolicyName: start-the-pipeline
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: 'states:StartExecution'
+                Resource: !Ref PipelineStateMachine
+
+  NightlySchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-nightly'
+      Description: Starts the pipeline at 02:00 Sydney time, when ScheduleState is ENABLED.
+      ScheduleExpression: 'cron(0 2 * * ? *)'
+      ScheduleExpressionTimezone: Australia/Sydney
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      State: !Ref ScheduleState
+      Target:
+        Arn: !Ref PipelineStateMachine
+        RoleArn: !GetAtt ScheduleRole.Arn
+
+# What the Mac needs: the values for projects/apa/.env, and the ARN that starts a run.
+Outputs:
+  RawBucketName:
+    Value: !Ref RawBucket
+  LoadActivityArn:
+    Value: !Ref LoadActivity
+  PublishActivityArn:
+    Value: !Ref PublishActivity
+  StateMachineArn:
+    Value: !Ref PipelineStateMachine</pre>
+      <p class="substep"><strong>3. Add the values for each account:</strong></p>
+      <p>Create <code>dev.json</code> and <code>prod.json</code> in the same folder. They differ only in <code>Environment</code>, and both keep the schedule disabled. <code>dev.json</code>, then <code>prod.json</code>:</p>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "dev" },
+  { "ParameterKey": "ScheduleState", "ParameterValue": "DISABLED" }
+]</pre>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "prod" },
+  { "ParameterKey": "ScheduleState", "ParameterValue": "DISABLED" }
+]</pre>
+      <p class="substep"><strong>4. Let the runtime role use the bucket:</strong></p>
+      <p>The seeder writes tonight’s file to the bucket and the load reads it, both as the runtime role (your <code>kazi-dev-apa</code> profile). In <code>projects/apa/stacks/00-foundation/template.yml</code>, add the two statements below at the end of the runtime role’s policy, after <code>TaskTokenCallsTakeNoResource</code>. Reading and writing files are actions on the objects in the bucket (<code>…/*</code>). Listing the files, which the load does to find tonight’s, is an action on the bucket itself, so it gets a statement of its own.</p>
+      <pre>              # Phase 1: the seeder writes tonight's file, and the load reads it.
+              - Sid: RawBucketObjects
+                Effect: Allow
+                Action:
+                  - 's3:GetObject'
+                  - 's3:PutObject'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}/*'
+              - Sid: RawBucketList
+                Effect: Allow
+                Action: 's3:ListBucket'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA foundation: the dev-only runtime role the Mac runs as (ADR-004).
+  Never delete this stack: every later phase uses the runtime role.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+
+Conditions:
+  IsDev: !Equals [!Ref Environment, dev]
+
+Resources:
+  # The role the Mac assumes as the kazi-dev-apa profile. Dev only: nothing runs in prod.
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Condition: IsDev
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-runtime'
+      Description: Scoped runtime role for the APA code on the Mac. Never IAM, CloudFormation or approvals writes.
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'
+            Action: 'sts:AssumeRole'
+            Condition:
+              ArnLike:
+                'aws:PrincipalArn': !Sub 'arn:aws:iam::${AWS::AccountId}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_AdministratorAccess_*'
+      Policies:
+        - PolicyName: runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: InvokeTheTwoModels
+                Effect: Allow
+                Action:
+                  - 'bedrock:InvokeModel'
+                  - 'bedrock:InvokeModelWithResponseStream'
+                Resource:
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0'
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0'
+              - Sid: WorkerCallsOnThisProject
+                Effect: Allow
+                Action:
+                  - 'states:GetActivityTask'
+                  - 'states:StartExecution'
+                  - 'states:DescribeExecution'
+                Resource:
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:execution:${OrgPrefix}-${Environment}-apa-*:*'
+              - Sid: TaskTokenCallsTakeNoResource
+                Effect: Allow
+                Action:
+                  - 'states:SendTaskSuccess'
+                  - 'states:SendTaskFailure'
+                  - 'states:SendTaskHeartbeat'
+                Resource: '*'
+              # Phase 1: the seeder writes tonight's file, and the load reads it.
+              - Sid: RawBucketObjects
+                Effect: Allow
+                Action:
+                  - 's3:GetObject'
+                  - 's3:PutObject'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}/*'
+              - Sid: RawBucketList
+                Effect: Allow
+                Action: 's3:ListBucket'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+
+  # A stack must create at least one resource, and prod creates no role. Costs nothing.
+  Placeholder:
+    Type: AWS::CloudFormation::WaitConditionHandle</pre>
+      <p class="substep"><strong>5. Check it from the repo root:</strong></p>
+      <p>cfn-lint checks both templates. <code>cfn-change.sh name</code> prints the name the pipeline will give the new stack.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint projects/apa/stacks/*/template.yml
+$ ORG_PREFIX=kazi scripts/cfn-change.sh name projects/apa/stacks/01-pipeline dev</pre>
+      <p class="subexpect">no output from cfn-lint, then <code>kazi-dev-apa-pipeline</code>: the stack’s name</p>
+      <p class="substep"><strong>6. Commit, push, open the pull request and merge it:</strong></p>
+      <p><code>git status</code> must list the three new files in <code>stacks/01-pipeline/</code> and the changed <code>stacks/00-foundation/template.yml</code>.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add projects/apa/stacks
+$ git status --short
+$ git commit -m "apa: pipeline stack: raw bucket, Activities, state machine, disabled schedule"
+$ git push -u origin feature/phase-1-stack</pre>
+      <p class="subexpect"><em>Preview dev</em> lists the bucket and its policy, the two Activities, the state machine and its role, and the schedule and its role, plus a <code>Modify</code> row for the runtime role. <em>Preview prod</em> lists the same without the runtime role. Merging starts <em>Deploy apa</em>: dev deploys, then you approve prod</p>
+      <p class="substep"><strong>7. Put the stack’s values in <code>projects/apa/.env</code>:</strong></p>
+      <p>From step 3 on, the code reads every resource name, and the database’s address, from environment variables, never from the code itself. You keep them in a file named <code>.env</code> in <code>projects/apa</code>, and <code>uv run --env-file .env</code> loads them into each command. The project’s <code>.gitignore</code> lists <code>.env</code>, so git never commits it.</p>
+      <p>First print the new stack’s outputs in dev, with your read-only profile:</p>
+      <pre>$ aws cloudformation describe-stacks --stack-name kazi-dev-apa-pipeline --query "Stacks[0].Outputs" --output table --region ap-southeast-2 --profile kazi-dev-readonly</pre>
+      <p class="subexpect">expect a table with four outputs: <code>RawBucketName</code>, <code>LoadActivityArn</code>, <code>PublishActivityArn</code> and <code>StateMachineArn</code></p>
+      <p>Then write the file. <code>DATABASE_URL</code> is your local Postgres from Phase 0 step 3, with the user, password and database from <code>docker-compose.yml</code>. The other three lines are outputs from the table, and yours must match them:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ cat &gt; .env &lt;&lt;'ENV'
+DATABASE_URL=postgresql://apa:apa-dev-only@localhost:5432/assurance
+APA_RAW_BUCKET=kazi-dev-apa-raw-456015013426-ap-southeast-2
+APA_LOAD_ACTIVITY_ARN=arn:aws:states:ap-southeast-2:456015013426:activity:kazi-dev-apa-load
+APA_PUBLISH_ACTIVITY_ARN=arn:aws:states:ap-southeast-2:456015013426:activity:kazi-dev-apa-publish
+ENV</pre>
+      <p>Check that git ignores it:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ git check-ignore -v .env</pre>
+      <p class="subexpect">expect <code>.gitignore:7:.env</code> followed by <code>.env</code>: line 7 of the project’s <code>.gitignore</code> keeps the file out of git</p>
+      <div class="why"><span class="kicker">Why a cloud state machine for code on a laptop</span><p>Term 1, the first of the project’s 20 terms, is proven by “an execution you can open in the console”. A state machine makes the pipeline visible: you see which step failed, with its input and output. And the worker only dials out, so no inbound port to your Mac is ever opened.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">3</span>Write the seeder: 1.2M synthetic customers</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-1-pipeline</code> (new) · Commit: <code>schema.sql</code>, <code>seed_incident.py</code> and the faker change, in PR 7 at step 8</p>
+      <p><strong>What you’re doing and why.</strong> You write the seeder, the script that makes the data the pipeline works on. It fills your local Postgres <code>customers</code> table with about 1.2 million made-up customers over 3 years, and writes tonight’s delta file to the raw bucket. A delta file holds only the rows that are new since the last load, as a real source system would send. Every row is synthetic: real customer data never enters a learning project.</p>
+      <p class="substep"><strong>1. Start the phase’s branch and add faker:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-1-pipeline</pre>
+      <p>faker is a library that makes up realistic names. <code>--dev</code> adds it as a development dependency, because only the seeder needs it: it never ships with the pipeline’s code.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv add --dev faker</pre>
+      <p class="subexpect">expect <code>faker</code> in the <code>dev</code> list of <code>pyproject.toml</code>, and a changed <code>uv.lock</code></p>
+      <p class="substep"><strong>2. Write the tables down in <code>scripts/schema.sql</code>:</strong></p>
+      <p>The seeder creates the pipeline’s tables from this file, so they are written down in one place. Create <code>scripts/schema.sql</code> in <code>projects/apa</code> and add the three pieces below. <code>IF NOT EXISTS</code> and <code>ON CONFLICT DO NOTHING</code> make the file safe to run again.</p>
+      <p><strong>The live table.</strong> <code>customers</code> is the analytics table the dashboard reports on: “live” in the rest of this guide. <code>cust_status</code> is the column name the data contract fixes.</p>
+      <pre>-- The pipeline's tables. The seeder runs this file; running it again changes nothing.
+
+-- Live: the analytics table the dashboard reports on. cust_status is the contract's column name.
+CREATE TABLE IF NOT EXISTS customers (
+    customer_id bigint PRIMARY KEY,
+    name        text    NOT NULL,
+    email       text    NOT NULL,
+    cust_status text    NOT NULL,
+    signup_date date    NOT NULL,
+    orders      integer NOT NULL
+);</pre>
+      <p><strong>The load log.</strong> One row per successful load. The dashboard decides fresh or stale from it, not from the newest <code>signup_date</code>: a signup date says when a customer joined, not when the data last arrived.</p>
+      <pre>-- One row per successful load. The dashboard reads freshness from here, not from signup_date.
+CREATE TABLE IF NOT EXISTS load_log (
+    loaded_at   timestamptz PRIMARY KEY DEFAULT now(),
+    rows_loaded integer NOT NULL
+);</pre>
+      <p><strong>The column mappings.</strong> A mapping says which column in the file goes to which column in the table, and the newest published one is current. Version <code>v1</code> maps every column to itself, <code>cust_status</code> to <code>cust_status</code> included. In Phase 4 the Fixer adds <code>v2</code>, which maps the renamed column back.</p>
+      <pre>-- Which column in the file goes to which column in the table. The newest published one is current.
+CREATE TABLE IF NOT EXISTS mappings (
+    version      text PRIMARY KEY,
+    columns      json NOT NULL,   -- json, not jsonb, keeps the columns in the order they were written
+    published_at timestamptz
+);
+
+INSERT INTO mappings (version, columns, published_at)
+VALUES ('v1', '{"customer_id": "customer_id", "name": "name", "email": "email",
+                "cust_status": "cust_status", "signup_date": "signup_date", "orders": "orders"}', now())
+ON CONFLICT (version) DO NOTHING;</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>-- The pipeline's tables. The seeder runs this file; running it again changes nothing.
+
+-- Live: the analytics table the dashboard reports on. cust_status is the contract's column name.
+CREATE TABLE IF NOT EXISTS customers (
+    customer_id bigint PRIMARY KEY,
+    name        text    NOT NULL,
+    email       text    NOT NULL,
+    cust_status text    NOT NULL,
+    signup_date date    NOT NULL,
+    orders      integer NOT NULL
+);
+
+-- One row per successful load. The dashboard reads freshness from here, not from signup_date.
+CREATE TABLE IF NOT EXISTS load_log (
+    loaded_at   timestamptz PRIMARY KEY DEFAULT now(),
+    rows_loaded integer NOT NULL
+);
+
+-- Which column in the file goes to which column in the table. The newest published one is current.
+CREATE TABLE IF NOT EXISTS mappings (
+    version      text PRIMARY KEY,
+    columns      json NOT NULL,   -- json, not jsonb, keeps the columns in the order they were written
+    published_at timestamptz
+);
+
+INSERT INTO mappings (version, columns, published_at)
+VALUES ('v1', '{"customer_id": "customer_id", "name": "name", "email": "email",
+                "cust_status": "cust_status", "signup_date": "signup_date", "orders": "orders"}', now())
+ON CONFLICT (version) DO NOTHING;</pre>
+      <p class="substep"><strong>3. Write the seeder, <code>scripts/seed_incident.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/scripts/</code> and add the pieces below in order. The whole script follows them.</p>
+      <p><strong>What it is, and what it uses.</strong> The docstring says how to run it: with no option on a normal night, with <code>--rename-column</code> for the walkthrough’s incident (step 7), and with <code>--reset</code> to start again from empty tables. Then the imports: Python’s own modules for the options, the CSV file, the environment, random numbers and Sydney’s date; boto3 for S3; psycopg for Postgres; and faker.</p>
+      <pre>"""The seeder: synthetic customers in local Postgres, and tonight's file in the raw bucket.
+
+Run from projects/apa with the runtime profile, AWS_PROFILE=kazi-dev-apa:
+  uv run --env-file .env python -m scripts.seed_incident                  history once, then tonight's file
+  uv run --env-file .env python -m scripts.seed_incident --rename-column  tonight's file, column renamed
+  uv run --env-file .env python -m scripts.seed_incident --reset          drop the tables and start again
+Every row is made up. No real customer data ever enters this project.
+"""
+
+import argparse
+import csv
+import io
+import os
+import random
+import re
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import boto3
+import psycopg
+from faker import Faker</pre>
+      <p><strong>The sizes and the columns.</strong> 1.2 million customers of history, and 4,331 new ones tonight, the walkthrough’s number, written 10,000 at a time. <code>STATUSES</code> are the four values the data contract allows, and <code>COLUMNS</code> is the column order in the table and in the file.</p>
+      <pre>HISTORY_ROWS = 1_200_000   # about 3 years of customers
+TONIGHT_ROWS = 4_331       # tonight's delta: the customers who signed up today
+BATCH = 10_000
+STATUSES = ["active", "inactive", "suspended", "closed"]
+COLUMNS = ["customer_id", "name", "email", "cust_status", "signup_date", "orders"]</pre>
+      <p><strong>The names.</strong> faker makes 2,000 first names and 2,000 last names, and the seeder combines them: 1.2 million faker calls would take minutes longer. <code>seed_instance</code> makes faker give the same names every time.</p>
+      <pre>def name_pool(seed: int) -&gt; tuple[list[str], list[str]]:
+    """2,000 first and last names from faker. Combining them is far faster than 1.2M faker calls."""
+    fake = Faker()
+    fake.seed_instance(seed)
+    return [fake.first_name() for _ in range(2000)], [fake.last_name() for _ in range(2000)]</pre>
+      <p><strong>The rows.</strong> <code>make_rows</code> yields one customer at a time, in <code>COLUMNS</code> order: a name from the pool, an email made from it, a status, a signup day in the given range, and an order count. The customer’s ID keeps each email unique, and <code>example.com</code> is a domain reserved for examples, so no real address is ever made. <code>make_rows</code> is a generator, so 1.2 million rows never sit in memory at once.</p>
+      <pre>def make_rows(rng: random.Random, first_id: int, count: int, first_day: date, days: int):
+    """Yield (customer_id, name, email, cust_status, signup_date, orders) rows."""
+    firsts, lasts = name_pool(rng.randrange(1_000_000))
+    for customer_id in range(first_id, first_id + count):
+        first, last = rng.choice(firsts), rng.choice(lasts)
+        email = f"{re.sub('[^a-z]', '', first.lower())}.{re.sub('[^a-z]', '', last.lower())}.{customer_id}@example.com"
+        signup = first_day + timedelta(days=rng.randrange(days))
+        yield (customer_id, f"{first} {last}", email, rng.choice(STATUSES), signup, rng.randrange(60))</pre>
+      <p><strong>The tables.</strong> <code>create_tables</code> runs <code>schema.sql</code>. With <code>--reset</code> it first drops the pipeline’s tables, so you can start again from nothing.</p>
+      <pre>def create_tables(conn: psycopg.Connection, reset: bool) -&gt; None:
+    if reset:
+        conn.execute("DROP TABLE IF EXISTS customers, staging_customers, load_log, mappings")
+    conn.execute(Path("scripts/schema.sql").read_text())</pre>
+      <p><strong>The history.</strong> <code>seed_history</code> writes 1.2 million customers who signed up in the 3 years before today. <code>COPY</code> is Postgres’s bulk-load command: each batch of 10,000 rows goes over in one stream, which takes seconds where row-at-a-time inserts would take hours. <code>random.Random(42)</code> makes the history the same on every run.</p>
+      <pre>def seed_history(conn: psycopg.Connection, today: date) -&gt; None:
+    """1.2M customers over the 3 years before today, in batches of 10,000 with COPY."""
+    rng = random.Random(42)  # the same history every time
+    rows = make_rows(rng, 1, HISTORY_ROWS, today - timedelta(days=3 * 365), 3 * 365)
+    with conn.cursor() as cur:
+        for done in range(0, HISTORY_ROWS, BATCH):
+            with cur.copy(f"COPY customers ({', '.join(COLUMNS)}) FROM STDIN") as copy:
+                for _ in range(min(BATCH, HISTORY_ROWS - done)):
+                    copy.write_row(next(rows))
+            if (done + BATCH) % 100_000 == 0:
+                print(f"seeded {done + BATCH:,} rows")</pre>
+      <p><strong>Tonight’s file.</strong> <code>tonight_file</code> builds the delta as CSV text, in memory: 4,331 customers who signed up today, numbered after the newest customer already in <code>customers</code>. With <code>rename</code>, the header says <code>customer_status</code> instead of <code>cust_status</code>: the walkthrough’s incident. Only the file changes, never the table.</p>
+      <pre>def tonight_file(conn: psycopg.Connection, today: date, rename: bool) -&gt; str:
+    """Tonight's delta as CSV: new customers, numbered after the newest one in live."""
+    first_id = conn.execute("SELECT coalesce(max(customer_id), 0) + 1 FROM customers").fetchone()[0]
+    rng = random.Random(today.toordinal())  # the same file if you run it twice tonight
+    header = ["customer_status" if c == "cust_status" and rename else c for c in COLUMNS]
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(header)
+    writer.writerows(make_rows(rng, first_id, TONIGHT_ROWS, today, 1))
+    return out.getvalue()</pre>
+      <p><strong>The main function.</strong> It reads the options, works out today’s date in Sydney, creates the tables, seeds the history only while <code>customers</code> is empty, and builds tonight’s file. Then it uploads the file to <code>raw/dt=&lt;today&gt;/customers.csv</code> in the raw bucket and says where it went. The bucket’s name and the database’s address come from <code>.env</code>.</p>
+      <pre>def main() -&gt; None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--rename-column", action="store_true", help="write cust_status as customer_status")
+    parser.add_argument("--reset", action="store_true", help="drop the tables and seed the history again")
+    args = parser.parse_args()
+
+    today = datetime.now(ZoneInfo("Australia/Sydney")).date()
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        create_tables(conn, args.reset)
+        if conn.execute("SELECT NOT EXISTS (SELECT 1 FROM customers)").fetchone()[0]:
+            seed_history(conn, today)
+        body = tonight_file(conn, today, args.rename_column)
+
+    key = f"raw/dt={today.isoformat()}/customers.csv"
+    boto3.client("s3").put_object(Bucket=os.environ["APA_RAW_BUCKET"], Key=key, Body=body.encode())
+    print(f"wrote s3://{os.environ['APA_RAW_BUCKET']}/{key} ({TONIGHT_ROWS:,} rows"
+          f"{', cust_status renamed to customer_status' if args.rename_column else ''})")
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p>The whole script, to check yours against:</p>
+      <pre>"""The seeder: synthetic customers in local Postgres, and tonight's file in the raw bucket.
+
+Run from projects/apa with the runtime profile, AWS_PROFILE=kazi-dev-apa:
+  uv run --env-file .env python -m scripts.seed_incident                  history once, then tonight's file
+  uv run --env-file .env python -m scripts.seed_incident --rename-column  tonight's file, column renamed
+  uv run --env-file .env python -m scripts.seed_incident --reset          drop the tables and start again
+Every row is made up. No real customer data ever enters this project.
+"""
+
+import argparse
+import csv
+import io
+import os
+import random
+import re
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import boto3
+import psycopg
+from faker import Faker
+
+HISTORY_ROWS = 1_200_000   # about 3 years of customers
+TONIGHT_ROWS = 4_331       # tonight's delta: the customers who signed up today
+BATCH = 10_000
+STATUSES = ["active", "inactive", "suspended", "closed"]
+COLUMNS = ["customer_id", "name", "email", "cust_status", "signup_date", "orders"]
+
+
+def name_pool(seed: int) -&gt; tuple[list[str], list[str]]:
+    """2,000 first and last names from faker. Combining them is far faster than 1.2M faker calls."""
+    fake = Faker()
+    fake.seed_instance(seed)
+    return [fake.first_name() for _ in range(2000)], [fake.last_name() for _ in range(2000)]
+
+
+def make_rows(rng: random.Random, first_id: int, count: int, first_day: date, days: int):
+    """Yield (customer_id, name, email, cust_status, signup_date, orders) rows."""
+    firsts, lasts = name_pool(rng.randrange(1_000_000))
+    for customer_id in range(first_id, first_id + count):
+        first, last = rng.choice(firsts), rng.choice(lasts)
+        email = f"{re.sub('[^a-z]', '', first.lower())}.{re.sub('[^a-z]', '', last.lower())}.{customer_id}@example.com"
+        signup = first_day + timedelta(days=rng.randrange(days))
+        yield (customer_id, f"{first} {last}", email, rng.choice(STATUSES), signup, rng.randrange(60))
+
+
+def create_tables(conn: psycopg.Connection, reset: bool) -&gt; None:
+    if reset:
+        conn.execute("DROP TABLE IF EXISTS customers, staging_customers, load_log, mappings")
+    conn.execute(Path("scripts/schema.sql").read_text())
+
+
+def seed_history(conn: psycopg.Connection, today: date) -&gt; None:
+    """1.2M customers over the 3 years before today, in batches of 10,000 with COPY."""
+    rng = random.Random(42)  # the same history every time
+    rows = make_rows(rng, 1, HISTORY_ROWS, today - timedelta(days=3 * 365), 3 * 365)
+    with conn.cursor() as cur:
+        for done in range(0, HISTORY_ROWS, BATCH):
+            with cur.copy(f"COPY customers ({', '.join(COLUMNS)}) FROM STDIN") as copy:
+                for _ in range(min(BATCH, HISTORY_ROWS - done)):
+                    copy.write_row(next(rows))
+            if (done + BATCH) % 100_000 == 0:
+                print(f"seeded {done + BATCH:,} rows")
+
+
+def tonight_file(conn: psycopg.Connection, today: date, rename: bool) -&gt; str:
+    """Tonight's delta as CSV: new customers, numbered after the newest one in live."""
+    first_id = conn.execute("SELECT coalesce(max(customer_id), 0) + 1 FROM customers").fetchone()[0]
+    rng = random.Random(today.toordinal())  # the same file if you run it twice tonight
+    header = ["customer_status" if c == "cust_status" and rename else c for c in COLUMNS]
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(header)
+    writer.writerows(make_rows(rng, first_id, TONIGHT_ROWS, today, 1))
+    return out.getvalue()
+
+
+def main() -&gt; None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--rename-column", action="store_true", help="write cust_status as customer_status")
+    parser.add_argument("--reset", action="store_true", help="drop the tables and seed the history again")
+    args = parser.parse_args()
+
+    today = datetime.now(ZoneInfo("Australia/Sydney")).date()
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        create_tables(conn, args.reset)
+        if conn.execute("SELECT NOT EXISTS (SELECT 1 FROM customers)").fetchone()[0]:
+            seed_history(conn, today)
+        body = tonight_file(conn, today, args.rename_column)
+
+    key = f"raw/dt={today.isoformat()}/customers.csv"
+    boto3.client("s3").put_object(Bucket=os.environ["APA_RAW_BUCKET"], Key=key, Body=body.encode())
+    print(f"wrote s3://{os.environ['APA_RAW_BUCKET']}/{key} ({TONIGHT_ROWS:,} rows"
+          f"{', cust_status renamed to customer_status' if args.rename_column else ''})")
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p class="substep"><strong>4. Run it, then check what it made:</strong></p>
+      <p>Run the seeder as the runtime role. It takes a minute or two, and prints a line every 100,000 rows.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m scripts.seed_incident</pre>
+      <p class="subexpect">expect <code>seeded 100,000 rows</code> up to <code>seeded 1,200,000 rows</code>, then <code>wrote s3://kazi-dev-apa-raw-456015013426-ap-southeast-2/raw/dt=&lt;today&gt;/customers.csv (4,331 rows)</code></p>
+      <p>Count the rows, and find the first and last signup dates, with psql inside the Postgres container:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*), min(signup_date), max(signup_date) FROM customers;"</pre>
+      <p class="subexpect">expect 1,200,000 rows, from about 3 years ago to yesterday</p>
+      <p>List the raw bucket, as the runtime role:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws s3 ls s3://kazi-dev-apa-raw-456015013426-ap-southeast-2/raw/ --recursive</pre>
+      <p class="subexpect">expect one file, <code>raw/dt=&lt;today&gt;/customers.csv</code>, of about 340 KB</p>
+      <div class="callout"><span class="kicker">Only if the seeder can’t connect to Postgres</span><p>Docker Desktop doesn’t restart the database container after your Mac restarts. Start it again from <code>projects/apa</code> with <code>docker compose up -d</code>, then run the seeder again.</p></div>
+      <div class="why"><span class="kicker">Why 1.2M rows</span><p>Big enough that slow approaches hurt, which is how you learn to care about batching. 100 rows would teach nothing about scale.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">4</span>Write the load handler: ingest, then transform</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-1-pipeline</code> · Commit: <code>joblog.py</code> and the three files in <code>src/pipeline/</code>, in PR 7 at step 8</p>
+      <p><strong>What you’re doing and why.</strong> You write the code that does the nightly load, in two parts. <strong>Ingest</strong> copies tonight’s file into a staging table, a holding table where rows wait before they reach the real one. <strong>Transform</strong> moves them from staging into <code>customers</code>, through the current column mapping. A handler, the one function the worker calls to run a job, does both. In Phase 8 Lambda runs the same handler, so it knows nothing about the worker or your Mac.</p>
+      <p class="substep"><strong>1. Write the job log, <code>src/shared/joblog.py</code>:</strong></p>
+      <p>Every part of the pipeline reports what it does as one JSON line per event: an event name, the time, and named fields. A program reads such lines easily, and in Phase 2 the Detector reads exactly these.</p>
+      <ul class="prose">
+        <li>Each line goes to <code>logs/apa.jsonl</code> in <code>projects/apa</code>, which the project’s <code>.gitignore</code> already keeps out of git.</li>
+        <li>The time is in UTC, to the millisecond: a load can fail in the same second it started, and Phase 2 reads the lines from a run’s start time on.</li>
+        <li>The line is also printed on the terminal’s error stream (stderr), not stdout: from Phase 2 on, a tool server talks to its agent over stdout, and a log line there would garble the conversation.</li>
+      </ul>
+      <pre>"""One JSON line per event, in logs/apa.jsonl and on the screen. The Detector reads these lines."""
+
+import json
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+LOG_FILE = Path("logs/apa.jsonl")
+
+
+def log(event: str, **fields) -&gt; None:
+    # Milliseconds, like Step Functions' start times: a load can fail in the same second it started.
+    now = datetime.now(UTC).isoformat(timespec="milliseconds")
+    line = json.dumps({"ts": now, "event": event, **fields}, default=str)
+    LOG_FILE.parent.mkdir(exist_ok=True)
+    with LOG_FILE.open("a") as f:
+        f.write(line + "\n")
+    print(line, file=sys.stderr)  # on screen, but off stdout: from Phase 2 a tool server talks MCP there</pre>
+      <p class="substep"><strong>2. Write the ingest, <code>src/pipeline/ingest.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/pipeline/</code> and add the pieces below in order. The whole file follows them.</p>
+      <p><strong>What it is, and what it uses.</strong> boto3 reads the file from S3, and psycopg talks to Postgres. psycopg’s <code>sql</code> module builds SQL that contains names, such as a column read from the file, and quotes each name safely.</p>
+      <pre>"""Ingest: copy tonight's file from the raw bucket into the staging table, exactly as it is."""
+
+import os
+
+import boto3
+import psycopg
+from psycopg import sql
+
+from src.shared.joblog import log</pre>
+      <p><strong>Finding tonight’s file.</strong> <code>latest_key</code> lists every file under <code>raw/dt=</code> and takes the largest name. The dates are written year first, so they sort as text, and the largest name is the newest night. With no file at all, it fails loudly.</p>
+      <pre>def latest_key(s3, bucket: str) -&gt; str:
+    """Tonight's file is the newest raw/dt=YYYY-MM-DD/customers.csv: the dates sort as text."""
+    found = s3.list_objects_v2(Bucket=bucket, Prefix="raw/dt=").get("Contents", [])
+    keys = [obj["Key"] for obj in found if obj["Key"].endswith("/customers.csv")]
+    if not keys:
+        raise FileNotFoundError(f"no raw/dt=*/customers.csv in {bucket}")
+    return max(keys)</pre>
+      <p><strong>The ingest.</strong> <code>ingest</code> rebuilds <code>staging_customers</code> each time, with the file’s own column names from its first line, and every column as text. Staging holds the file exactly as it came, so a renamed column arrives as a renamed column instead of failing here. <code>COPY … (FORMAT csv, HEADER true)</code> loads the whole file in one stream and skips its header line. The function logs the file and the row count, and returns both.</p>
+      <pre>def ingest() -&gt; tuple[str, int]:
+    """Rebuild staging_customers with the file's own columns, all text, and return (key, rows)."""
+    bucket = os.environ["APA_RAW_BUCKET"]
+    s3 = boto3.client("s3")
+    key = latest_key(s3, bucket)
+    body = s3.get_object(Bucket=bucket, Key=key)["Body"].read().decode()
+    header = body.splitlines()[0].split(",")
+
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn, conn.cursor() as cur:
+        cur.execute("DROP TABLE IF EXISTS staging_customers")
+        columns = sql.SQL(", ").join(sql.SQL("{} text").format(sql.Identifier(c)) for c in header)
+        cur.execute(sql.SQL("CREATE TABLE staging_customers ({})").format(columns))
+        with cur.copy("COPY staging_customers FROM STDIN (FORMAT csv, HEADER true)") as copy:
+            copy.write(body)
+        rows = cur.rowcount
+
+    log("ingested", job="load", file=key, rows_read=rows)
+    return key, rows</pre>
+      <p><strong>Running it on its own.</strong> The last two lines let you run the ingest by itself, as sub-step 5 does:</p>
+      <pre>if __name__ == "__main__":
+    ingest()</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""Ingest: copy tonight's file from the raw bucket into the staging table, exactly as it is."""
+
+import os
+
+import boto3
+import psycopg
+from psycopg import sql
+
+from src.shared.joblog import log
+
+
+def latest_key(s3, bucket: str) -&gt; str:
+    """Tonight's file is the newest raw/dt=YYYY-MM-DD/customers.csv: the dates sort as text."""
+    found = s3.list_objects_v2(Bucket=bucket, Prefix="raw/dt=").get("Contents", [])
+    keys = [obj["Key"] for obj in found if obj["Key"].endswith("/customers.csv")]
+    if not keys:
+        raise FileNotFoundError(f"no raw/dt=*/customers.csv in {bucket}")
+    return max(keys)
+
+
+def ingest() -&gt; tuple[str, int]:
+    """Rebuild staging_customers with the file's own columns, all text, and return (key, rows)."""
+    bucket = os.environ["APA_RAW_BUCKET"]
+    s3 = boto3.client("s3")
+    key = latest_key(s3, bucket)
+    body = s3.get_object(Bucket=bucket, Key=key)["Body"].read().decode()
+    header = body.splitlines()[0].split(",")
+
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn, conn.cursor() as cur:
+        cur.execute("DROP TABLE IF EXISTS staging_customers")
+        columns = sql.SQL(", ").join(sql.SQL("{} text").format(sql.Identifier(c)) for c in header)
+        cur.execute(sql.SQL("CREATE TABLE staging_customers ({})").format(columns))
+        with cur.copy("COPY staging_customers FROM STDIN (FORMAT csv, HEADER true)") as copy:
+            copy.write(body)
+        rows = cur.rowcount
+
+    log("ingested", job="load", file=key, rows_read=rows)
+    return key, rows
+
+
+if __name__ == "__main__":
+    ingest()</pre>
+      <p class="substep"><strong>3. Write the transform, <code>src/pipeline/transform.py</code>:</strong></p>
+      <p>Create the file next to <code>ingest.py</code> and add the pieces below in order.</p>
+      <p><strong>What it is, and what it uses.</strong> The transform needs only Postgres, through psycopg, and the job log.</p>
+      <pre>"""Transform: move tonight's rows from staging into customers, through the current column mapping."""
+
+import os
+
+import psycopg
+from psycopg import sql
+
+from src.shared.joblog import log</pre>
+      <p><strong>The current mapping.</strong> <code>current_mapping</code> returns the newest published mapping as a Python dict, <code>{column in the file: column in the table}</code>:</p>
+      <pre>def current_mapping(conn: psycopg.Connection) -&gt; dict[str, str]:
+    """The newest published mapping: {column in the file: column in the table}."""
+    return conn.execute(
+        "SELECT columns FROM mappings WHERE published_at IS NOT NULL ORDER BY published_at DESC LIMIT 1"
+    ).fetchone()[0]</pre>
+      <p><strong>A table’s columns.</strong> <code>columns_of</code> asks Postgres’s own catalogue, <code>information_schema.columns</code>, for a table’s column names and types, in order:</p>
+      <pre>def columns_of(conn: psycopg.Connection, table: str) -&gt; dict[str, str]:
+    """{column name: type} for a table, in column order."""
+    rows = conn.execute(
+        "SELECT column_name, data_type FROM information_schema.columns"
+        " WHERE table_schema = 'public' AND table_name = %s ORDER BY ordinal_position", (table,)
+    ).fetchall()
+    return dict(rows)</pre>
+      <p><strong>Loading the rows.</strong> <code>load_rows</code> first checks that every column the mapping needs is in staging. If one is missing, it raises an error that names it, and lists the columns staging has instead: <code>column cust_status not found in staging; found: customer_status</code>. That sentence is what the Detector reads in Phase 2. Then one <code>INSERT … SELECT</code> copies staging into the table, turning each text column into the table’s type (<code>::bigint</code>, <code>::date</code> and so on). <code>ON CONFLICT … DO UPDATE</code> updates a customer who is already there instead of failing. The table is a parameter because Phase 4’s sandbox loads a copy of live with the same function.</p>
+      <pre>def load_rows(conn: psycopg.Connection, mapping: dict[str, str], table: str = "customers") -&gt; int:
+    """Insert or update staging's rows in `table`. Fail loudly, naming the column, if one is missing."""
+    found = columns_of(conn, "staging_customers")
+    for source in mapping:
+        if source not in found:
+            extra = [c for c in found if c not in mapping]
+            raise ValueError(f"column {source} not found in staging; found: {', '.join(extra)}")
+
+    types = columns_of(conn, table)
+    targets = sql.SQL(", ").join(sql.Identifier(t) for t in mapping.values())
+    casts = sql.SQL(", ").join(
+        sql.SQL("{}::{}").format(sql.Identifier(s), sql.SQL(types[t])) for s, t in mapping.items()
+    )
+    updates = sql.SQL(", ").join(
+        sql.SQL("{0} = EXCLUDED.{0}").format(sql.Identifier(t)) for t in mapping.values() if t != "customer_id"
+    )
+    cur = conn.execute(
+        sql.SQL("INSERT INTO {} ({}) SELECT {} FROM staging_customers"
+                " ON CONFLICT (customer_id) DO UPDATE SET {}").format(sql.Identifier(table), targets, casts, updates)
+    )
+    return cur.rowcount</pre>
+      <p><strong>One transaction.</strong> <code>transform</code> loads the rows and writes the <code>load_log</code> row inside one <code>with</code> block. psycopg commits when the block ends without an error, and rolls everything back when it doesn’t. So a failed load leaves <code>customers</code> and <code>load_log</code> exactly as they were: stale, never half-updated.</p>
+      <pre>def transform() -&gt; int:
+    """One transaction: the rows and the load_log entry land together, or not at all."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        rows = load_rows(conn, current_mapping(conn))
+        conn.execute("INSERT INTO load_log (rows_loaded) VALUES (%s)", (rows,))
+    log("transformed", job="load", rows_loaded=rows)
+    return rows</pre>
+      <p><strong>Running it on its own,</strong> as for the ingest:</p>
+      <pre>if __name__ == "__main__":
+    transform()</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""Transform: move tonight's rows from staging into customers, through the current column mapping."""
+
+import os
+
+import psycopg
+from psycopg import sql
+
+from src.shared.joblog import log
+
+
+def current_mapping(conn: psycopg.Connection) -&gt; dict[str, str]:
+    """The newest published mapping: {column in the file: column in the table}."""
+    return conn.execute(
+        "SELECT columns FROM mappings WHERE published_at IS NOT NULL ORDER BY published_at DESC LIMIT 1"
+    ).fetchone()[0]
+
+
+def columns_of(conn: psycopg.Connection, table: str) -&gt; dict[str, str]:
+    """{column name: type} for a table, in column order."""
+    rows = conn.execute(
+        "SELECT column_name, data_type FROM information_schema.columns"
+        " WHERE table_schema = 'public' AND table_name = %s ORDER BY ordinal_position", (table,)
+    ).fetchall()
+    return dict(rows)
+
+
+def load_rows(conn: psycopg.Connection, mapping: dict[str, str], table: str = "customers") -&gt; int:
+    """Insert or update staging's rows in `table`. Fail loudly, naming the column, if one is missing."""
+    found = columns_of(conn, "staging_customers")
+    for source in mapping:
+        if source not in found:
+            extra = [c for c in found if c not in mapping]
+            raise ValueError(f"column {source} not found in staging; found: {', '.join(extra)}")
+
+    types = columns_of(conn, table)
+    targets = sql.SQL(", ").join(sql.Identifier(t) for t in mapping.values())
+    casts = sql.SQL(", ").join(
+        sql.SQL("{}::{}").format(sql.Identifier(s), sql.SQL(types[t])) for s, t in mapping.items()
+    )
+    updates = sql.SQL(", ").join(
+        sql.SQL("{0} = EXCLUDED.{0}").format(sql.Identifier(t)) for t in mapping.values() if t != "customer_id"
+    )
+    cur = conn.execute(
+        sql.SQL("INSERT INTO {} ({}) SELECT {} FROM staging_customers"
+                " ON CONFLICT (customer_id) DO UPDATE SET {}").format(sql.Identifier(table), targets, casts, updates)
+    )
+    return cur.rowcount
+
+
+def transform() -&gt; int:
+    """One transaction: the rows and the load_log entry land together, or not at all."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        rows = load_rows(conn, current_mapping(conn))
+        conn.execute("INSERT INTO load_log (rows_loaded) VALUES (%s)", (rows,))
+    log("transformed", job="load", rows_loaded=rows)
+    return rows
+
+
+if __name__ == "__main__":
+    transform()</pre>
+      <p class="substep"><strong>4. Write the handler, <code>src/pipeline/load.py</code>:</strong></p>
+      <p>The one function the worker calls for a load. Its input, <code>event</code>, is the task’s input from the state machine, and what it returns becomes the task’s result. It doesn’t need the input yet. <code>context</code> is what Lambda passes in Phase 8, and the worker leaves it out.</p>
+      <pre>"""The nightly load's handler: ingest, then transform. The worker calls it now; in Phase 8 Lambda does."""
+
+from src.pipeline.ingest import ingest
+from src.pipeline.transform import transform
+
+
+def handler(event: dict, context=None) -&gt; dict:
+    """Task input {"job": "load", "timestamp": ...}; the return value is the task's result."""
+    key, rows_read = ingest()
+    rows_loaded = transform()
+    return {"job": "load", "file": key, "rows_read": rows_read, "rows_loaded": rows_loaded}</pre>
+      <p class="substep"><strong>5. Run the two parts by hand:</strong></p>
+      <p>The ingest reads the bucket, so it runs as the runtime role:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.pipeline.ingest</pre>
+      <p class="subexpect">expect one JSON line with <code>"event": "ingested"</code> and <code>"rows_read": 4331</code></p>
+      <p>The transform only uses Postgres:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run --env-file .env python -m src.pipeline.transform</pre>
+      <p class="subexpect">expect one JSON line with <code>"event": "transformed"</code> and <code>"rows_loaded": 4331</code></p>
+      <p>Then count the rows, and look at the load log:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM customers;" -c "SELECT * FROM load_log;"</pre>
+      <p class="subexpect">expect 1,204,331 rows, 4,331 more than before, and one <code>load_log</code> row with <code>rows_loaded</code> 4331</p>
+      <div class="why"><span class="kicker">Why fail loudly</span><p>A transform that silently skips bad rows produces a table that <em>looks</em> fine and is wrong. Failing loudly, with exact column names, is what makes the system diagnosable.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">5</span>Write the publisher: the tiny dashboard</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-1-pipeline</code> · Commit: <code>publish_dashboard.py</code> and one line in <code>.gitignore</code>, in PR 7 at step 8</p>
+      <p><strong>What you’re doing and why.</strong> You write the publisher, which builds the dashboard: a static web page that says whether the data is fresh or stale. A static page can’t query Postgres, so the publisher does the reading and writes the numbers into the page. The worker runs it as the Publish task after every load, good or failed, so you write it before the worker.</p>
+      <p class="substep"><strong>1. Write <code>src/pipeline/publish_dashboard.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/pipeline/</code> and add the pieces below in order.</p>
+      <p><strong>What it is, and what it uses.</strong> Python’s own modules for the time, for escaping text into HTML and for writing the file, and psycopg for Postgres:</p>
+      <pre>"""The publisher: reads the load log and the row count, and writes dashboard/index.html."""
+
+import os
+from datetime import datetime
+from html import escape
+from pathlib import Path
+
+import psycopg</pre>
+      <p><strong>The page.</strong> The HTML, with a blank in braces for each value: the status and its colour, the last load, the row count (<code>{rows:,}</code> adds the thousands commas) and when the page was published.</p>
+      <pre>PAGE = """&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;Customers: {status}&lt;/title&gt;&lt;/head&gt;
+&lt;body style="font-family: sans-serif; margin: 3rem"&gt;
+  &lt;h1&gt;Customers data is &lt;span style="color: {colour}"&gt;{status}&lt;/span&gt;&lt;/h1&gt;
+  &lt;p&gt;Last successful load: {last_load}&lt;/p&gt;
+  &lt;p&gt;Rows in customers: {rows:,}&lt;/p&gt;
+  &lt;p&gt;Published {published}&lt;/p&gt;
+&lt;/body&gt;&lt;/html&gt;
+"""</pre>
+      <p><strong>The handler.</strong> The data is fresh when the newest successful load happened during this run, at or after the time the execution started (the task’s <code>timestamp</code>). A failed load writes no <code>load_log</code> row, so the newest row is older than the run and the page says stale. <code>escape</code> stops a value from breaking the page’s HTML. The handler writes <code>dashboard/index.html</code> and returns the status, which becomes the task’s result.</p>
+      <pre>def handler(event: dict, context=None) -&gt; dict:
+    """Fresh means the newest successful load happened during this run, after the timestamp it started."""
+    started = datetime.fromisoformat(event["timestamp"])
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        last = conn.execute("SELECT max(loaded_at) FROM load_log").fetchone()[0]
+        rows = conn.execute("SELECT count(*) FROM customers").fetchone()[0]
+
+    status = "fresh" if last is not None and last &gt;= started else "stale"
+    page = PAGE.format(status=status, colour="green" if status == "fresh" else "darkorange",
+                       last_load=escape(last.isoformat() if last else "never"), rows=rows,
+                       published=escape(datetime.now().astimezone().isoformat(timespec="seconds")))
+    Path("dashboard").mkdir(exist_ok=True)
+    Path("dashboard/index.html").write_text(page)
+    return {"job": "publish", "status": status, "last_load": last.isoformat() if last else None, "rows": rows}</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The publisher: reads the load log and the row count, and writes dashboard/index.html."""
+
+import os
+from datetime import datetime
+from html import escape
+from pathlib import Path
+
+import psycopg
+
+PAGE = """&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;Customers: {status}&lt;/title&gt;&lt;/head&gt;
+&lt;body style="font-family: sans-serif; margin: 3rem"&gt;
+  &lt;h1&gt;Customers data is &lt;span style="color: {colour}"&gt;{status}&lt;/span&gt;&lt;/h1&gt;
+  &lt;p&gt;Last successful load: {last_load}&lt;/p&gt;
+  &lt;p&gt;Rows in customers: {rows:,}&lt;/p&gt;
+  &lt;p&gt;Published {published}&lt;/p&gt;
+&lt;/body&gt;&lt;/html&gt;
+"""
+
+
+def handler(event: dict, context=None) -&gt; dict:
+    """Fresh means the newest successful load happened during this run, after the timestamp it started."""
+    started = datetime.fromisoformat(event["timestamp"])
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        last = conn.execute("SELECT max(loaded_at) FROM load_log").fetchone()[0]
+        rows = conn.execute("SELECT count(*) FROM customers").fetchone()[0]
+
+    status = "fresh" if last is not None and last &gt;= started else "stale"
+    page = PAGE.format(status=status, colour="green" if status == "fresh" else "darkorange",
+                       last_load=escape(last.isoformat() if last else "never"), rows=rows,
+                       published=escape(datetime.now().astimezone().isoformat(timespec="seconds")))
+    Path("dashboard").mkdir(exist_ok=True)
+    Path("dashboard/index.html").write_text(page)
+    return {"job": "publish", "status": status, "last_load": last.isoformat() if last else None, "rows": rows}</pre>
+      <p class="substep"><strong>2. Keep the page out of git:</strong></p>
+      <p>Every run makes the page again, so it doesn’t belong in the repo. Open <code>projects/apa/.gitignore</code> in an editor and add <code>dashboard/</code> on a line of its own at the end. The file’s last line, <code>logs/</code>, has no line break after it, so start a new line first. The end of the file then reads:</p>
+      <pre># folder for generated files
+data/
+build/
+logs/
+dashboard/</pre>
+      <p class="substep"><strong>3. Try it:</strong></p>
+      <p>This calls the handler once, as the worker will, with a start time of 1 January 2000. Step 4’s load happened after that, so the page must say fresh:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run --env-file .env python -c "from src.pipeline.publish_dashboard import handler; print(handler({'timestamp': '2000-01-01T00:00:00+00:00'}))"</pre>
+      <p class="subexpect">expect <code>'status': 'fresh'</code> and <code>'rows': 1204331</code> in the printed result</p>
+      <p>Open the page in your browser:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ open dashboard/index.html</pre>
+      <p class="subexpect">expect “Customers data is fresh”, with step 4’s load time. Steps 6 and 7 show both outcomes from real runs</p>
+    </div>
+
+    <div class="step"><h4><span class="n">6</span>Write the worker, and drive the load from the cloud</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-1-pipeline</code> · Commit: <code>src/worker/main.py</code>, in PR 7 at step 8</p>
+      <p><strong>What you’re doing and why.</strong> You write the pipeline’s worker, then let the cloud state machine drive a real load through it. The worker grows out of your Spike C script, <code>scripts/spike_worker.py</code>: the same long-poll loop, now serving both Activities and running the real handler for each task. Like the script, it only makes outgoing calls to AWS. Its contract with the state machine:</p>
+      <ul class="prose">
+        <li><strong>In:</strong> a task’s input is the job’s name and the execution’s start time, <code>{"job": "load", "timestamp": "…"}</code>.</li>
+        <li><strong>Out:</strong> the handler’s return value is the task’s result. An exception fails the task, with the exception’s type as the error and its message as the cause.</li>
+      </ul>
+      <p>That contract stays the same in Phase 8, when Lambda runs the same handlers.</p>
+      <p class="substep"><strong>1. Write <code>src/worker/main.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/worker/</code> and add the pieces below in order. The whole file follows them.</p>
+      <p><strong>What it is, and what it uses.</strong> The docstring says how to run it. <code>threading</code> runs one loop per Activity side by side, and the two handlers are the load (step 4) and the publisher (step 5).</p>
+      <pre>"""The pipeline's worker (ADR-012): serves the state machine's Activities from the Mac.
+
+It only dials out. One thread per Activity long-polls for a task, runs the matching
+handler and reports back: SendTaskSuccess with the result, or SendTaskFailure with the error.
+Run from projects/apa, and stop it with Ctrl+C:
+  AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main
+"""
+
+import json
+import os
+import socket
+import threading
+import time
+
+import boto3
+from botocore.config import Config
+
+from src.pipeline.load import handler as load
+from src.pipeline.publish_dashboard import handler as publish
+from src.shared.joblog import log</pre>
+      <p><strong>Which handler serves which Activity.</strong> The two Activities’ ARNs come from <code>.env</code>:</p>
+      <pre># Which handler serves which Activity. The ARNs come from .env, never from the code.
+HANDLERS = {
+    os.environ["APA_LOAD_ACTIVITY_ARN"]: load,
+    os.environ["APA_PUBLISH_ACTIVITY_ARN"]: publish,
+}</pre>
+      <p><strong>One task.</strong> <code>serve_one</code> asks the Activity for a task, as the spike did, and waits up to 60 seconds. With a task, it logs the start, runs the handler and reports back: <code>send_task_success</code> with the result, or <code>send_task_failure</code> with the error. A failure is logged with <code>"level": "ERROR"</code> and the message, which is what the Detector looks for in Phase 2. The cause is cut to 32,000 characters, below the most Step Functions accepts.</p>
+      <pre>def serve_one(sfn, activity_arn: str, handler) -&gt; None:
+    """Wait up to 60 s for one task; run it and report the outcome."""
+    task = sfn.get_activity_task(activityArn=activity_arn, workerName=socket.gethostname())
+    if not task.get("taskToken"):  # 60 s passed with no work
+        return
+    event = json.loads(task["input"])
+    job, started = event["job"], event["timestamp"]
+    log("task_started", job=job, started=started)
+    try:
+        result = handler(event)
+    except Exception as error:
+        log("task_failed", job=job, started=started, level="ERROR", error=str(error))
+        sfn.send_task_failure(taskToken=task["taskToken"], error=type(error).__name__, cause=str(error)[:32_000])
+    else:
+        log("task_succeeded", job=job, started=started, result=result)
+        sfn.send_task_success(taskToken=task["taskToken"], output=json.dumps(result, default=str))</pre>
+      <p><strong>The loop.</strong> <code>serve</code> keeps asking for tasks. Its client waits 70 seconds for an answer, as the spike’s did. An error in the loop itself, such as a dropped connection or an expired sign-in, is logged and retried 5 seconds later, so one bad poll never stops the worker.</p>
+      <pre>def serve(activity_arn: str, handler) -&gt; None:
+    # GetActivityTask holds the connection open for up to 60 s, so wait longer than that.
+    sfn = boto3.client("stepfunctions", config=Config(read_timeout=70))
+    while True:
+        try:
+            serve_one(sfn, activity_arn, handler)
+        except Exception as error:  # a dropped connection or an expired token must not stop the worker
+            log("worker_error", activity=activity_arn, level="ERROR", error=str(error))
+            time.sleep(5)</pre>
+      <p><strong>Starting it.</strong> <code>main</code> starts one thread per Activity, logs that the worker started, and then waits until you press Ctrl+C. <code>daemon=True</code> makes the threads stop when the main program stops.</p>
+      <pre>def main() -&gt; None:
+    for activity_arn, handler in HANDLERS.items():
+        threading.Thread(target=serve, args=(activity_arn, handler), daemon=True).start()
+    log("worker_started", activities=list(HANDLERS))
+    try:
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        log("worker_stopped")
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The pipeline's worker (ADR-012): serves the state machine's Activities from the Mac.
+
+It only dials out. One thread per Activity long-polls for a task, runs the matching
+handler and reports back: SendTaskSuccess with the result, or SendTaskFailure with the error.
+Run from projects/apa, and stop it with Ctrl+C:
+  AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main
+"""
+
+import json
+import os
+import socket
+import threading
+import time
+
+import boto3
+from botocore.config import Config
+
+from src.pipeline.load import handler as load
+from src.pipeline.publish_dashboard import handler as publish
+from src.shared.joblog import log
+
+# Which handler serves which Activity. The ARNs come from .env, never from the code.
+HANDLERS = {
+    os.environ["APA_LOAD_ACTIVITY_ARN"]: load,
+    os.environ["APA_PUBLISH_ACTIVITY_ARN"]: publish,
+}
+
+
+def serve_one(sfn, activity_arn: str, handler) -&gt; None:
+    """Wait up to 60 s for one task; run it and report the outcome."""
+    task = sfn.get_activity_task(activityArn=activity_arn, workerName=socket.gethostname())
+    if not task.get("taskToken"):  # 60 s passed with no work
+        return
+    event = json.loads(task["input"])
+    job, started = event["job"], event["timestamp"]
+    log("task_started", job=job, started=started)
+    try:
+        result = handler(event)
+    except Exception as error:
+        log("task_failed", job=job, started=started, level="ERROR", error=str(error))
+        sfn.send_task_failure(taskToken=task["taskToken"], error=type(error).__name__, cause=str(error)[:32_000])
+    else:
+        log("task_succeeded", job=job, started=started, result=result)
+        sfn.send_task_success(taskToken=task["taskToken"], output=json.dumps(result, default=str))
+
+
+def serve(activity_arn: str, handler) -&gt; None:
+    # GetActivityTask holds the connection open for up to 60 s, so wait longer than that.
+    sfn = boto3.client("stepfunctions", config=Config(read_timeout=70))
+    while True:
+        try:
+            serve_one(sfn, activity_arn, handler)
+        except Exception as error:  # a dropped connection or an expired token must not stop the worker
+            log("worker_error", activity=activity_arn, level="ERROR", error=str(error))
+            time.sleep(5)
+
+
+def main() -&gt; None:
+    for activity_arn, handler in HANDLERS.items():
+        threading.Thread(target=serve, args=(activity_arn, handler), daemon=True).start()
+    log("worker_started", activities=list(HANDLERS))
+    try:
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        log("worker_stopped")
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p class="substep"><strong>2. Start the worker:</strong></p>
+      <p>Start it in its own terminal window, as the runtime role. It keeps running and waits for tasks:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main</pre>
+      <p class="subexpect">expect one <code>worker_started</code> line that lists both Activities’ ARNs. Leave the window open</p>
+      <p class="substep"><strong>3. Make tonight’s file new again:</strong></p>
+      <p>Step 4 already loaded tonight’s file, so loading it again would add no rows. In a second terminal window, run the seeder once more. The history is already there, so it only writes a new file, with customers numbered after the ones step 4 added:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m scripts.seed_incident</pre>
+      <p class="subexpect">expect only the <code>wrote s3://…</code> line, with no <code>seeded</code> lines</p>
+      <p class="substep"><strong>4. Start an execution from the cloud:</strong></p>
+      <p>This starts a Step Functions execution of the pipeline, as the runtime role:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
+    --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-pipeline --region ap-southeast-2</pre>
+      <p class="subexpect">expect, in the worker’s window, <code>task_started</code>, <code>ingested</code>, <code>transformed</code> and <code>task_succeeded</code> for the load, then <code>task_started</code> and <code>task_succeeded</code> for the publish</p>
+      <p>Copy the <code>executionArn</code> that <code>start-execution</code> printed, and check how the execution ended:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions describe-execution --execution-arn &lt;executionArn&gt; --query status --region ap-southeast-2</pre>
+      <p class="subexpect">expect <code>"SUCCEEDED"</code>. In the Step Functions console, the execution’s graph shows Run load → Publish → Success</p>
+      <p>Count the rows, and open the dashboard:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM customers;"</pre>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ open dashboard/index.html</pre>
+      <p class="subexpect">expect 1,208,662 rows, 4,331 more than after step 4, and a fresh dashboard with this run’s load time</p>
+      <p class="substep"><strong>5. Prove the missing-worker path:</strong></p>
+      <p>Stop the worker with Ctrl+C in its window, then start one more execution with the same <code>start-execution</code> command. Come back after 30 minutes and check it with <code>describe-execution</code> and its new <code>executionArn</code>.</p>
+      <p class="subexpect">expect <code>"TIMED_OUT"</code>: with no worker, the execution waited in Run load until the state machine’s 30-minute limit, then ended visibly, never silently</p>
+      <div class="why"><span class="kicker">Why the contract matters</span><p>Job + timestamp in, result out. Keep that shape, and in Phase 8 Lambda takes the worker’s place by changing who runs each task, not by a rewrite.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">7</span>Break it on purpose: the column rename</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-1-pipeline</code> · Commit: nothing new (the seeder already has <code>--rename-column</code>)</p>
+      <p><strong>What you’re doing and why.</strong> You cause the walkthrough’s incident on demand: tonight’s file arrives with <code>cust_status</code> renamed to <code>customer_status</code>, and the load fails. Every agent you build from Phase 2 on is tested against exactly this failure, so it must be one command away. Live is never touched: the rename is in the <em>file</em>, so nothing in <code>customers</code> drifts.</p>
+      <p class="substep"><strong>1. Note the row count before:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM customers;"</pre>
+      <p class="subexpect">expect 1,208,662, as after step 6</p>
+      <p class="substep"><strong>2. Start the worker again,</strong> in its own window, with the command from step 6.</p>
+      <p class="substep"><strong>3. Write tonight’s file with the renamed column:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m scripts.seed_incident --rename-column</pre>
+      <p class="subexpect">expect <code>wrote s3://…/customers.csv (4,331 rows, cust_status renamed to customer_status)</code>. It replaces tonight’s file</p>
+      <p class="substep"><strong>4. Start an execution and watch it fail:</strong></p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
+    --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-pipeline --region ap-southeast-2</pre>
+      <p class="subexpect">expect, in the worker’s window, <code>task_failed</code> with <code>"level": "ERROR"</code> for the load, then <code>task_succeeded</code> for the publish</p>
+      <p>Check how it ended, with its <code>executionArn</code>. This time the query also asks for the error and its cause:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions describe-execution --execution-arn &lt;executionArn&gt; --query "[status, error, cause]" --region ap-southeast-2</pre>
+      <p class="subexpect">expect <code>"FAILED"</code>, <code>"ValueError"</code> and <code>"column cust_status not found in staging; found: customer_status"</code>. The console’s graph shows Run load → Publish-stale → Fail</p>
+      <p class="substep"><strong>5. Check that live didn’t change:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM customers;"</pre>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ open dashboard/index.html</pre>
+      <p class="subexpect">expect the same 1,208,662 rows, and a dashboard that says stale, with step 6’s load time: stale, not wrong</p>
+      <div class="why"><span class="kicker">Why break it on demand</span><p>Every agent you build is tested against this failure. If it is hard to reproduce, testing is hard, and untested agents are just demos.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">8</span>Open PR 7: the pipeline’s code</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/phase-1-pipeline</code> · Commit: everything from steps 3 to 7, as PR 7</p>
+      <p><strong>What you’re doing and why.</strong> You send the pipeline’s code to <code>main</code> as one pull request. The stacks already went out in PR 6, so this one changes nothing in AWS.</p>
+      <p class="substep"><strong>1. Stage the changes and check the list:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add -A projects/apa
+$ git status --short</pre>
+      <p class="subexpect">expect the changed <code>.gitignore</code>, <code>pyproject.toml</code> and <code>uv.lock</code>, and the new <code>schema.sql</code>, <code>seed_incident.py</code>, <code>joblog.py</code>, <code>ingest.py</code>, <code>transform.py</code>, <code>load.py</code>, <code>publish_dashboard.py</code> and <code>src/worker/main.py</code>. Never <code>.env</code>, <code>logs/</code> or <code>dashboard/</code></p>
+      <p class="substep"><strong>2. Commit, push, open the pull request and merge it:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git commit -m "apa: Phase 1 pipeline: seeder, load, publisher and worker"
+$ git push -u origin feature/phase-1-pipeline</pre>
+      <p class="subexpect">expect <em>Lint and policy scan</em> to pass, and both previews to say <code>no changes</code> for the two apa stacks. Merging starts <em>Deploy apa</em>, which changes nothing: approve its prod step as usual</p>
+    </div>
+
+    <div class="step"><h4><span class="n">9</span>Let the schedule start one night’s run (PR 8 and PR 9)</h4>
+      <p class="state">Folder: repo root, and <code>projects/apa</code> for the seeder and the worker · Branch: <code>feature/phase-1-schedule-on</code> (new), then <code>feature/phase-1-schedule-off</code> (new) · Commit: one line in <code>dev.json</code> each time, as PR 8 and PR 9</p>
+      <p><strong>What you’re doing and why.</strong> You switch the 02:00 schedule on in dev for one night, to see it start the pipeline by itself, then switch it off again. Both changes go through a pull request to <code>dev.json</code>, never the console, so the stack always says what is deployed. Prod’s schedule stays disabled throughout.</p>
+      <p class="substep"><strong>1. Switch the schedule on in dev (PR 8):</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-1-schedule-on</pre>
+      <p>In <code>projects/apa/stacks/01-pipeline/dev.json</code>, change <code>DISABLED</code> to <code>ENABLED</code>. The file then reads:</p>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "dev" },
+  { "ParameterKey": "ScheduleState", "ParameterValue": "ENABLED" }
+]</pre>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add projects/apa/stacks/01-pipeline/dev.json
+$ git commit -m "apa: enable the nightly schedule in dev for one night"
+$ git push -u origin feature/phase-1-schedule-on</pre>
+      <p class="subexpect">expect <em>Preview dev</em> to list one <code>Modify</code> row, for <code>NightlySchedule</code>, and <em>Preview prod</em> to say <code>no changes</code>. Merge, let dev deploy, and approve prod, which changes nothing. In the console, EventBridge → Schedules shows <code>kazi-dev-apa-nightly</code> as Enabled</p>
+      <p class="substep"><strong>2. Before bed, get the night ready:</strong></p>
+      <p>Tonight’s file still has the renamed column from step 7, so write a clean one:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m scripts.seed_incident</pre>
+      <p>Then start the worker under <code>caffeinate -i</code>, a macOS command that keeps the Mac from sleeping while the command after it runs. Keep the Mac on power, with the lid open.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa caffeinate -i uv run --env-file .env python -m src.worker.main</pre>
+      <p class="substep"><strong>3. The next morning, check that it ran:</strong></p>
+      <p>This lists the three newest executions, with your read-only profile:</p>
+      <pre>$ aws stepfunctions list-executions --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-pipeline --max-items 3 --query "executions[].[startDate, status]" --output table --region ap-southeast-2 --profile kazi-dev-readonly</pre>
+      <p class="subexpect">expect the newest execution to start at 02:00 Sydney time and end <code>SUCCEEDED</code>, with its task lines in the worker’s window. <code>TIMED_OUT</code> at 02:30 means the worker wasn’t serving tasks; the run still proves the schedule fired</p>
+      <div class="callout"><span class="kicker">Only if the worker’s window shows ExpiredToken errors</span><p>Your SSO sign-in ran out during the night, so the worker couldn’t collect the task. How long a sign-in lasts is set in IAM Identity Center. The schedule still fired: that is what this step tests.</p></div>
+      <p class="substep"><strong>4. Switch the schedule off again (PR 9):</strong></p>
+      <p>Stop the worker with Ctrl+C. Then, on a new branch, change <code>ENABLED</code> back to <code>DISABLED</code> in <code>dev.json</code>:</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-1-schedule-off</pre>
+      <p>The file reads as it did in step 2:</p>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "dev" },
+  { "ParameterKey": "ScheduleState", "ParameterValue": "DISABLED" }
+]</pre>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add projects/apa/stacks/01-pipeline/dev.json
+$ git commit -m "apa: disable the nightly schedule in dev again"
+$ git push -u origin feature/phase-1-schedule-off</pre>
+      <p class="subexpect">expect the same single <code>Modify</code> row in <em>Preview dev</em>. Merge, let dev deploy, and approve prod. EventBridge → Schedules then shows <code>kazi-dev-apa-nightly</code> as Disabled</p>
+    </div>
+
+    <h3>Check yourself — Phase 1 is done when all of these are true</h3>
+    <ul class="check">
+      <li>A clean run, started from the cloud state machine, loads through the Mac worker, and the dashboard shows fresh numbers.</li>
+      <li>A renamed-column run fails in the transform: the execution takes the failure branch and shows the load’s error as its cause, and the dashboard shows stale numbers.</li>
+      <li>A failed run never partly updates the live table: the row count is the same before and after.</li>
+      <li>With no worker running, an execution ends <code>TIMED_OUT</code> after 30 minutes.</li>
+      <li>Both runs are reproducible on demand: the seeder, with or without <code>--rename-column</code>, then <code>start-execution</code>.</li>
+      <li>The schedule started one run at 02:00, and is disabled again in dev and prod.</li>
+      <li>PRs 5 to 9 are merged.</li>
+    </ul>
+    <div class="callout warn">
+      <span class="kicker">Watch out</span>
+      <ul class="prose" style="margin-top:6px">
+        <li>With no worker running, an execution just waits until its 30-minute limit. Start the worker <em>first</em>.</li>
+        <li>The seeder, the worker and the pipeline’s modules read <code>.env</code>, so run them from <code>projects/apa</code> with <code>uv run --env-file .env</code>.</li>
+        <li>A schedule left enabled while your Mac sleeps fails every night, loudly.</li>
+        <li>Check that the console says “Sydney” before you look for anything in it.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<nav class="docnav" aria-label="Previous and next page">
+  <a href="Phase_0.html">← Phase 0</a>
+  <a href="Phase_2.html">Phase 2 →</a>
+</nav>
+
+<footer>
+  <p class="kicker">Agentic Pipeline Assurance — Learning Guide v3.4 — 11 Dec 2026</p>
+  <p style="margin-top:8px;font-size:14px;color:var(--muted)">Companion to the <em>Build Plan v2.4</em> (12 ADRs; ADR-011 and ADR-012 draft until the plan is approved), built on the repo setup guide. The plan is the map — architecture, decisions, cost model. This guide is the route — one step at a time, with the why attached.</p>
+</footer>
+</div>
+</body></html>

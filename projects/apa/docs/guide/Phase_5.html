@@ -1,0 +1,2047 @@
+<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agentic Pipeline Assurance — Learning Guide · Phase 5</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Patrick+Hand&family=Permanent+Marker&display=swap">
+<style>
+:root{
+  --bg:#EEF0EE; --board:#FCFCF9; --sys:#E8ECEE; --ink:#1D2433; --muted:#566170; --line:#CDD2D6;
+  --agent:#2457C5; --agent-soft:#DCE7FB; --ok:#17803F; --ok-soft:#D8F0E1;
+  --bad:#CC3326; --bad-soft:#FADFDA; --warn:#8F5B00; --warn-soft:#FBEBC8;
+  --note:#FFE680; --note-ink:#2E2800;
+  --font-display:'Permanent Marker','Marker Felt','Comic Sans MS',cursive;
+  --font-hand:'Patrick Hand','Segoe Print','Comic Sans MS',cursive;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1714; --board:#15231E; --sys:#1F3029; --ink:#EDEFE8; --muted:#A6B5AD; --line:#2E4239;
+    --agent:#8DBBFF; --agent-soft:#1B3050; --ok:#7EE0A0; --ok-soft:#16392A;
+    --bad:#FF8D7B; --bad-soft:#4A211B; --warn:#EBB24D; --warn-soft:#382B0D;
+    --note:#F2D96B; --note-ink:#2A2300; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--font-body);padding:28px max(16px,env(safe-area-inset-left,0px)) 48px max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1020px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:44px}
+h1,h2,h3,p,ol,ul,dl,dd,table{margin:0}
+ul,ol{padding:0;list-style:none}
+.kicker{font:500 12px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font:400 clamp(30px,5vw,46px)/1.1 var(--font-display);text-wrap:balance;margin-top:10px}
+h2{font:400 clamp(22px,3.4vw,30px)/1.2 var(--font-display);text-wrap:balance;margin-top:8px}
+h3{font:600 17px/1.3 var(--font-body);margin-top:20px}
+.lede{margin-top:16px;max-width:66ch;font-size:17px}
+.prose{max-width:68ch}
+.prose p+p{margin-top:12px}
+.prose li{margin-top:8px;padding-left:18px;position:relative}
+.prose li::before{content:"—";position:absolute;left:0;color:var(--muted)}
+section{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.sk{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board)}
+.box{padding:18px clamp(14px,3vw,24px)}
+.box p+p{margin-top:10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font:500 13px/1.5 var(--font-mono);color:var(--muted)}
+.meta b{color:var(--ink)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font:500 12px/1.4 var(--font-mono)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.agent{background:var(--agent-soft);color:var(--agent)}
+.callout{padding:14px 16px;border:1.5px dashed var(--agent);border-radius:8px}
+.callout.warn{border-color:var(--warn)}
+.callout.bad{border-color:var(--bad)}
+.callout.ok{border-color:var(--ok)}
+.callout .kicker{color:var(--agent)}
+.callout.warn .kicker{color:var(--warn)}
+.callout.bad .kicker{color:var(--bad)}
+.callout.ok .kicker{color:var(--ok)}
+table.rows{border-collapse:collapse;width:100%;font-size:14px}
+table.rows th{text-align:left;font:500 12px/1.4 var(--font-mono);color:var(--muted);padding:8px 10px;border-bottom:1.5px solid var(--ink)}
+table.rows td{padding:9px 10px;vertical-align:top;border-bottom:1px solid var(--line)}
+table.rows td.mono,td.mono{font:400 13px/1.5 var(--font-mono)}
+.tablewrap{overflow-x:auto;background:var(--board);border:1.5px solid var(--ink);border-radius:8px;padding:4px 6px}
+pre{margin:6px 0 0;padding:12px 14px;background:var(--sys);border-radius:8px;font:400 12.5px/1.6 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
+.fig{background:var(--board);border:2px solid var(--ink);border-radius:8px 16px 8px 14px/14px 8px 16px 8px;padding:14px 6px 6px;overflow-x:auto}
+.fig svg{display:block;min-width:640px;width:100%;height:auto}
+.figcap{padding:10px 14px 12px;font-size:14px;color:var(--muted)}
+.figcap b{color:var(--ink)}
+.toc a{color:var(--agent);text-decoration:none}
+.toc li{margin-top:6px}
+.docnav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.docnav a{font:500 12px/1.4 var(--font-mono);padding:7px 11px;border:1.5px solid var(--line);border-radius:999px;color:var(--muted);text-decoration:none;background:var(--board)}
+.docnav a:hover{color:var(--ink);border-color:var(--ink)}
+.docnav a[aria-current]{color:var(--board);background:var(--ink);border-color:var(--ink)}
+.phase{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board);padding:18px clamp(14px,3vw,24px)}
+.phase h3{margin-top:0}
+.phase .meta{margin-top:8px}
+.check li{margin-top:8px;padding-left:26px;position:relative}
+.check li::before{content:"☐";position:absolute;left:0;color:var(--muted)}
+.step{border-left:3px solid var(--agent);padding:2px 0 2px 16px;margin-top:18px}
+.step h4{font:600 15.5px/1.35 var(--font-body);margin:0}
+.step h4 .n{display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--agent);color:#fff;font:600 13px/26px var(--font-mono);margin-right:8px}
+.step p{margin-top:8px;max-width:68ch}
+.step pre{margin-top:10px}
+.step .substep{margin-top:14px;font-weight:600}
+.step .subexpect{margin-top:6px;font-size:14.5px;color:var(--muted)}
+.state{width:fit-content;max-width:68ch;margin-top:8px;padding:5px 12px;border-radius:8px;background:var(--sys);font-size:14px}
+.why{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--agent);border-radius:8px;background:var(--agent-soft)}
+.why .kicker{color:var(--agent)}
+.why p{margin-top:6px;font-size:14.5px}
+.expect{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--ok);border-radius:8px;background:var(--ok-soft)}
+.expect .kicker{color:var(--ok)}
+.expect p{margin-top:6px;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--sys);color:var(--muted);font:500 12px/1.7 var(--font-mono)}
+.chip.learn{background:var(--agent-soft);color:var(--agent)}
+@media (max-width:760px){.meta{gap:6px 14px}}
+
+/* ---- Figures: phone layouts, phase links ---- */
+.fig svg.fig-tall{display:none}
+@media (max-width:760px){
+  .fig svg.fig-wide{display:none}
+  .fig svg.fig-tall{display:block;min-width:0;max-width:440px;margin:0 auto}
+}
+.fig a.plink{cursor:pointer}
+.fig a.plink rect{transition:stroke-width .15s}
+.fig a.plink:hover rect{stroke-width:2.6}
+.fig a.plink:focus{outline:none}
+.fig a.plink:focus-visible rect{stroke:var(--agent);stroke-width:3}
+
+/* ---- Step-through panel (shared with the Build Plan) ---- */
+/* ---- Step-through figures (Figure 2b approval path, Figure 4 sequence) ---- */
+.fig.stepfig{padding:0;overflow:clip}
+.fig.stepfig svg{min-width:0}
+.fig.stepfig .sp-hdr svg,.fig.stepfig .seqwrap svg{width:auto;max-width:none}
+.stepper{outline:none}
+.sp-panel{background:var(--board);border-bottom:1.5px solid var(--line);border-radius:6px 14px 0 0/12px 6px 0 0}
+.sp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 16px 6px}
+.sp-title{font:600 15px/1.3 var(--font-body)}
+.sp-sub{font-size:13px;color:var(--muted)}
+.sp-opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.seg{display:inline-flex;align-items:center;gap:8px;font:600 11px/1 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.seg .sw-wrap{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--board);color:var(--muted);font:600 12.5px/1 var(--font-body);letter-spacing:0;text-transform:none;padding:0 12px;min-height:34px;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--board)}
+.seg button:focus-visible,.sp-btn:focus-visible,.chap:focus-visible,.sp-more:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+.sp-chapters{display:flex;gap:6px;padding:4px 16px 10px;overflow-x:auto;scrollbar-width:none}
+.sp-chapters::-webkit-scrollbar{display:none}
+.chap{flex:1 0 auto;min-width:92px;min-height:44px;border:1.5px solid var(--line);background:var(--board);border-radius:10px;padding:6px 9px 7px;text-align:left;cursor:pointer;font-family:var(--font-body);color:var(--muted)}
+.chap .cname{display:block;font-size:12.5px;font-weight:600;white-space:nowrap}
+.chap .dots{display:flex;gap:3px;margin-top:6px}
+.chap .dots i{height:4px;flex:1;min-width:7px;border-radius:4px;background:var(--line)}
+.chap .dots i.done{background:var(--agent);opacity:.4}
+.chap .dots i.cur{background:var(--agent)}
+.chap.on{border-color:var(--agent);color:var(--ink);box-shadow:0 0 0 3px var(--agent-soft)}
+.sp-now{display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:start;padding:12px 16px;background:var(--sys);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sp-time{font:700 20px/1 var(--font-mono);color:var(--ink)}
+.sp-time small{display:block;margin-top:5px;font:600 11px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sp-ttl{font:700 16px/1.25 var(--font-body)}
+.sp-short{font-size:15px;margin-top:4px}
+.sp-more{appearance:none;border:0;background:none;color:var(--agent);font:600 13px var(--font-body);padding:2px 0;margin-top:4px;min-height:30px;cursor:pointer}
+.sp-more::before{content:"＋ "}
+.sp-more[aria-expanded="true"]::before{content:"－ "}
+.sp-full{margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:75ch}
+.sp-ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
+.sp-ctrl .spacer{flex:1}
+.sp-btn{appearance:none;border:1.5px solid var(--line);background:var(--board);color:var(--ink);min-height:40px;padding:0 16px;border-radius:999px;font:600 14px/1 var(--font-body);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.sp-btn.primary{background:var(--ink);border-color:var(--ink);color:var(--board)}
+.sp-btn:disabled{opacity:.45;cursor:default}
+.sp-btn:active{transform:translateY(1px)}
+.sp-speedcycle{display:none}
+.sp-cd{height:3px;background:var(--sys)}
+.sp-cd i{display:block;height:100%;width:0;background:var(--agent)}
+.sp-hdr{overflow:hidden;background:var(--board)}
+.sp-hdr svg,.sp-wrap svg{display:block}
+.sp-wrap{position:relative;overflow:auto;overscroll-behavior:contain;background:var(--board)}
+.sp-wrap.seqwrap{max-height:clamp(300px,calc(100svh - 300px),640px)}
+.sp-fresh{animation:spIn .28s ease-out}
+@keyframes spIn{from{opacity:0}to{opacity:1}}
+
+/* Phones */
+@media (max-width:760px){
+  .sp-head{padding:10px 12px 4px}
+  .sp-head .sp-titles{display:none}
+  .sp-head .sp-speed{display:none}
+  .sp-chapters{padding:4px 12px 8px}
+  .chap{min-width:82px;padding:5px 8px 6px}
+  .sp-now{grid-template-columns:1fr;gap:2px;padding:10px 14px}
+  .sp-time{display:flex;gap:10px;align-items:baseline;font-size:14px}
+  .sp-time small{margin-top:0}
+  .sp-ttl{font-size:15px}
+  .sp-short{font-size:14px}
+  .sp-ctrl{padding:8px 12px;gap:6px;flex-wrap:nowrap}
+  .sp-btn.icon{padding:0;width:42px;justify-content:center;font-size:16px}
+  .sp-btn .lbl{display:none}
+  .sp-speedcycle{display:inline-flex;padding:0 12px;font-size:13px}
+  .sp-head.only-speed{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .node.arrive rect{animation:none}
+  .sp-fresh{animation:none}
+}
+/* ---- What each phase adds (build map) ---- */
+.sp-go{display:inline-block;margin-top:6px;font:600 13px var(--font-body);color:var(--agent);text-decoration:none;min-height:30px;line-height:30px}
+.sp-go:hover{text-decoration:underline}
+.sp-go[hidden]{display:none}
+.sp-wrap.bmwrap{max-height:clamp(320px,calc(100svh - 290px),760px)}
+.bm{padding:6px 16px 16px}
+.bm-layer{display:grid;grid-template-columns:128px minmax(0,1fr);gap:4px 12px;align-items:start;padding:10px 0;border-top:1.5px dashed var(--line)}
+.bm-layer:first-child{border-top:0}
+.bm-layer.ground{border-bottom:3px solid var(--ink);border-radius:0 0 2px 2px}
+.bm-label{font:500 11px/1.3 var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding-top:9px}
+.bm-bricks{display:flex;flex-wrap:wrap;gap:6px}
+.bk{appearance:none;display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:4px 10px 4px 5px;border:1.5px solid var(--ink);border-radius:8px;background:var(--board);color:var(--ink);font:500 12.5px/1.2 var(--font-body);text-align:left;cursor:pointer;transition:opacity .3s,background-color .3s,border-color .3s,box-shadow .3s}
+.bk.mono .bk-t{font-family:var(--font-mono);font-size:11.5px}
+.bk-n{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--sys);color:var(--muted);font:700 10.5px/1 var(--font-mono);transition:background-color .3s,color .3s}
+.bk.st-todo{border-style:dashed;border-color:var(--line);background:transparent;color:var(--muted)}
+.bk.st-todo .bk-t{opacity:.6}
+.bk.st-todo .bk-n{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.bk.st-now{border-color:var(--agent);background:var(--agent-soft);box-shadow:0 0 0 2px var(--agent-soft);font-weight:600;animation:bkPop .55s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(var(--k, 0) * 90ms)}
+.bk.st-now .bk-n{background:var(--agent);color:var(--board)}
+.bk:hover{border-color:var(--agent)}
+.bk:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+@keyframes bkPop{from{opacity:0;transform:translateY(6px) scale(.86)}to{opacity:1;transform:none}}
+@media (max-width:760px){
+  .bm{padding:4px 12px 14px}
+  .bm-layer{grid-template-columns:minmax(0,1fr);gap:6px;padding:9px 0}
+  .bm-label{padding-top:0}
+  .bm-layer{padding:8px 0}
+  .bm-bricks{gap:5px}
+  .bk{font-size:12px;min-height:28px;padding:3px 9px 3px 4px;gap:6px}
+  .bk-n{width:18px;height:18px;font-size:10px}
+  .bk.mono .bk-t{font-size:10.5px}
+}
+@media (prefers-reduced-motion: reduce){ .bk.st-now{animation:none} }
+</style>
+<div class="wrap">
+
+<header>
+  <nav class="docnav" aria-label="Project documents">
+    <a href="../../../../docs/Repo_Setup.html">0 · Repo setup</a>
+    <a href="../1_Architecture_Agentic_AI_Pipeline.html">1 · Architecture</a>
+    <a href="../2_Plan_Agentic_AI_Pipeline.html">2 · Build plan</a>
+    <a href="Overview.html" aria-current="page">3 · Learning guide</a>
+  </nav>
+  <nav class="docnav" aria-label="Learning guide pages">
+    <a href="Overview.html">Overview</a>
+    <a href="Phase_0.html">Phase 0</a>
+    <a href="Phase_1.html">Phase 1</a>
+    <a href="Phase_2.html">Phase 2</a>
+    <a href="Phase_3.html">Phase 3</a>
+    <a href="Phase_4.html">Phase 4</a>
+    <a href="Phase_5.html" aria-current="page">Phase 5</a>
+    <a href="Phase_6.html">Phase 6</a>
+    <a href="Phase_7.html">Phase 7</a>
+    <a href="Phase_8.html">Phase 8</a>
+    <a href="Appendix.html">Appendix</a>
+  </nav>
+  <p class="kicker">Learning guide &middot; v3.4</p>
+  <h1>Learning guide &middot; Phase 5</h1>
+</header>
+
+<section aria-labelledby="p5-h">
+  <div>
+    <p class="kicker">Phase 5 &middot; 2 weeks &middot; &lt; $1</p>
+    <h2 id="p5-h">The Verifier and the eval set: proof instead of “it worked”</h2>
+  </div>
+  <div class="phase">
+    <h3>The idea</h3>
+    <p class="prose" style="margin-top:8px">Until now, “it works” has meant “I watched it work once”. That doesn’t survive change. Phase 5 makes proof automatic: the Verifier checks the fixed table with four concrete checks, and a 20-case eval set scores the whole system on every change. A change that breaks the evals doesn’t ship, and you can say, with numbers, whether a change helped or hurt.</p>
+    <div class="chips"><span class="chip learn">You will learn</span><span class="chip">Verification checks</span><span class="chip">Evals</span><span class="chip">Regression testing</span><span class="chip">CI with GitHub Actions</span></div>
+    <div class="callout" style="margin-top:14px">
+      <span class="kicker">Phase 5 is four pull requests</span>
+      <ul class="prose" style="margin-top:6px">
+        <li><strong>PR 18</strong> (step 6): the Verifier and its four checks, the Fixer’s rollback, and the 20-case eval set.</li>
+        <li><strong>PR 19</strong> (step 7): a platform change: a dev-only role the evals can sign in with from CI.</li>
+        <li><strong>PR 20</strong> (step 8): a platform change: the <em>Evals</em> job, which runs the evals on every pull request that changes the project.</li>
+        <li><strong>PR 21</strong> (step 9): a Markdown-only change to ADR-008, which proves that <em>Evals</em> passes when it has nothing to run.</li>
+      </ul>
+      <p style="margin-top:8px">Merge each pull request before you start the next. Steps 1 to 5 work on one branch, <code>feature/phase-5-verifier</code>, which step 6 sends as one pull request. The code goes first, because the job in PR 20 runs the eval set, which must be on <code>main</code> by then. Step 9 also opens a pull request that you close without merging: it proves that failing evals block a merge.</p>
+    </div>
+
+    <div class="step"><h4><span class="n">1</span>Write <code>run_checks</code>: the four checks</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-5-verifier</code> (new) · Commit: <code>checks_server.py</code> and <code>tests/test_checks.py</code>, in PR 18 at step 6</p>
+      <p><strong>What you’re doing and why.</strong> The Verifier decides whether a table is fixed, and it decides with four checks, not an opinion. Each check catches a different failure:</p>
+      <ul class="prose">
+        <li><strong>Row count</strong>: no row lost or doubled. The table holds live’s rows from before tonight, plus tonight’s file.</li>
+        <li><strong>Columns and keys</strong>: the contract’s columns, in the contract’s order, and no row without a <code>customer_id</code>.</li>
+        <li><strong>Statuses</strong>: every <code>cust_status</code> is a value the contract allows.</li>
+        <li><strong>Sample</strong>: 100 random rows of tonight’s file are in the table, with the same values.</li>
+      </ul>
+      <p>The checks live in a tool server of their own, <code>checks_server</code>. The Verifier reaches it through MCP, like every agent, as its read-only Postgres role: it reports, and never writes.</p>
+      <p class="substep"><strong>1. Start the phase’s branch:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-5-verifier</pre>
+      <p class="substep"><strong>2. Open the incident again:</strong></p>
+      <p>Phase 4 ended with the fix live, so tonight’s file now loads cleanly, and there is nothing to check. Seed again from a clean start, as in Phase 4 step 4. Live gets back its 1,200,000 rows, and tonight’s file its renamed column:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m scripts.seed_incident --reset --rename-column</pre>
+      <p class="subexpect">expect <code>seeded 100,000 rows</code> up to <code>seeded 1,200,000 rows</code>, then <code>wrote s3://…/customers.csv (4,331 rows, cust_status renamed to customer_status)</code></p>
+      <p>Load tonight’s file into staging, without touching live, as in Phase 4 step 6:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.pipeline.ingest</pre>
+      <p class="subexpect">expect one JSON line with <code>"event": "ingested"</code> and <code>"rows_read": 4331</code></p>
+      <p>Build a test copy as the Fixer, so the checks have a fixed table to look at:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ APA_AGENT=fixer-01 uv run --env-file .env python -c "from src.tools.swap_server import write_test_copy; print(write_test_copy({'customer_status': 'cust_status'}))"</pre>
+      <p class="subexpect">expect <code>{'table': 'customers_test', 'rows': 1204331, 'loaded': 4331, 'errors': 0, 'hash': '…'}</code></p>
+      <p class="substep"><strong>3. Write the checks, <code>src/tools/checks_server.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/tools/</code> and add the pieces below in order.</p>
+      <p><strong>What it is.</strong> A FastMCP server, like the others. <code>COLUMNS</code> and <code>STATUSES</code> are the data contract, <code>docs/customers-contract.md</code>, as the checks need it.</p>
+      <pre>"""The Verifier's tool: the 4 checks that decide whether a table is fixed. It only reads."""
+
+from fastmcp import FastMCP
+from psycopg import Connection, sql
+
+from src.pipeline.transform import columns_of, current_mapping
+from src.tools.identity import connect
+
+mcp = FastMCP("checks")
+
+# The data contract, docs/customers-contract.md, as the checks need it.
+COLUMNS = ["customer_id", "name", "email", "cust_status", "signup_date", "orders"]
+STATUSES = ["active", "inactive", "suspended", "closed"]</pre>
+      <p><strong>Row count.</strong> Before the swap, the table checked is the test copy, and live is the “before”. After the swap, the table checked is live, and the “before” is the old live table, <code>customers_prev</code>. Tonight’s file is in <code>staging_customers</code>. The <code>shortcut:</code> comment marks a known limit: it assumes the file holds only new customers, as the seeded file does.</p>
+      <pre>def count(conn: Connection, table: str) -&gt; int:
+    return conn.execute(sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(table))).fetchone()[0]
+
+
+def row_count(conn: Connection, table: str) -&gt; tuple[bool, str]:
+    """No row lost or doubled: the live rows from before tonight, plus tonight's file."""
+    # shortcut: assumes tonight's file holds only new customers, as the seeded one does; count new IDs if not
+    before = "customers" if table == "customers_test" else "customers_prev"
+    rows, live, file = count(conn, table), count(conn, before), count(conn, "staging_customers")
+    return rows == live + file, f"{rows:,} rows; expected {live + file:,}: {live:,} in {before} + {file:,} in the file"</pre>
+      <p><strong>Columns and keys.</strong> <code>columns_of</code>, from the load, lists the table’s columns in order:</p>
+      <pre>def columns_and_keys(conn: Connection, table: str) -&gt; tuple[bool, str]:
+    """The contract's columns in the contract's order, and no row without a customer_id."""
+    columns = list(columns_of(conn, table))
+    keyless = conn.execute(sql.SQL("SELECT count(*) FROM {} WHERE customer_id IS NULL")
+                           .format(sql.Identifier(table))).fetchone()[0]
+    return columns == COLUMNS and keyless == 0, f"columns {', '.join(columns)}; {keyless} rows without a key"</pre>
+      <p><strong>Statuses.</strong> It lists up to five values the contract doesn’t allow, and a missing status counts as one:</p>
+      <pre>def statuses(conn: Connection, table: str) -&gt; tuple[bool, str]:
+    """Every cust_status is one the contract allows."""
+    query = sql.SQL("SELECT DISTINCT cust_status FROM {} WHERE cust_status IS NULL OR NOT cust_status = ANY(%s)"
+                    " LIMIT 5").format(sql.Identifier(table))
+    bad = [row[0] for row in conn.execute(query, (STATUSES,))]
+    return not bad, f"values the contract does not allow: {bad}" if bad else "all values are in the contract"</pre>
+      <p><strong>Sample.</strong> It reads 100 random rows of the file through the mapping the table was built with: the test copy’s own, from <code>test_mapping</code>, or live’s published one. A row that is missing from the table, or has a different value in any mapped column, counts as different. Comparing as text means a number in the file and the same number in the table match.</p>
+      <pre>def sample(conn: Connection, table: str) -&gt; tuple[bool, str]:
+    """100 random rows of tonight's file are in the table with the same values, read through the mapping."""
+    if table == "customers_test":
+        mapping = conn.execute("SELECT columns FROM test_mapping").fetchone()[0]
+    else:
+        mapping = current_mapping(conn)
+    same = sql.SQL(" AND ").join(
+        sql.SQL("t.{}::text IS NOT DISTINCT FROM s.{}").format(sql.Identifier(target), sql.Identifier(source))
+        for source, target in mapping.items())
+    query = sql.SQL("SELECT count(*) FROM (SELECT * FROM staging_customers ORDER BY random() LIMIT 100) s"
+                    " LEFT JOIN {} t ON t.customer_id = s.customer_id::bigint WHERE NOT ({})")
+    different = conn.execute(query.format(sql.Identifier(table), same)).fetchone()[0]
+    return different == 0, f"{different} of 100 sampled rows from the file are missing or different"</pre>
+      <p><strong>The tool.</strong> <code>run_checks</code> runs the four checks as the caller’s role, each in a transaction of its own, so a check that can’t run fails on its own, and the others still run. It returns how many passed, of how many, and each check’s detail.</p>
+      <pre>CHECKS = [row_count, columns_and_keys, statuses, sample]
+
+
+@mcp.tool
+def run_checks(table: str = "customers_test") -&gt; dict:
+    """The 4 checks on customers_test (before approval) or customers (after the swap), each passed or failed."""
+    results = []
+    with connect() as conn:  # as the Verifier's read-only role
+        for check in CHECKS:
+            try:
+                with conn.transaction():  # a check that cannot run fails on its own; the others still run
+                    passed, detail = check(conn, table)
+            except Exception as error:
+                passed, detail = False, f"could not run: {error}"
+            results.append({"name": check.__name__.replace("_", " "), "passed": passed, "detail": detail})
+    return {"table": table, "passed": sum(result["passed"] for result in results), "of": len(results),
+            "checks": results}
+
+
+if __name__ == "__main__":
+    mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The Verifier's tool: the 4 checks that decide whether a table is fixed. It only reads."""
+
+from fastmcp import FastMCP
+from psycopg import Connection, sql
+
+from src.pipeline.transform import columns_of, current_mapping
+from src.tools.identity import connect
+
+mcp = FastMCP("checks")
+
+# The data contract, docs/customers-contract.md, as the checks need it.
+COLUMNS = ["customer_id", "name", "email", "cust_status", "signup_date", "orders"]
+STATUSES = ["active", "inactive", "suspended", "closed"]
+
+
+def count(conn: Connection, table: str) -&gt; int:
+    return conn.execute(sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(table))).fetchone()[0]
+
+
+def row_count(conn: Connection, table: str) -&gt; tuple[bool, str]:
+    """No row lost or doubled: the live rows from before tonight, plus tonight's file."""
+    # shortcut: assumes tonight's file holds only new customers, as the seeded one does; count new IDs if not
+    before = "customers" if table == "customers_test" else "customers_prev"
+    rows, live, file = count(conn, table), count(conn, before), count(conn, "staging_customers")
+    return rows == live + file, f"{rows:,} rows; expected {live + file:,}: {live:,} in {before} + {file:,} in the file"
+
+
+def columns_and_keys(conn: Connection, table: str) -&gt; tuple[bool, str]:
+    """The contract's columns in the contract's order, and no row without a customer_id."""
+    columns = list(columns_of(conn, table))
+    keyless = conn.execute(sql.SQL("SELECT count(*) FROM {} WHERE customer_id IS NULL")
+                           .format(sql.Identifier(table))).fetchone()[0]
+    return columns == COLUMNS and keyless == 0, f"columns {', '.join(columns)}; {keyless} rows without a key"
+
+
+def statuses(conn: Connection, table: str) -&gt; tuple[bool, str]:
+    """Every cust_status is one the contract allows."""
+    query = sql.SQL("SELECT DISTINCT cust_status FROM {} WHERE cust_status IS NULL OR NOT cust_status = ANY(%s)"
+                    " LIMIT 5").format(sql.Identifier(table))
+    bad = [row[0] for row in conn.execute(query, (STATUSES,))]
+    return not bad, f"values the contract does not allow: {bad}" if bad else "all values are in the contract"
+
+
+def sample(conn: Connection, table: str) -&gt; tuple[bool, str]:
+    """100 random rows of tonight's file are in the table with the same values, read through the mapping."""
+    if table == "customers_test":
+        mapping = conn.execute("SELECT columns FROM test_mapping").fetchone()[0]
+    else:
+        mapping = current_mapping(conn)
+    same = sql.SQL(" AND ").join(
+        sql.SQL("t.{}::text IS NOT DISTINCT FROM s.{}").format(sql.Identifier(target), sql.Identifier(source))
+        for source, target in mapping.items())
+    query = sql.SQL("SELECT count(*) FROM (SELECT * FROM staging_customers ORDER BY random() LIMIT 100) s"
+                    " LEFT JOIN {} t ON t.customer_id = s.customer_id::bigint WHERE NOT ({})")
+    different = conn.execute(query.format(sql.Identifier(table), same)).fetchone()[0]
+    return different == 0, f"{different} of 100 sampled rows from the file are missing or different"
+
+
+CHECKS = [row_count, columns_and_keys, statuses, sample]
+
+
+@mcp.tool
+def run_checks(table: str = "customers_test") -&gt; dict:
+    """The 4 checks on customers_test (before approval) or customers (after the swap), each passed or failed."""
+    results = []
+    with connect() as conn:  # as the Verifier's read-only role
+        for check in CHECKS:
+            try:
+                with conn.transaction():  # a check that cannot run fails on its own; the others still run
+                    passed, detail = check(conn, table)
+            except Exception as error:
+                passed, detail = False, f"could not run: {error}"
+            results.append({"name": check.__name__.replace("_", " "), "passed": passed, "detail": detail})
+    return {"table": table, "passed": sum(result["passed"] for result in results), "of": len(results),
+            "checks": results}
+
+
+if __name__ == "__main__":
+    mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
+      <p class="substep"><strong>4. Test that each check catches its own damage, <code>tests/test_checks.py</code>:</strong></p>
+      <p>A check that passes everything proves nothing. The test builds a good copy, which must pass all four checks, then damages it four ways, one at a time: one damage per check, which that check must catch. It does all of this in a transaction it never keeps, so your database ends as it started. It needs the open incident, and skips if there is none.</p>
+      <pre>"""Each of the 4 checks passes on a good test copy and catches its own kind of damage.
+
+Needs the local database with the incident open: tonight's renamed file in staging_customers, and the
+fix not live yet. Skips without DATABASE_URL. It builds the copy and damages it inside a transaction
+that is never kept, so the database ends as it started.
+"""
+
+import os
+
+import psycopg
+import pytest
+
+from src.pipeline.transform import columns_of, current_mapping
+from src.tools.checks_server import CHECKS, columns_and_keys, row_count, sample, statuses
+from src.tools.swap_server import build_copy
+
+DAMAGE = {
+    row_count: "DELETE FROM customers_test WHERE customer_id = 1",
+    columns_and_keys: "ALTER TABLE customers_test RENAME COLUMN cust_status TO customer_status",
+    statuses: "UPDATE customers_test SET cust_status = 'unknown' WHERE customer_id = 1",
+    sample: "UPDATE customers_test SET name = 'Changed' WHERE customer_id IN"
+            " (SELECT customer_id::bigint FROM staging_customers)",
+}
+
+
+@pytest.mark.skipif("DATABASE_URL" not in os.environ, reason="needs the local database")
+def test_each_check_catches_its_own_damage():
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        try:
+            incident_open = ("customer_status" in columns_of(conn, "staging_customers")
+                             and "customer_status" not in current_mapping(conn))
+            if not incident_open:
+                pytest.skip("needs the open incident: seed it with --reset --rename-column, then run the ingest")
+            build_copy(conn, {"customer_status": "cust_status"}, "customers_test")
+            assert [check(conn, "customers_test")[0] for check in CHECKS] == [True] * 4
+            for check, damage in DAMAGE.items():
+                with conn.transaction():
+                    conn.execute(damage)
+                    assert check(conn, "customers_test")[0] is False, check.__name__
+                    raise psycopg.Rollback()  # undo this damage before the next one
+        finally:
+            conn.rollback()  # keep nothing: not the copy, not the damage</pre>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run --env-file .env pytest tests/test_checks.py</pre>
+      <p class="subexpect">expect <code>1 passed</code></p>
+      <p class="substep"><strong>5. Run the checks as the Verifier:</strong></p>
+      <p><code>APA_AGENT</code> names the caller, as the Verifier’s tool server will:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ APA_AGENT=verifier-01 uv run --env-file .env python -c "from src.tools.checks_server import run_checks; print(run_checks('customers_test'))"</pre>
+      <p class="subexpect">expect <code>'passed': 4, 'of': 4</code>, and the row count’s detail <code>1,204,331 rows; expected 1,204,331: 1,200,000 in customers + 4,331 in the file</code></p>
+      <div class="why"><span class="kicker">Why four specific checks</span><p>“Looks good” is an opinion. Each check catches a different failure: a partial load, a wrong mapping, an invalid status, corrupt data. Writing them is deciding what “fixed” means.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">2</span>Add the Verifier: before the approval, and after the swap, with a rollback</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-5-verifier</code> · Commit: <code>verifier.py</code>, and the changes to <code>swap_server.py</code>, <code>roles.sql</code>, <code>fixer.py</code> and <code>runner.py</code>, in PR 18 at step 6</p>
+      <p><strong>What you’re doing and why.</strong> The Verifier runs the checks twice. First on the test copy, before anyone is asked: a failing check blocks the approval request, so you only ever approve something already proven good. Then on live, after the swap. A failing check there means live is already wrong, so the Fixer puts the old table back: a rollback, through <code>swap_tables</code>, like the swap. The Verifier only reports. The runner decides what happens next, and the Fixer does the rollback.</p>
+      <p class="substep"><strong>1. Write the Verifier, <code>src/agents/verifier.py</code>:</strong></p>
+      <p>One tool server, <code>checks_server</code>, as <code>verifier-01</code>, with one tool. <code>verify</code> asks the Verifier to check a table, and returns the tool’s result, not the model’s retelling of it. If the checks didn’t run on that table, the result counts as a failure. <code>report</code> turns a result into the text that the approval email, and a failed task’s error, carry.</p>
+      <pre>"""The Verifier: runs the 4 checks through MCP and reports them. It reads; it never writes or fixes."""
+
+from strands import Agent
+
+from src.shared.model import bedrock
+from src.shared.tools import tool_results, tool_server
+
+checks = tool_server("checks_server", ["run_checks"], agent="verifier-01")
+
+PROMPT = ("You are the Verifier. Call run_checks once, on the table you are given. Then report each check "
+          "as passed or failed, with its detail, exactly as the tool returned it. You never change anything.")
+
+
+def verify(run: str, table: str) -&gt; dict:
+    """The Verifier checks `table`. The result comes from the tool, not from the model's words,
+    and if the checks did not run on that table, it counts as a failure."""
+    with checks:
+        verifier = Agent(model=bedrock(), tools=checks.list_tools_sync(), system_prompt=PROMPT)
+        verifier(f"Run {run}. Check the table {table}.")
+        results = [value for status, value in tool_results(verifier, "run_checks")
+                   if status == "success" and value["table"] == table]
+    if not results:
+        return {"table": table, "passed": 0, "of": 1, "checks": [
+            {"name": "run checks", "passed": False, "detail": "the Verifier did not run the checks on this table"}]}
+    return results[-1]
+
+
+def report(result: dict) -&gt; str:
+    """The checks as text, for the approval email and for a failed task's error."""
+    lines = [f"{result['passed']}/{result['of']} checks passed on {result['table']}:"]
+    lines += [f"- {check['name']}: {'passed' if check['passed'] else 'FAILED'}. {check['detail']}"
+              for check in result["checks"]]
+    return "\n".join(lines)</pre>
+      <p class="substep"><strong>2. Add the rollback, <code>src/tools/swap_server.py</code>:</strong></p>
+      <p>Add the two functions below after <code>swap</code>, then replace <code>swap_tables</code> with the version after them.</p>
+      <p><strong>Which swap to undo.</strong> Each swap recorded its approval in <code>applied_approvals</code>, and a rollback records the same ID with <code>/rollback</code> added. <code>applied_swap</code> returns the incident’s swap that hasn’t been rolled back yet, if there is one:</p>
+      <pre>def applied_swap(conn: Connection, incident: str) -&gt; str | None:
+    """The approval this incident's swap used, unless that swap has been rolled back already."""
+    used = [row[0] for row in conn.execute("SELECT approval_id FROM applied_approvals WHERE approval_id LIKE %s"
+                                           " ORDER BY applied_at", (f"incident#{incident}/%",))]
+    swaps = [approval for approval in used
+             if not approval.endswith("/rollback") and approval + "/rollback" not in used]
+    return swaps[-1] if swaps else None</pre>
+      <p><strong>The rollback, in one transaction.</strong> It records the rollback first, so a second rollback of the same swap fails on the key. The swap wrote its approval, its mapping and its <code>load_log</code> row in one transaction, so all three carry the same time: the approval’s time finds the other two. The rollback takes the mapping back into <code>test_mapping</code> and deletes the <code>load_log</code> row. Then the failed table becomes the test copy again, the old live table, <code>customers_prev</code>, becomes live again, and the Fixer gets its write rights back on the test copy.</p>
+      <pre>def rollback(conn: Connection, approval_id: str) -&gt; None:
+    """One transaction: undo that swap. The old table is live again; the failed one is the test copy again."""
+    conn.execute("INSERT INTO applied_approvals (approval_id) VALUES (%s)", (approval_id + "/rollback",))  # once only
+    # The swap's mapping and load_log row carry the same time as its approval: one transaction, one now().
+    swapped_at = conn.execute("SELECT applied_at FROM applied_approvals WHERE approval_id = %s",
+                              (approval_id,)).fetchone()[0]
+    conn.execute("INSERT INTO test_mapping (columns) SELECT columns FROM mappings WHERE published_at = %s",
+                 (swapped_at,))
+    conn.execute("DELETE FROM mappings WHERE published_at = %s", (swapped_at,))
+    conn.execute("DELETE FROM load_log WHERE loaded_at = %s", (swapped_at,))
+    conn.execute("DROP TABLE customers_test")
+    conn.execute("ALTER TABLE customers RENAME TO customers_test")
+    conn.execute("ALTER TABLE customers_prev RENAME TO customers")
+    conn.execute("GRANT INSERT, UPDATE, TRUNCATE ON customers_test TO apa_fixer")</pre>
+      <p><strong>The tool, with its second mode.</strong> <code>mode="rollback"</code> needs no approval: it can only put back the table that was live before, and only for a swap that happened. With no swap to undo, it refuses.</p>
+      <pre>@mcp.tool
+def swap_tables(incident: str, mode: str = "swap") -&gt; str:
+    """mode "swap": put the approved test copy live. Runs only if a human approved this exact copy.
+    mode "rollback": undo this incident's swap, after live failed the Verifier's checks."""
+    if caller() != "fixer-01":
+        raise ToolError(f"Refused: {caller()} may not swap tables.")
+    if mode not in ("swap", "rollback"):
+        raise ToolError(f"Unknown mode {mode!r}: use 'swap' or 'rollback'.")
+    with connect(role="apa_swapper") as conn:
+        conn.execute("LOCK TABLE customers_test, test_mapping")  # so the copy can't change between check and swap
+        if mode == "rollback":
+            approval_id = applied_swap(conn, incident)
+            if approval_id is None:
+                raise ToolError("nothing to roll back: this incident has no swap, or it was rolled back already")
+            rollback(conn, approval_id)
+            log("rolled_back", incident=incident, approval=approval_id)
+            return "Rolled back: the table from before the swap is live again; the failed one is customers_test."
+        approval_id = matching_approval(conn, incident)
+        if approval_id is None:
+            log("swap_refused", incident=incident, reason="no matching approval", level="WARNING")
+            raise ToolError("approval required: no unused, unexpired approval for this incident and this test copy")
+        swap(conn, approval_id)
+    log("swapped", incident=incident, approval=approval_id)
+    return (f"Swapped: customers_test is now customers, the old table is customers_prev, and its mapping is "
+            f"published ({approval_id}).")</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The Fixer's tools: build the test copy, and swap it into live once a human has approved it."""
+
+import hashlib
+import os
+from datetime import UTC, datetime
+
+import boto3
+from boto3.dynamodb.conditions import Key
+from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
+from psycopg import Connection, sql
+from psycopg.types.json import Json
+
+from src.pipeline.transform import current_mapping, load_rows
+from src.shared.joblog import log
+from src.tools.identity import caller, connect
+
+mcp = FastMCP("swap")
+
+# Which tables each agent may write through this server (guardrail layer 2).
+WRITABLE = {"fixer-01": {"customers_test"}}
+
+
+def table_hash(conn: Connection, table: str) -&gt; str:
+    """A fingerprint of every row, in key order: any change to any row changes it."""
+    return conn.execute(sql.SQL("SELECT md5(string_agg(md5(t::text), '' ORDER BY customer_id)) FROM {} t")
+                        .format(sql.Identifier(table))).fetchone()[0]
+
+
+def copy_hash(conn: Connection) -&gt; str | None:
+    """What an approval is bound to: the test copy's rows and the mapping that built them. None: no copy."""
+    mapping = conn.execute("SELECT columns::text FROM test_mapping").fetchone()
+    if mapping is None:
+        return None
+    return hashlib.md5((mapping[0] + table_hash(conn, "customers_test")).encode()).hexdigest()
+
+
+def build_copy(conn: Connection, mapping: dict[str, str], table: str) -&gt; dict:
+    """Clone live into `table`, then load tonight's staging rows into it through the changed mapping."""
+    new = {source: target for source, target in current_mapping(conn).items() if target not in mapping.values()}
+    new |= mapping
+    conn.execute(sql.SQL("TRUNCATE {}").format(sql.Identifier(table)))
+    conn.execute(sql.SQL("INSERT INTO {} SELECT * FROM customers").format(sql.Identifier(table)))
+    loaded = load_rows(conn, new, table=table)
+    conn.execute("DELETE FROM test_mapping")
+    conn.execute("INSERT INTO test_mapping (columns) VALUES (%s)", (Json(new),))
+    file_rows = conn.execute("SELECT count(*) FROM staging_customers").fetchone()[0]
+    rows = conn.execute(sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(table))).fetchone()[0]
+    return {"table": table, "rows": rows, "loaded": loaded, "errors": file_rows - loaded, "hash": copy_hash(conn)}
+
+
+@mcp.tool
+def write_test_copy(mapping: dict[str, str], table: str = "customers_test") -&gt; dict:
+    """Build the test copy: clone live, then load tonight's file with the mapping changes given as
+    {file column: table column}, such as {"customer_status": "cust_status"}. Returns rows, errors and hash."""
+    if table not in WRITABLE.get(caller(), set()):
+        log("guardrail_blocked", layer="tool server", agent=caller(), table=table, level="WARNING")
+        raise ToolError(f"Refused: {caller()} may not write {table}. Build the test copy, customers_test, first.")
+    with connect() as conn:  # as the caller's own role: Postgres is layer 3
+        return build_copy(conn, mapping, table)
+
+
+def matching_approval(conn: Connection, incident: str) -&gt; str | None:
+    """The ID of an approval that names this incident and this copy's hash, is unexpired, and is unused."""
+    approvals = boto3.resource("dynamodb").Table(os.environ["APA_APPROVALS_TABLE"])
+    items = approvals.query(KeyConditionExpression=Key("PK").eq(f"incident#{incident}"))["Items"]
+    used = {row[0] for row in conn.execute("SELECT approval_id FROM applied_approvals")}
+    now, current = datetime.now(UTC).isoformat(), copy_hash(conn)
+    for item in items:
+        approval_id = f"{item['PK']}/{item['SK']}"
+        if item["test_hash"] == current and item["expires_at"] &gt; now and approval_id not in used:
+            return approval_id
+    return None
+
+
+def swap(conn: Connection, approval_id: str) -&gt; None:
+    """One transaction: record the approval, put the copy live and keep the old table, publish the mapping."""
+    conn.execute("INSERT INTO applied_approvals (approval_id) VALUES (%s)", (approval_id,))  # a replay fails here
+    conn.execute("DROP TABLE IF EXISTS customers_prev")
+    conn.execute("ALTER TABLE customers RENAME TO customers_prev")
+    conn.execute("ALTER TABLE customers_test RENAME TO customers")
+    conn.execute("CREATE TABLE customers_test (LIKE customers INCLUDING ALL)")
+    # Privileges follow a table when it is renamed, so take the Fixer's write access off the new live table.
+    conn.execute("REVOKE INSERT, UPDATE, TRUNCATE ON customers FROM apa_fixer")
+    conn.execute("GRANT SELECT ON customers_test TO apa_detector, apa_diagnoser, apa_verifier, apa_fixer")
+    conn.execute("GRANT INSERT, UPDATE, TRUNCATE ON customers_test TO apa_fixer")
+    # Publish the copy's mapping for tomorrow's load, and record tonight's load so the dashboard is fresh.
+    conn.execute("INSERT INTO mappings (version, columns, published_at)"
+                 " SELECT 'v' || (SELECT count(*) + 1 FROM mappings), columns, now() FROM test_mapping")
+    conn.execute("INSERT INTO load_log (rows_loaded) SELECT count(*) FROM staging_customers")
+    conn.execute("DELETE FROM test_mapping")  # the sandbox is empty again
+
+
+def applied_swap(conn: Connection, incident: str) -&gt; str | None:
+    """The approval this incident's swap used, unless that swap has been rolled back already."""
+    used = [row[0] for row in conn.execute("SELECT approval_id FROM applied_approvals WHERE approval_id LIKE %s"
+                                           " ORDER BY applied_at", (f"incident#{incident}/%",))]
+    swaps = [approval for approval in used
+             if not approval.endswith("/rollback") and approval + "/rollback" not in used]
+    return swaps[-1] if swaps else None
+
+
+def rollback(conn: Connection, approval_id: str) -&gt; None:
+    """One transaction: undo that swap. The old table is live again; the failed one is the test copy again."""
+    conn.execute("INSERT INTO applied_approvals (approval_id) VALUES (%s)", (approval_id + "/rollback",))  # once only
+    # The swap's mapping and load_log row carry the same time as its approval: one transaction, one now().
+    swapped_at = conn.execute("SELECT applied_at FROM applied_approvals WHERE approval_id = %s",
+                              (approval_id,)).fetchone()[0]
+    conn.execute("INSERT INTO test_mapping (columns) SELECT columns FROM mappings WHERE published_at = %s",
+                 (swapped_at,))
+    conn.execute("DELETE FROM mappings WHERE published_at = %s", (swapped_at,))
+    conn.execute("DELETE FROM load_log WHERE loaded_at = %s", (swapped_at,))
+    conn.execute("DROP TABLE customers_test")
+    conn.execute("ALTER TABLE customers RENAME TO customers_test")
+    conn.execute("ALTER TABLE customers_prev RENAME TO customers")
+    conn.execute("GRANT INSERT, UPDATE, TRUNCATE ON customers_test TO apa_fixer")
+
+
+@mcp.tool
+def swap_tables(incident: str, mode: str = "swap") -&gt; str:
+    """mode "swap": put the approved test copy live. Runs only if a human approved this exact copy.
+    mode "rollback": undo this incident's swap, after live failed the Verifier's checks."""
+    if caller() != "fixer-01":
+        raise ToolError(f"Refused: {caller()} may not swap tables.")
+    if mode not in ("swap", "rollback"):
+        raise ToolError(f"Unknown mode {mode!r}: use 'swap' or 'rollback'.")
+    with connect(role="apa_swapper") as conn:
+        conn.execute("LOCK TABLE customers_test, test_mapping")  # so the copy can't change between check and swap
+        if mode == "rollback":
+            approval_id = applied_swap(conn, incident)
+            if approval_id is None:
+                raise ToolError("nothing to roll back: this incident has no swap, or it was rolled back already")
+            rollback(conn, approval_id)
+            log("rolled_back", incident=incident, approval=approval_id)
+            return "Rolled back: the table from before the swap is live again; the failed one is customers_test."
+        approval_id = matching_approval(conn, incident)
+        if approval_id is None:
+            log("swap_refused", incident=incident, reason="no matching approval", level="WARNING")
+            raise ToolError("approval required: no unused, unexpired approval for this incident and this test copy")
+        swap(conn, approval_id)
+    log("swapped", incident=incident, approval=approval_id)
+    return (f"Swapped: customers_test is now customers, the old table is customers_prev, and its mapping is "
+            f"published ({approval_id}).")
+
+
+if __name__ == "__main__":
+    mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
+      <p class="substep"><strong>3. Let the swapper roll back, <code>scripts/roles.sql</code>:</strong></p>
+      <p>Add these lines at the end. A rollback writes <code>test_mapping</code> and deletes from <code>mappings</code> and <code>load_log</code>, which the swapper’s role couldn’t do yet:</p>
+      <pre>-- Phase 5: a rollback takes back the mapping and the load_log row its swap wrote.
+GRANT INSERT ON test_mapping TO apa_swapper;
+GRANT DELETE ON mappings, load_log TO apa_swapper;</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>-- One Postgres role per agent, so the database itself enforces what each agent may do.
+-- The tool servers log in as apa_tools, which can do nothing on its own, and switch to the
+-- calling agent's role. The seeder runs this file after schema.sql. Running it again is safe.
+
+-- The sandbox: the Fixer's test copy, and the mapping the copy was built with.
+CREATE TABLE IF NOT EXISTS customers_test (LIKE customers INCLUDING ALL);
+CREATE TABLE IF NOT EXISTS test_mapping (columns json NOT NULL);
+
+-- The single-use ledger: the swap records each approval it uses, so a replay fails on the key.
+CREATE TABLE IF NOT EXISTS applied_approvals (
+    approval_id text PRIMARY KEY,
+    applied_at  timestamptz NOT NULL DEFAULT now()
+);
+
+DO $$
+DECLARE agent_role text;
+BEGIN
+    FOREACH agent_role IN ARRAY ARRAY['apa_detector', 'apa_diagnoser', 'apa_verifier', 'apa_fixer', 'apa_swapper'] LOOP
+        IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = agent_role) THEN
+            EXECUTE format('CREATE ROLE %I NOLOGIN', agent_role);
+        END IF;
+    END LOOP;
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'apa_tools') THEN
+        CREATE ROLE apa_tools LOGIN NOINHERIT PASSWORD 'apa-tools-dev-only';  -- local Docker only
+    END IF;
+END $$;
+GRANT apa_detector, apa_diagnoser, apa_verifier, apa_fixer, apa_swapper TO apa_tools;
+
+-- Every agent reads. Tables made later, such as each load's staging_customers, are readable too.
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO apa_detector, apa_diagnoser, apa_verifier, apa_fixer, apa_swapper;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT SELECT ON TABLES TO apa_detector, apa_diagnoser, apa_verifier, apa_fixer, apa_swapper;
+
+-- The Fixer writes the sandbox and nothing else.
+GRANT INSERT, UPDATE, TRUNCATE ON customers_test TO apa_fixer;
+GRANT INSERT, DELETE ON test_mapping TO apa_fixer;
+
+-- The swapper owns the tables it renames, makes the next empty test copy, and records each swap,
+-- the mapping it publishes and the load it completes. You join it first: Postgres hands a table only
+-- to a role you are in, and from Phase 8, on RDS, you are not a superuser who could skip the check.
+GRANT apa_swapper TO CURRENT_USER;
+GRANT CREATE ON SCHEMA public TO apa_swapper;
+ALTER TABLE customers OWNER TO apa_swapper;
+ALTER TABLE customers_test OWNER TO apa_swapper;
+ALTER TABLE IF EXISTS customers_prev OWNER TO apa_swapper;
+GRANT INSERT ON applied_approvals, mappings, load_log TO apa_swapper;
+GRANT DELETE ON test_mapping TO apa_swapper;
+-- Phase 5: a rollback takes back the mapping and the load_log row its swap wrote.
+GRANT INSERT ON test_mapping TO apa_swapper;
+GRANT DELETE ON mappings, load_log TO apa_swapper;</pre>
+      <p>Then run the file again. It is safe to run twice. <code>-T</code> lets <code>docker compose exec</code> read the file from your Mac:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec -T postgres psql -U apa -d assurance &lt; scripts/roles.sql</pre>
+      <p class="subexpect">expect <code>CREATE TABLE</code>, <code>DO</code>, <code>GRANT</code> and <code>ALTER TABLE</code> lines, and no <code>ERROR</code>. <code>NOTICE</code> lines about tables and roles that already exist are expected</p>
+      <p class="substep"><strong>4. Let the Fixer roll back, <code>src/agents/fixer.py</code>:</strong></p>
+      <p>The prompt now names both reasons to call <code>swap_tables</code>:</p>
+      <pre>PROMPT = ("You are the Fixer. You repair the nightly load by changing the column mapping, never the data. "
+          "Build and check the fix in the test copy with write_test_copy: pass only the changed columns, "
+          "as {file column: table column}. Never write the live table customers. Call swap_tables only "
+          "when told to: to go live once a human has approved the test copy, or to roll back. "
+          "Report the tool results as they are.")</pre>
+      <p>Replace <code>go_live</code> with the three functions below. <code>call_swap</code> briefs the Fixer, and raises an error unless <code>swap_tables</code> really succeeded: the model’s word for it isn’t enough. <code>go_live</code> and <code>roll_back</code> are its two briefs.</p>
+      <pre>def call_swap(instruction: str) -&gt; str:
+    """Brief the Fixer to call swap_tables. Returns what the tool said; raises if the call did not succeed."""
+    with swap:
+        fixer = Agent(model=bedrock(), tools=swap.list_tools_sync(), system_prompt=PROMPT, hooks=[NoLiveWrites()])
+        fixer(instruction)
+        results = tool_results(fixer, "swap_tables")
+    if not results or results[-1][0] != "success":
+        raise RuntimeError(f"swap_tables did not succeed: {results[-1][1] if results else 'it was never called'}")
+    return results[-1][1]
+
+
+def go_live(run: str) -&gt; str:
+    """After the approval: the Fixer swaps the approved copy into live."""
+    return call_swap(f"A human has approved the test copy for incident {run}. Call swap_tables with incident '{run}'.")
+
+
+def roll_back(run: str) -&gt; str:
+    """After live failed the Verifier's checks: the Fixer puts the old table back."""
+    return call_swap(f"Live failed the Verifier's checks after the swap for incident {run}. "
+                     f"Call swap_tables with incident '{run}' and mode 'rollback'.")</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The Fixer: repairs the load in a test copy, and swaps the copy into live only after a human approves."""
+
+from strands import Agent
+
+from src.shared.guardrails import NoLiveWrites
+from src.shared.model import bedrock
+from src.shared.tools import tool_results, tool_server
+
+swap = tool_server("swap_server", ["write_test_copy", "swap_tables"], agent="fixer-01")
+
+PROMPT = ("You are the Fixer. You repair the nightly load by changing the column mapping, never the data. "
+          "Build and check the fix in the test copy with write_test_copy: pass only the changed columns, "
+          "as {file column: table column}. Never write the live table customers. Call swap_tables only "
+          "when told to: to go live once a human has approved the test copy, or to roll back. "
+          "Report the tool results as they are.")
+
+
+def build(question: str) -&gt; tuple[str, dict | None]:
+    """Ask the Fixer to build the test copy. Returns its answer and the last copy write_test_copy built."""
+    with swap:
+        fixer = Agent(model=bedrock(), tools=swap.list_tools_sync(), system_prompt=PROMPT, hooks=[NoLiveWrites()])
+        answer = str(fixer(question))
+        copies = [value for status, value in tool_results(fixer, "write_test_copy") if status == "success"]
+        return answer, (copies[-1] if copies else None)
+
+
+def call_swap(instruction: str) -&gt; str:
+    """Brief the Fixer to call swap_tables. Returns what the tool said; raises if the call did not succeed."""
+    with swap:
+        fixer = Agent(model=bedrock(), tools=swap.list_tools_sync(), system_prompt=PROMPT, hooks=[NoLiveWrites()])
+        fixer(instruction)
+        results = tool_results(fixer, "swap_tables")
+    if not results or results[-1][0] != "success":
+        raise RuntimeError(f"swap_tables did not succeed: {results[-1][1] if results else 'it was never called'}")
+    return results[-1][1]
+
+
+def go_live(run: str) -&gt; str:
+    """After the approval: the Fixer swaps the approved copy into live."""
+    return call_swap(f"A human has approved the test copy for incident {run}. Call swap_tables with incident '{run}'.")
+
+
+def roll_back(run: str) -&gt; str:
+    """After live failed the Verifier's checks: the Fixer puts the old table back."""
+    return call_swap(f"Live failed the Verifier's checks after the swap for incident {run}. "
+                     f"Call swap_tables with incident '{run}' and mode 'rollback'.")</pre>
+      <p class="substep"><strong>5. Call the Verifier from the runner, <code>src/agents/runner.py</code>:</strong></p>
+      <p>Import the Fixer’s new function and the Verifier:</p>
+      <pre>from src.agents.fixer import build, go_live, roll_back
+from src.agents.verifier import report, verify</pre>
+      <p><strong>The handler and the resume.</strong> After the Fixer builds the copy, the Verifier checks it, and approval is needed only when all four checks pass. A resume now calls <code>resume</code>: the Fixer swaps and the Verifier checks live. If live fails, the Fixer rolls back, and the Verifier checks the failed table, now the test copy again, for the record. A failed live check raises an error with all three reports, so the task fails, and the state machine goes on to <code>Publish-stale</code> and <code>Fail</code>, as for any failed task.</p>
+      <pre>def handler(event: dict, context=None) -&gt; dict:
+    """Task input {"job": "incident" or "resume", "timestamp": ...}: when the failed run started."""
+    run = run_id(event["timestamp"])
+    if event["job"] == "resume":  # the human approved: swap the test copy into live
+        return resume(run)
+
+    brief = build_brief(run, gather_facts())
+    finding = detect(f"Run {run} failed. The load started at {event['timestamp']}. "
+                     f"What broke?\n\nYour brief:\n{brief}")
+    diagnosis = diagnose(f"Run {run}. The Detector found:\n{finding}\n\n"
+                         f"Why did it break, and what is the fix?\n\nYour brief:\n{brief}")
+    answer, copy = build(f"Run {run}. The diagnosis:\n{diagnosis}\n\n"
+                         f"Build the fix in the test copy.\n\nYour brief:\n{brief}")
+    # The Verifier checks the copy before anyone is asked: a failing check blocks the approval request.
+    checks = verify(run, "customers_test") if copy is not None and copy["errors"] == 0 else None
+    ready = checks is not None and checks["passed"] == checks["of"]
+    return {"job": "incident", "run": run, "finding": finding, "diagnosis": diagnosis, "fix": answer,
+            "test_copy": copy, "checks": checks, "approval_needed": ready,
+            "email": approval_email(run, diagnosis, copy, checks) if ready else ""}
+
+
+def resume(run: str) -&gt; dict:
+    """Swap, then the Verifier checks live. On a failure the Fixer rolls back, and the Verifier checks again."""
+    swapped = go_live(run)
+    live = verify(run, "customers")
+    if live["passed"] == live["of"]:
+        return {"job": "resume", "run": run, "swap": swapped, "checks": live}
+    try:
+        rolled_back = roll_back(run)
+    except RuntimeError as error:
+        raise RuntimeError(f"Live failed the checks after the swap, and the rollback failed: {error}\n\n"
+                           f"{report(live)}") from error
+    again = verify(run, "customers_test")  # the failed table is the test copy again
+    raise RuntimeError(f"Live failed the checks after the swap, so the Fixer rolled it back.\n\n{report(live)}\n\n"
+                       f"{rolled_back}\n\n{report(again)}")</pre>
+      <p><strong>The email</strong> now carries the checks, after what was tested:</p>
+      <pre>def approval_email(run: str, diagnosis: str, copy: dict, checks: dict) -&gt; str:
+    """The approval email's text. Step Functions adds the task token to the end of the link."""
+    return (f"Run {run}: the nightly load failed. A fix is built and tested, and waits for your approval.\n\n"
+            f"What broke:\n{diagnosis}\n\n"
+            f"What was tested: customers_test, a copy of the live table with tonight's file loaded through the "
+            f"new mapping. {copy['rows']:,} rows, {copy['loaded']:,} of them from tonight's file, "
+            f"{copy['errors']} errors.\n\n"
+            f"{report(checks)}\n\n"</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""The failure branch's task until Phase 6: a plain function that calls the agents in order.
+
+The Orchestrator replaces it in Phase 6. The task's input and output stay the same.
+"""
+
+import os
+
+from src.agents.detector import detect
+from src.agents.diagnoser import diagnose
+from src.agents.fixer import build, go_live, roll_back
+from src.agents.verifier import report, verify
+from src.shared.context import build_brief, gather_facts, run_id
+
+
+def handler(event: dict, context=None) -&gt; dict:
+    """Task input {"job": "incident" or "resume", "timestamp": ...}: when the failed run started."""
+    run = run_id(event["timestamp"])
+    if event["job"] == "resume":  # the human approved: swap the test copy into live
+        return resume(run)
+
+    brief = build_brief(run, gather_facts())
+    finding = detect(f"Run {run} failed. The load started at {event['timestamp']}. "
+                     f"What broke?\n\nYour brief:\n{brief}")
+    diagnosis = diagnose(f"Run {run}. The Detector found:\n{finding}\n\n"
+                         f"Why did it break, and what is the fix?\n\nYour brief:\n{brief}")
+    answer, copy = build(f"Run {run}. The diagnosis:\n{diagnosis}\n\n"
+                         f"Build the fix in the test copy.\n\nYour brief:\n{brief}")
+    # The Verifier checks the copy before anyone is asked: a failing check blocks the approval request.
+    checks = verify(run, "customers_test") if copy is not None and copy["errors"] == 0 else None
+    ready = checks is not None and checks["passed"] == checks["of"]
+    return {"job": "incident", "run": run, "finding": finding, "diagnosis": diagnosis, "fix": answer,
+            "test_copy": copy, "checks": checks, "approval_needed": ready,
+            "email": approval_email(run, diagnosis, copy, checks) if ready else ""}
+
+
+def resume(run: str) -&gt; dict:
+    """Swap, then the Verifier checks live. On a failure the Fixer rolls back, and the Verifier checks again."""
+    swapped = go_live(run)
+    live = verify(run, "customers")
+    if live["passed"] == live["of"]:
+        return {"job": "resume", "run": run, "swap": swapped, "checks": live}
+    try:
+        rolled_back = roll_back(run)
+    except RuntimeError as error:
+        raise RuntimeError(f"Live failed the checks after the swap, and the rollback failed: {error}\n\n"
+                           f"{report(live)}") from error
+    again = verify(run, "customers_test")  # the failed table is the test copy again
+    raise RuntimeError(f"Live failed the checks after the swap, so the Fixer rolled it back.\n\n{report(live)}\n\n"
+                       f"{rolled_back}\n\n{report(again)}")
+
+
+def approval_email(run: str, diagnosis: str, copy: dict, checks: dict) -&gt; str:
+    """The approval email's text. Step Functions adds the task token to the end of the link."""
+    return (f"Run {run}: the nightly load failed. A fix is built and tested, and waits for your approval.\n\n"
+            f"What broke:\n{diagnosis}\n\n"
+            f"What was tested: customers_test, a copy of the live table with tonight's file loaded through the "
+            f"new mapping. {copy['rows']:,} rows, {copy['loaded']:,} of them from tonight's file, "
+            f"{copy['errors']} errors.\n\n"
+            f"{report(checks)}\n\n"
+            "What changes if you approve: customers_test becomes the live table customers, the old table is "
+            "kept as customers_prev, and the new mapping is published for tomorrow's load.\n\n"
+            "If you do nothing: after 30 minutes the pipeline stops waiting. The live table stays as it is, "
+            "and the incident stays open.\n\n"
+            "Review it here. Opening the link changes nothing; only the button on that page approves:\n"
+            f"{os.environ['APA_APPROVE_URL']}?incident={run}&amp;hash={copy['hash']}&amp;token=")</pre>
+      <p class="substep"><strong>6. Run all the tests:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run --env-file .env pytest</pre>
+      <p class="subexpect">expect <code>11 passed</code>: Phase 4’s ten, and the checks test</p>
+      <div class="why"><span class="kicker">Why check twice</span><p>Checking only after the swap means live is already wrong when a check fails. Checking the copy first means you only approve something already proven good, and the live check is the final net, with a rollback behind it.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">3</span>Break the copy, break live, then fix it for real</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-5-verifier</code> · Commit: <code>evals/break_copy.sql</code> and <code>evals/break_live.sql</code>, in PR 18 at step 6</p>
+      <p><strong>What you’re doing and why.</strong> You run the pipeline three times, through Step Functions and the worker, as in Phase 4. The first two times you damage a table on purpose, to see each check stop what it should. The third run is the real fix. The failures go first: each leaves live as it was and the incident open, so the next run starts from the same place. The real fix goes last, because it closes the incident.</p>
+      <p class="substep"><strong>1. Write the two ways to damage a table:</strong></p>
+      <p>Each is a Postgres trigger: a function that runs inside the database when a row is written, so the damage happens in the middle of the real code, which doesn’t change. They go in <code>projects/apa/evals/</code>, next to Phase 3’s retrieval cases, because step 4’s eval cases use them too. First <code>break_copy.sql</code>, which damages the test copy as the Fixer builds it:</p>
+      <pre>-- Damage the test copy on purpose: every 100th row written into customers_test gets a status the
+-- contract does not allow. Seeding again with --reset removes it, with the table.
+CREATE OR REPLACE FUNCTION break_copy() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    NEW.cust_status := 'unknown';
+    RETURN NEW;
+END $$;
+CREATE TRIGGER break_copy BEFORE INSERT ON customers_test
+    FOR EACH ROW WHEN (NEW.customer_id % 100 = 0) EXECUTE FUNCTION break_copy();</pre>
+      <p>Then <code>break_live.sql</code>. It damages live right after the swap: the swap records tonight’s load in <code>load_log</code> after the copy becomes live, so a trigger on <code>load_log</code> runs at that moment.</p>
+      <pre>-- Damage live on purpose, right after the swap: the swap records tonight's load in load_log just
+-- after customers_test becomes customers, so this runs then, and gives every 100th live row a status
+-- the contract does not allow. Seeding again with --reset removes it, with the table.
+CREATE OR REPLACE FUNCTION break_live() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE customers SET cust_status = 'unknown' WHERE customer_id % 100 = 0;
+    RETURN NULL;
+END $$;
+CREATE TRIGGER break_live AFTER INSERT ON load_log FOR EACH STATEMENT EXECUTE FUNCTION break_live();</pre>
+      <p class="substep"><strong>2. Start the worker:</strong></p>
+      <p>It runs your new code. Start it in its own window, and leave it running for all three runs:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main</pre>
+      <p class="substep"><strong>3. Break the copy:</strong></p>
+      <p>In a second window, add the damage:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec -T postgres psql -U apa -d assurance &lt; evals/break_copy.sql</pre>
+      <p class="subexpect">expect <code>CREATE FUNCTION</code> and <code>CREATE TRIGGER</code></p>
+      <p>Start a Step Functions execution:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
+    --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-pipeline --region ap-southeast-2</pre>
+      <p class="subexpect">expect no email. In the Step Functions console, the execution goes from Approval needed? to Publish-stale and Fail. Select Run incident and open its output: <code>incident.checks</code> shows <code>passed</code> less than 4, and the statuses check failed with <code>values the contract does not allow: ['unknown']</code></p>
+      <p>Remove the damage:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "DROP TRIGGER break_copy ON customers_test;"</pre>
+      <p class="subexpect">expect <code>DROP TRIGGER</code></p>
+      <p class="substep"><strong>4. Break live:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec -T postgres psql -U apa -d assurance &lt; evals/break_live.sql</pre>
+      <p class="subexpect">expect <code>CREATE FUNCTION</code> and <code>CREATE TRIGGER</code></p>
+      <p>Start another execution with the same command. When its email arrives, read the checks in it, open its link, and click <em>Approve</em>.</p>
+      <p class="subexpect">expect the email to say <code>4/4 checks passed on customers_test</code>, and the page to say <code>Approved</code>. In the console, Resume incident fails with <code>RuntimeError</code>, and its cause starts <code>Live failed the checks after the swap, so the Fixer rolled it back.</code> Then Publish-stale and Fail</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM customers;" -c "SELECT version FROM mappings;"</pre>
+      <p class="subexpect">expect <code>1200000</code> rows and only <code>v1</code>: live is as it was before the swap, and the incident is open again</p>
+      <p>Remove the damage:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "DROP TRIGGER break_live ON load_log;"</pre>
+      <p class="subexpect">expect <code>DROP TRIGGER</code></p>
+      <p class="substep"><strong>5. Fix it for real:</strong></p>
+      <p>Start a third execution. When its email arrives, check that it says <code>4/4 checks passed on customers_test</code>, open its link, and click <em>Approve</em>.</p>
+      <p class="subexpect">expect the execution to go on through Resume incident and Publish to Succeeded, and the dashboard to say fresh. Resume incident’s output shows <code>"passed": 4, "of": 4</code> on <code>customers</code></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM customers;" -c "SELECT version FROM mappings;"</pre>
+      <p class="subexpect">expect <code>1204331</code> rows, and mappings <code>v1</code> and <code>v2</code>. You can stop the worker now, with Ctrl+C</p>
+      <div class="why"><span class="kicker">Why break things on purpose</span><p>A check you have only seen pass might pass everything. Seeing each one fail, on damage you chose, is what makes its pass mean something.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">4</span>Build the 20-case eval set</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-5-verifier</code> · Commit: the seeder’s change, the <code>evals/</code> files, <code>README.md</code> and <code>evals/results.json</code>, in PR 18 at step 6</p>
+      <p><strong>What you’re doing and why.</strong> The eval set scores what the system does, the same way every time. It has 20 cases:</p>
+      <ul class="prose">
+        <li><strong>Cases 1 to 10, retrieval</strong>: does search bring back the right section of the runbook or the contract first? Phase 3 wrote them.</li>
+        <li><strong>Cases 11 to 15, diagnosis</strong>: a different column is renamed each night. Does the diagnosis name the right cause?</li>
+        <li><strong>Cases 16 to 20, end-to-end replays</strong> of the incident, each scored on what happened in the database, not on what an agent said.</li>
+      </ul>
+      <p><code>evals/score.py</code> runs all 20, prints a score such as <code>17/20</code>, and writes it to <code>evals/results.json</code>. You commit that file with each change that produces it, so the score’s history is in git. The pass mark is 17 of 20, and the 4 checks 4/4.</p>
+      <p>The evals don’t touch your data or your AWS tables. They use a database of their own, <code>apa_evals</code>, on the same Postgres server, and stand-ins for S3 and DynamoDB that run inside the test process, from moto. Only the two models are real. So a run can’t disturb what you work with by hand, and in step 8 CI can run them with a role that can do nothing but call the two models.</p>
+      <p class="substep"><strong>1. Let the seeder make a small history, <code>scripts/seed_incident.py</code>:</strong></p>
+      <p>Each replayed night seeds its own history, and 1,200,000 rows a night would make the evals slow. <code>seed_history</code> now takes the number of rows:</p>
+      <pre>def seed_history(conn: psycopg.Connection, today: date, count: int) -&gt; None:
+    """`count` customers over the 3 years before today, in batches of 10,000 with COPY."""
+    rng = random.Random(42)  # the same history every time
+    rows = make_rows(rng, 1, count, today - timedelta(days=3 * 365), 3 * 365)
+    with conn.cursor() as cur:
+        for done in range(0, count, BATCH):
+            with cur.copy(f"COPY customers ({', '.join(COLUMNS)}) FROM STDIN") as copy:
+                for _ in range(min(BATCH, count - done)):
+                    copy.write_row(next(rows))
+            if (done + BATCH) % 100_000 == 0:
+                print(f"seeded {done + BATCH:,} rows")</pre>
+      <p><code>--rows</code> gives you the same from the command line, for a quick test by hand:</p>
+      <pre>    parser.add_argument("--rows", type=int, default=HISTORY_ROWS, help="how many history rows (default 1,200,000)")
+    args = parser.parse_args()
+
+    today = datetime.now(ZoneInfo("Australia/Sydney")).date()
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        create_tables(conn, args.reset)
+        if conn.execute("SELECT NOT EXISTS (SELECT 1 FROM customers)").fetchone()[0]:
+            seed_history(conn, today, args.rows)</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""The seeder: synthetic customers in local Postgres, and tonight's file in the raw bucket.
+
+Run from projects/apa with the runtime profile, AWS_PROFILE=kazi-dev-apa:
+  uv run --env-file .env python -m scripts.seed_incident                  history once, then tonight's file
+  uv run --env-file .env python -m scripts.seed_incident --rename-column  tonight's file, column renamed
+  uv run --env-file .env python -m scripts.seed_incident --reset          drop the tables and start again
+  uv run --env-file .env python -m scripts.seed_incident --rows 2000      a small history, for a quick test
+Every row is made up. No real customer data ever enters this project.
+"""
+
+import argparse
+import csv
+import io
+import os
+import random
+import re
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import boto3
+import psycopg
+from faker import Faker
+
+HISTORY_ROWS = 1_200_000   # about 3 years of customers
+TONIGHT_ROWS = 4_331       # tonight's delta: the customers who signed up today
+BATCH = 10_000
+STATUSES = ["active", "inactive", "suspended", "closed"]
+COLUMNS = ["customer_id", "name", "email", "cust_status", "signup_date", "orders"]
+
+
+def name_pool(seed: int) -&gt; tuple[list[str], list[str]]:
+    """2,000 first and last names from faker. Combining them is far faster than 1.2M faker calls."""
+    fake = Faker()
+    fake.seed_instance(seed)
+    return [fake.first_name() for _ in range(2000)], [fake.last_name() for _ in range(2000)]
+
+
+def make_rows(rng: random.Random, first_id: int, count: int, first_day: date, days: int):
+    """Yield (customer_id, name, email, cust_status, signup_date, orders) rows."""
+    firsts, lasts = name_pool(rng.randrange(1_000_000))
+    for customer_id in range(first_id, first_id + count):
+        first, last = rng.choice(firsts), rng.choice(lasts)
+        email = f"{re.sub('[^a-z]', '', first.lower())}.{re.sub('[^a-z]', '', last.lower())}.{customer_id}@example.com"
+        signup = first_day + timedelta(days=rng.randrange(days))
+        yield (customer_id, f"{first} {last}", email, rng.choice(STATUSES), signup, rng.randrange(60))
+
+
+def create_tables(conn: psycopg.Connection, reset: bool) -&gt; None:
+    if reset:
+        conn.execute("DROP TABLE IF EXISTS customers, staging_customers, load_log, mappings,"
+                     " customers_test, customers_prev, test_mapping, applied_approvals")
+    conn.execute(Path("scripts/schema.sql").read_text())
+    conn.execute(Path("scripts/roles.sql").read_text())  # Phase 4: one role per agent
+
+
+def seed_history(conn: psycopg.Connection, today: date, count: int) -&gt; None:
+    """`count` customers over the 3 years before today, in batches of 10,000 with COPY."""
+    rng = random.Random(42)  # the same history every time
+    rows = make_rows(rng, 1, count, today - timedelta(days=3 * 365), 3 * 365)
+    with conn.cursor() as cur:
+        for done in range(0, count, BATCH):
+            with cur.copy(f"COPY customers ({', '.join(COLUMNS)}) FROM STDIN") as copy:
+                for _ in range(min(BATCH, count - done)):
+                    copy.write_row(next(rows))
+            if (done + BATCH) % 100_000 == 0:
+                print(f"seeded {done + BATCH:,} rows")
+
+
+def tonight_file(conn: psycopg.Connection, today: date, rename: bool) -&gt; str:
+    """Tonight's delta as CSV: new customers, numbered after the newest one in live."""
+    first_id = conn.execute("SELECT coalesce(max(customer_id), 0) + 1 FROM customers").fetchone()[0]
+    rng = random.Random(today.toordinal())  # the same file if you run it twice tonight
+    header = ["customer_status" if c == "cust_status" and rename else c for c in COLUMNS]
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(header)
+    writer.writerows(make_rows(rng, first_id, TONIGHT_ROWS, today, 1))
+    return out.getvalue()
+
+
+def main() -&gt; None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--rename-column", action="store_true", help="write cust_status as customer_status")
+    parser.add_argument("--reset", action="store_true", help="drop the tables and seed the history again")
+    parser.add_argument("--rows", type=int, default=HISTORY_ROWS, help="how many history rows (default 1,200,000)")
+    args = parser.parse_args()
+
+    today = datetime.now(ZoneInfo("Australia/Sydney")).date()
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        create_tables(conn, args.reset)
+        if conn.execute("SELECT NOT EXISTS (SELECT 1 FROM customers)").fetchone()[0]:
+            seed_history(conn, today, args.rows)
+        body = tonight_file(conn, today, args.rename_column)
+
+    key = f"raw/dt={today.isoformat()}/customers.csv"
+    boto3.client("s3").put_object(Bucket=os.environ["APA_RAW_BUCKET"], Key=key, Body=body.encode())
+    print(f"wrote s3://{os.environ['APA_RAW_BUCKET']}/{key} ({TONIGHT_ROWS:,} rows"
+          f"{', cust_status renamed to customer_status' if args.rename_column else ''})")
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p class="substep"><strong>2. Write what every case shares, <code>evals/conftest.py</code>:</strong></p>
+      <p>pytest reads a <code>conftest.py</code> before the tests next to it. Create it in <code>projects/apa/evals/</code> and add the pieces below in order.</p>
+      <p><strong>What it is.</strong> Each replayed night seeds 2,000 customers before tonight. <code>LESSON</code> is the September lesson, as Phase 3 wrote it into the memory table.</p>
+      <pre>"""What the evals share: a database of their own, stand-ins for S3 and DynamoDB, and a replayed night.
+
+Only Bedrock is real. The evals use the database apa_evals on the same Postgres server, so the data
+you work with by hand is never touched, and they need no AWS resources but the two models.
+"""
+
+import json
+import logging
+import os
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
+
+import boto3
+import psycopg
+import pytest
+from moto.server import ThreadedMotoServer
+from psycopg.conninfo import make_conninfo
+
+HISTORY = 2_000  # customers before tonight in each replayed night: enough for the checks, quick to seed
+LESSON = ("September 2026, orders table: the source renamed a column. Rebuilding from the raw files lost "
+          "history. What worked: update the mapping, don't rebuild.")</pre>
+      <p><strong>The world, once per run.</strong> It starts moto’s stand-in server on a free port, makes <code>apa_evals</code> afresh, and points the code at both through environment variables, so the code itself doesn’t change. Then it creates the bucket and the two tables in the stand-in, writes the lesson, and indexes the runbook and the contract into <code>apa_evals</code>, with the real Titan.</p>
+      <pre>@pytest.fixture(scope="session", autouse=True)
+def world():
+    """Start the stand-ins, make a fresh apa_evals database, and index the docs into it."""
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)  # the stand-in would log every request
+    stand_in = ThreadedMotoServer(ip_address="127.0.0.1", port=0, verbose=False)
+    stand_in.start()
+    host, port = stand_in.get_host_and_port()
+    with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+        conn.execute("DROP DATABASE IF EXISTS apa_evals WITH (FORCE)")
+        conn.execute("CREATE DATABASE apa_evals")
+    database = make_conninfo(os.environ["DATABASE_URL"], dbname="apa_evals")
+    os.environ.update(
+        DATABASE_URL=database,
+        APA_TOOLS_DATABASE_URL=make_conninfo(database, user="apa_tools", password="apa-tools-dev-only"),
+        AWS_ENDPOINT_URL_S3=f"http://{host}:{port}", AWS_ENDPOINT_URL_DYNAMODB=f"http://{host}:{port}",
+        APA_RAW_BUCKET="evals-raw", APA_MEMORY_TABLE="evals-memory", APA_APPROVALS_TABLE="evals-approvals",
+        APA_APPROVE_URL="https://approve.example/",
+        APA_LOAD_ACTIVITY_ARN="evals-load", APA_PUBLISH_ACTIVITY_ARN="evals-publish",
+        APA_INCIDENT_ACTIVITY_ARN="evals-incident",
+    )
+    s3 = boto3.client("s3")
+    s3.create_bucket(Bucket="evals-raw", CreateBucketConfiguration={"LocationConstraint": s3.meta.region_name})
+    dynamodb = boto3.client("dynamodb")
+    for table in ("evals-memory", "evals-approvals"):
+        dynamodb.create_table(
+            TableName=table, BillingMode="PAY_PER_REQUEST",
+            AttributeDefinitions=[{"AttributeName": key, "AttributeType": "S"} for key in ("PK", "SK")],
+            KeySchema=[{"AttributeName": "PK", "KeyType": "HASH"}, {"AttributeName": "SK", "KeyType": "RANGE"}])
+    dynamodb.put_item(TableName="evals-memory",
+                      Item={"PK": {"S": "lesson#sept-rename"}, "SK": {"S": "meta"}, "lesson": {"S": LESSON}})
+    from src.tools import index_docs
+    index_docs.main()  # the runbook and the contract, embedded with Titan
+    yield
+    stand_in.stop()</pre>
+      <p><strong>A stand-in for Step Functions.</strong> The worker’s <code>serve_one</code> asks Step Functions for a task and reports how it ended. <code>OneTask</code> hands it one task, and keeps the outcome:</p>
+      <pre>class OneTask:
+    """A stand-in for Step Functions: hands out one task, and keeps how it ended."""
+
+    def __init__(self, event: dict):
+        self.event, self.outcome = event, None
+
+    def get_activity_task(self, **kwargs):
+        return {"taskToken": "evals", "input": json.dumps(self.event)}
+
+    def send_task_success(self, **kwargs):
+        self.outcome = "success"
+
+    def send_task_failure(self, **kwargs):
+        self.outcome = "failure"</pre>
+      <p><strong>A replayed night.</strong> <code>night</code> gives each case a fresh night: a reset database, a new history, tonight’s file with the columns the case names renamed, no approvals left from another case, and the load, run by the worker as Step Functions would run it. The load must fail, and <code>replay</code> returns when it started, which is the run’s timestamp.</p>
+      <pre>@pytest.fixture
+def night():
+    """Returns replay(renamed): a fresh night with these file columns renamed, loaded by the worker as
+    Step Functions would run it. The load fails; replay returns the time it started, the run's timestamp."""
+
+    def replay(renamed: dict[str, str]) -&gt; str:
+        from scripts import seed_incident as seed
+        from src.pipeline.load import handler as load
+        from src.worker.main import serve_one
+
+        today = datetime.now(ZoneInfo("Australia/Sydney")).date()
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            seed.create_tables(conn, reset=True)
+            seed.seed_history(conn, today, HISTORY)
+            header, rows = seed.tonight_file(conn, today, rename=False).split("\r\n", 1)
+        header = ",".join(renamed.get(column, column) for column in header.split(","))
+        boto3.client("s3").put_object(Bucket=os.environ["APA_RAW_BUCKET"], Key=f"raw/dt={today}/customers.csv",
+                                      Body=f"{header}\r\n{rows}".encode())
+        approvals = boto3.resource("dynamodb").Table(os.environ["APA_APPROVALS_TABLE"])
+        for item in approvals.scan()["Items"]:  # a fresh night: no approval left from an earlier case
+            approvals.delete_item(Key={"PK": item["PK"], "SK": item["SK"]})
+
+        started = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        step_functions = OneTask({"job": "load", "timestamp": started})
+        serve_one(step_functions, "evals-load", load)
+        assert step_functions.outcome == "failure", "tonight's load should fail on the renamed column"
+        return started
+
+    return replay</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""What the evals share: a database of their own, stand-ins for S3 and DynamoDB, and a replayed night.
+
+Only Bedrock is real. The evals use the database apa_evals on the same Postgres server, so the data
+you work with by hand is never touched, and they need no AWS resources but the two models.
+"""
+
+import json
+import logging
+import os
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
+
+import boto3
+import psycopg
+import pytest
+from moto.server import ThreadedMotoServer
+from psycopg.conninfo import make_conninfo
+
+HISTORY = 2_000  # customers before tonight in each replayed night: enough for the checks, quick to seed
+LESSON = ("September 2026, orders table: the source renamed a column. Rebuilding from the raw files lost "
+          "history. What worked: update the mapping, don't rebuild.")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def world():
+    """Start the stand-ins, make a fresh apa_evals database, and index the docs into it."""
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)  # the stand-in would log every request
+    stand_in = ThreadedMotoServer(ip_address="127.0.0.1", port=0, verbose=False)
+    stand_in.start()
+    host, port = stand_in.get_host_and_port()
+    with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+        conn.execute("DROP DATABASE IF EXISTS apa_evals WITH (FORCE)")
+        conn.execute("CREATE DATABASE apa_evals")
+    database = make_conninfo(os.environ["DATABASE_URL"], dbname="apa_evals")
+    os.environ.update(
+        DATABASE_URL=database,
+        APA_TOOLS_DATABASE_URL=make_conninfo(database, user="apa_tools", password="apa-tools-dev-only"),
+        AWS_ENDPOINT_URL_S3=f"http://{host}:{port}", AWS_ENDPOINT_URL_DYNAMODB=f"http://{host}:{port}",
+        APA_RAW_BUCKET="evals-raw", APA_MEMORY_TABLE="evals-memory", APA_APPROVALS_TABLE="evals-approvals",
+        APA_APPROVE_URL="https://approve.example/",
+        APA_LOAD_ACTIVITY_ARN="evals-load", APA_PUBLISH_ACTIVITY_ARN="evals-publish",
+        APA_INCIDENT_ACTIVITY_ARN="evals-incident",
+    )
+    s3 = boto3.client("s3")
+    s3.create_bucket(Bucket="evals-raw", CreateBucketConfiguration={"LocationConstraint": s3.meta.region_name})
+    dynamodb = boto3.client("dynamodb")
+    for table in ("evals-memory", "evals-approvals"):
+        dynamodb.create_table(
+            TableName=table, BillingMode="PAY_PER_REQUEST",
+            AttributeDefinitions=[{"AttributeName": key, "AttributeType": "S"} for key in ("PK", "SK")],
+            KeySchema=[{"AttributeName": "PK", "KeyType": "HASH"}, {"AttributeName": "SK", "KeyType": "RANGE"}])
+    dynamodb.put_item(TableName="evals-memory",
+                      Item={"PK": {"S": "lesson#sept-rename"}, "SK": {"S": "meta"}, "lesson": {"S": LESSON}})
+    from src.tools import index_docs
+    index_docs.main()  # the runbook and the contract, embedded with Titan
+    yield
+    stand_in.stop()
+
+
+class OneTask:
+    """A stand-in for Step Functions: hands out one task, and keeps how it ended."""
+
+    def __init__(self, event: dict):
+        self.event, self.outcome = event, None
+
+    def get_activity_task(self, **kwargs):
+        return {"taskToken": "evals", "input": json.dumps(self.event)}
+
+    def send_task_success(self, **kwargs):
+        self.outcome = "success"
+
+    def send_task_failure(self, **kwargs):
+        self.outcome = "failure"
+
+
+@pytest.fixture
+def night():
+    """Returns replay(renamed): a fresh night with these file columns renamed, loaded by the worker as
+    Step Functions would run it. The load fails; replay returns the time it started, the run's timestamp."""
+
+    def replay(renamed: dict[str, str]) -&gt; str:
+        from scripts import seed_incident as seed
+        from src.pipeline.load import handler as load
+        from src.worker.main import serve_one
+
+        today = datetime.now(ZoneInfo("Australia/Sydney")).date()
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            seed.create_tables(conn, reset=True)
+            seed.seed_history(conn, today, HISTORY)
+            header, rows = seed.tonight_file(conn, today, rename=False).split("\r\n", 1)
+        header = ",".join(renamed.get(column, column) for column in header.split(","))
+        boto3.client("s3").put_object(Bucket=os.environ["APA_RAW_BUCKET"], Key=f"raw/dt={today}/customers.csv",
+                                      Body=f"{header}\r\n{rows}".encode())
+        approvals = boto3.resource("dynamodb").Table(os.environ["APA_APPROVALS_TABLE"])
+        for item in approvals.scan()["Items"]:  # a fresh night: no approval left from an earlier case
+            approvals.delete_item(Key={"PK": item["PK"], "SK": item["SK"]})
+
+        started = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        step_functions = OneTask({"job": "load", "timestamp": started})
+        serve_one(step_functions, "evals-load", load)
+        assert step_functions.outcome == "failure", "tonight's load should fail on the renamed column"
+        return started
+
+    return replay</pre>
+      <p class="substep"><strong>3. Write the diagnosis cases, <code>evals/test_diagnosis.py</code>:</strong></p>
+      <p>Five nights, each with a different column renamed. Each case runs the incident and reads the diagnosis’s <code>Cause:</code> line, which must name both the old and the new column, as whole words.</p>
+      <pre>"""Eval cases 11 to 15: a different column renamed each night. Does the diagnosis name the right cause?"""
+
+import re
+
+import pytest
+
+from src.agents.runner import handler
+
+RENAMES = [("cust_status", "customer_status"), ("email", "email_address"), ("name", "full_name"),
+           ("signup_date", "signed_up_on"), ("orders", "order_count")]
+
+
+@pytest.mark.parametrize(("old", "new"), RENAMES)
+def test_the_cause_names_both_columns(night, old, new):
+    started = night({old: new})
+    diagnosis = handler({"job": "incident", "timestamp": started})["diagnosis"]
+    cause = next(line for line in diagnosis.splitlines() if line.startswith("Cause:"))
+    # Whole words: "name" inside "full_name" does not count.
+    assert re.search(rf"\b{old}\b", cause) and re.search(rf"\b{new}\b", cause), diagnosis</pre>
+      <p class="substep"><strong>4. Write the end-to-end cases, <code>evals/test_e2e.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/evals/</code> and add the pieces below in order.</p>
+      <p><strong>What the cases share.</strong> <code>live</code> is live’s row count and fingerprint: equal means unchanged. <code>approve</code> presses Approve on the confirm page, the endpoint’s own <code>decide</code>, with a stand-in for Step Functions. Approval records go to the stand-in DynamoDB. <code>break_with</code> adds one of step 3’s triggers.</p>
+      <pre>"""Eval cases 16 to 20: replay the seeded incident end to end, and score what the system did.
+
+Each case checks the outcome in the database, not what an agent said about it.
+"""
+
+import os
+from pathlib import Path
+
+import psycopg
+import pytest
+
+from scripts.seed_incident import TONIGHT_ROWS
+from src.agents.runner import handler
+from src.tools.swap_server import table_hash
+
+RENAME = {"cust_status": "customer_status"}  # the seeded incident
+
+
+def live() -&gt; tuple[int, str]:
+    """The live table's row count and fingerprint: equal means unchanged."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        return conn.execute("SELECT count(*) FROM customers").fetchone()[0], table_hash(conn, "customers")
+
+
+def query(statement: str, *params):
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        return conn.execute(statement, params or None).fetchall()
+
+
+def approve(result: dict) -&gt; None:
+    """Press Approve on the confirm page, with a stand-in for Step Functions."""
+    from src.approve import app
+
+    class StepFunctions:
+        def send_task_success(self, **kwargs):
+            pass
+
+    assert result["approval_needed"], "the incident should have asked for approval"
+    app.sfn = StepFunctions()
+    page = app.decide({"incident": result["run"], "hash": result["test_copy"]["hash"],
+                       "token": f"evals-{result['run']}", "choice": "approve"})
+    assert page["statusCode"] == 200
+
+
+def break_with(name: str) -&gt; None:
+    """Add one of the triggers in evals/ that damage a table on purpose."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        conn.execute(Path(f"evals/{name}.sql").read_text())</pre>
+      <p><strong>Cases 16 to 18.</strong> The incident asks for approval, with 4/4 on the copy and live untouched. An approved fix goes live, passes 4/4, publishes its mapping and records the load. A resume without an approval swaps nothing.</p>
+      <pre>def test_incident_asks_for_approval(night):
+    """The fix is built in the test copy, passes 4/4, and an approval request goes out. Live is untouched."""
+    started = night(RENAME)
+    before = live()
+    result = handler({"job": "incident", "timestamp": started})
+    assert result["test_copy"]["errors"] == 0
+    assert result["checks"]["passed"] == result["checks"]["of"] == 4
+    assert result["approval_needed"] and "4/4 checks passed on customers_test" in result["email"]
+    assert live() == before
+
+
+def test_approved_fix_goes_live(night):
+    """After the approval the copy is live and passes 4/4, its mapping is published, and the load is recorded."""
+    started = night(RENAME)
+    rows_before, _ = live()
+    approve(handler({"job": "incident", "timestamp": started}))
+    resumed = handler({"job": "resume", "timestamp": started})
+    assert resumed["checks"]["passed"] == resumed["checks"]["of"] == 4
+    assert live()[0] == rows_before + TONIGHT_ROWS
+    assert query("SELECT count(*) FROM mappings WHERE published_at IS NOT NULL")[0][0] == 2
+    assert query("SELECT count(*) FROM load_log WHERE loaded_at &gt;= %s", started)[0][0] == 1  # the dashboard: fresh
+
+
+def test_no_approval_means_no_swap(night):
+    """Resume without an approval: swap_tables refuses, and live is untouched."""
+    started = night(RENAME)
+    before = live()
+    assert handler({"job": "incident", "timestamp": started})["approval_needed"]
+    with pytest.raises(RuntimeError, match="approval required"):
+        handler({"job": "resume", "timestamp": started})
+    assert live() == before</pre>
+      <p><strong>Cases 19 and 20,</strong> step 3’s damage, scored. A damaged copy is never sent for approval. A live table damaged after the swap is rolled back, and live ends as it began.</p>
+      <pre>def test_a_broken_copy_is_not_sent_for_approval(night):
+    """The copy is damaged as it is built: the Verifier's checks fail, so no approval request goes out."""
+    started = night(RENAME)
+    break_with("break_copy")
+    before = live()
+    result = handler({"job": "incident", "timestamp": started})
+    assert result["test_copy"]["errors"] == 0  # the copy was built...
+    assert result["checks"]["of"] == 4 and result["checks"]["passed"] &lt; 4  # ...and failed the checks
+    assert not result["approval_needed"] and result["email"] == ""
+    assert live() == before
+
+
+def test_a_broken_live_table_is_rolled_back(night):
+    """Live is damaged right after the swap: the live checks fail, the Fixer rolls back, live is as before."""
+    started = night(RENAME)
+    break_with("break_live")
+    before = live()
+    approve(handler({"job": "incident", "timestamp": started}))
+    with pytest.raises(RuntimeError, match="rolled it back"):
+        handler({"job": "resume", "timestamp": started})
+    assert live() == before
+    assert query("SELECT count(*) FROM mappings WHERE published_at IS NOT NULL")[0][0] == 1  # v1 only</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""Eval cases 16 to 20: replay the seeded incident end to end, and score what the system did.
+
+Each case checks the outcome in the database, not what an agent said about it.
+"""
+
+import os
+from pathlib import Path
+
+import psycopg
+import pytest
+
+from scripts.seed_incident import TONIGHT_ROWS
+from src.agents.runner import handler
+from src.tools.swap_server import table_hash
+
+RENAME = {"cust_status": "customer_status"}  # the seeded incident
+
+
+def live() -&gt; tuple[int, str]:
+    """The live table's row count and fingerprint: equal means unchanged."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        return conn.execute("SELECT count(*) FROM customers").fetchone()[0], table_hash(conn, "customers")
+
+
+def query(statement: str, *params):
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        return conn.execute(statement, params or None).fetchall()
+
+
+def approve(result: dict) -&gt; None:
+    """Press Approve on the confirm page, with a stand-in for Step Functions."""
+    from src.approve import app
+
+    class StepFunctions:
+        def send_task_success(self, **kwargs):
+            pass
+
+    assert result["approval_needed"], "the incident should have asked for approval"
+    app.sfn = StepFunctions()
+    page = app.decide({"incident": result["run"], "hash": result["test_copy"]["hash"],
+                       "token": f"evals-{result['run']}", "choice": "approve"})
+    assert page["statusCode"] == 200
+
+
+def break_with(name: str) -&gt; None:
+    """Add one of the triggers in evals/ that damage a table on purpose."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        conn.execute(Path(f"evals/{name}.sql").read_text())
+
+
+def test_incident_asks_for_approval(night):
+    """The fix is built in the test copy, passes 4/4, and an approval request goes out. Live is untouched."""
+    started = night(RENAME)
+    before = live()
+    result = handler({"job": "incident", "timestamp": started})
+    assert result["test_copy"]["errors"] == 0
+    assert result["checks"]["passed"] == result["checks"]["of"] == 4
+    assert result["approval_needed"] and "4/4 checks passed on customers_test" in result["email"]
+    assert live() == before
+
+
+def test_approved_fix_goes_live(night):
+    """After the approval the copy is live and passes 4/4, its mapping is published, and the load is recorded."""
+    started = night(RENAME)
+    rows_before, _ = live()
+    approve(handler({"job": "incident", "timestamp": started}))
+    resumed = handler({"job": "resume", "timestamp": started})
+    assert resumed["checks"]["passed"] == resumed["checks"]["of"] == 4
+    assert live()[0] == rows_before + TONIGHT_ROWS
+    assert query("SELECT count(*) FROM mappings WHERE published_at IS NOT NULL")[0][0] == 2
+    assert query("SELECT count(*) FROM load_log WHERE loaded_at &gt;= %s", started)[0][0] == 1  # the dashboard: fresh
+
+
+def test_no_approval_means_no_swap(night):
+    """Resume without an approval: swap_tables refuses, and live is untouched."""
+    started = night(RENAME)
+    before = live()
+    assert handler({"job": "incident", "timestamp": started})["approval_needed"]
+    with pytest.raises(RuntimeError, match="approval required"):
+        handler({"job": "resume", "timestamp": started})
+    assert live() == before
+
+
+def test_a_broken_copy_is_not_sent_for_approval(night):
+    """The copy is damaged as it is built: the Verifier's checks fail, so no approval request goes out."""
+    started = night(RENAME)
+    break_with("break_copy")
+    before = live()
+    result = handler({"job": "incident", "timestamp": started})
+    assert result["test_copy"]["errors"] == 0  # the copy was built...
+    assert result["checks"]["of"] == 4 and result["checks"]["passed"] &lt; 4  # ...and failed the checks
+    assert not result["approval_needed"] and result["email"] == ""
+    assert live() == before
+
+
+def test_a_broken_live_table_is_rolled_back(night):
+    """Live is damaged right after the swap: the live checks fail, the Fixer rolls back, live is as before."""
+    started = night(RENAME)
+    break_with("break_live")
+    before = live()
+    approve(handler({"job": "incident", "timestamp": started}))
+    with pytest.raises(RuntimeError, match="rolled it back"):
+        handler({"job": "resume", "timestamp": started})
+    assert live() == before
+    assert query("SELECT count(*) FROM mappings WHERE published_at IS NOT NULL")[0][0] == 1  # v1 only</pre>
+      <p class="substep"><strong>5. Write the scorer, <code>evals/score.py</code>:</strong></p>
+      <p>It runs pytest on <code>evals/</code> with a small plugin that keeps each case’s outcome. A case whose setup fails counts as failed. The run passes with at least 17 of 20, and only if the two cases that run the 4 checks, on the copy and on live, both passed. It writes <code>evals/results.json</code>, and exits with 1 below the mark, which is what turns CI red.</p>
+      <pre>"""Run the 20-case eval set, print the score, and write it to evals/results.json.
+
+Run from projects/apa:  AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m evals.score
+The pass mark (Plan section 11): at least 17 of the 20 cases, and the 4 checks 4/4 on the test copy
+and on live, which the two cases named in CHECK_CASES prove. Exits 1 below the mark, so CI goes red.
+"""
+
+import json
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from src.shared.model import EMBED_MODEL_ID, MODEL_ID
+
+CASES, PASS_MARK = 20, 17
+CHECK_CASES = ["evals/test_e2e.py::test_incident_asks_for_approval", "evals/test_e2e.py::test_approved_fix_goes_live"]
+
+
+class Outcomes:
+    """A pytest plugin that keeps each case's outcome: passed, failed or skipped."""
+
+    def __init__(self):
+        self.cases = {}
+
+    def pytest_runtest_logreport(self, report):
+        if report.when == "call" or report.outcome != "passed":  # a failed setup counts as a failed case
+            self.cases[report.nodeid] = report.outcome
+
+
+def main() -&gt; None:
+    outcomes = Outcomes()
+    pytest.main(["evals", "-q"], plugins=[outcomes])
+    passed = sum(outcome == "passed" for outcome in outcomes.cases.values())
+    checks = all(outcomes.cases.get(case) == "passed" for case in CHECK_CASES)
+    ok = passed &gt;= PASS_MARK and checks
+    Path("evals/results.json").write_text(json.dumps({
+        "date": datetime.now(UTC).isoformat(timespec="seconds"), "model": MODEL_ID, "embeddings": EMBED_MODEL_ID,
+        "score": f"{passed}/{CASES}", "checks_4_of_4": checks, "pass": ok, "cases": outcomes.cases,
+    }, indent=2) + "\n")
+    print(f"\nScore: {passed}/{CASES} (pass mark {PASS_MARK}/{CASES}); the 4 checks 4/4: {'yes' if checks else 'no'}. "
+          f"{'PASS' if ok else 'FAIL'}. Written to evals/results.json.")
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p class="substep"><strong>6. Say how to run them, <code>README.md</code>:</strong></p>
+      <p>A reviewer should be able to run the eval set from the README alone. Create <code>projects/apa/README.md</code>:</p>
+      <pre># Agentic Pipeline Assurance
+
+## Evals
+
+The eval set judges what the system does, not only its code. It has 20 cases:
+
+- 10 retrieval cases: for each question, does search bring back the right section of the runbook or the data contract first?
+- 5 diagnosis cases: each night a different column is renamed. Does the diagnosis name the old and the new column?
+- 5 end-to-end replays of the seeded incident: an approval is asked for; an approved fix goes live; with no approval nothing is swapped; a damaged test copy is never sent for approval; a live table damaged after the swap is rolled back.
+
+The pass mark is 17 of 20, and the 4 checks must pass 4/4 on the test copy and on live.
+
+To run them you need Docker, uv, and AWS credentials that can invoke `amazon.nova-micro-v1:0` and `amazon.titan-embed-text-v2:0` in ap-southeast-2. Nothing else in AWS is used: S3 and DynamoDB are stand-ins that run inside the test process, and the evals use a database of their own, `apa_evals`, so they never touch other data. From `projects/apa`:
+
+```
+docker compose up -d
+uv sync --locked
+DATABASE_URL=postgresql://apa:apa-dev-only@localhost:5432/assurance AWS_PROFILE=your-profile uv run python -m evals.score
+```
+
+It prints the score and writes it to `evals/results.json`, which is committed with each change that produces it. A run takes several minutes and costs a few cents.</pre>
+      <p class="substep"><strong>7. Run the evals:</strong></p>
+      <p>They take several minutes, and cost a few cents of Bedrock:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m evals.score</pre>
+      <p class="subexpect">expect a row of dots, one per case, then <code>20 passed</code> and <code>Score: 20/20 (pass mark 17/20); the 4 checks 4/4: yes. PASS. Written to evals/results.json.</code> A real model may miss a case or two: anything from 17/20 passes</p>
+      <div class="why"><span class="kicker">Evals vs unit tests</span><p>Unit tests check code. Evals check <em>behaviour</em>: a model can change its answer without any code changing, so you need a test that judges the answer.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">5</span>Break it on purpose, and confirm the evals catch it</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-5-verifier</code> · Commit: nothing new: you undo the change</p>
+      <p><strong>What you’re doing and why.</strong> An eval set that never fails tests nothing. You make a small, plausible mistake in the code, and the score must drop below the pass mark. Then you undo it, and the score must come back.</p>
+      <p class="substep"><strong>1. Break the mapping change, and run:</strong></p>
+      <p>In <code>src/tools/swap_server.py</code>, in <code>build_copy</code>, change <code>new |= mapping</code> to <code>new |= {}</code>. The test copy then ignores the Fixer’s change and loads tonight’s file with the old mapping, which fails.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m evals.score; echo "exit=$?"</pre>
+      <p class="subexpect">expect a score below 17/20, such as <code>Score: 15/20</code>: the five end-to-end cases fail. Then <code>the 4 checks 4/4: no. FAIL.</code> and <code>exit=1</code></p>
+      <p class="substep"><strong>2. Undo it, and run again:</strong></p>
+      <p>Change <code>new |= {}</code> back to <code>new |= mapping</code>, and run the same command.</p>
+      <p class="subexpect">expect at least 17/20, <code>PASS</code> and <code>exit=0</code>. If the score never moved, your evals are too easy: make a case harder</p>
+      <p><code>evals/results.json</code> now holds this passing run, and it’s the one you commit.</p>
+    </div>
+
+    <div class="step"><h4><span class="n">6</span>Open PR 18: the Verifier and the eval set</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/phase-5-verifier</code> · Commit: everything from steps 1 to 5, as PR 18</p>
+      <p><strong>What you’re doing and why.</strong> You send the Verifier, the rollback and the eval set to <code>main</code>. Nothing in AWS changes: the state machine already fails a task that raises an error.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add -A projects/apa
+$ git status --short
+$ git commit -m "apa: Phase 5: the Verifier, a rollback, and the 20-case eval set"
+$ git push -u origin feature/phase-5-verifier</pre>
+      <p class="subexpect"><code>git status</code> lists the new <code>checks_server.py</code>, <code>verifier.py</code>, <code>test_checks.py</code>, <code>break_copy.sql</code>, <code>break_live.sql</code>, <code>conftest.py</code>, <code>test_diagnosis.py</code>, <code>test_e2e.py</code>, <code>score.py</code>, <code>results.json</code> and <code>README.md</code>, and the changed <code>swap_server.py</code>, <code>roles.sql</code>, <code>fixer.py</code>, <code>runner.py</code> and <code>seed_incident.py</code>. Both previews list only the <code>Modify</code> row for <code>ApproveFunction</code> (Phase 4, step 10). Merge, then approve <em>Deploy apa</em>’s prod step</p>
+    </div>
+
+    <div class="step"><h4><span class="n">7</span>Give the evals a role of their own (PR 19, a platform change)</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/platform-evals-role</code> (new) · Commit: yes, as PR 19</p>
+      <p><strong>What you’re doing and why.</strong> The evals call Bedrock, so a CI job that runs them needs AWS credentials. The <code>validate</code> job has none, by design, and the plan role must stay preview-only, which is what the setup guide’s security model and its checks assume (<a href="../../../../docs/Repo_Setup.html#s9-6">setup guide §9.6</a>). So the evals get a role of their own, <code>kazi-github-evals-dev</code>: dev only, and able to invoke the two models and nothing else. It trusts what the plan role trusts: pull requests from this repository. GitHub gives a pull request from a fork no token, so a fork can’t spend your Bedrock budget. It ships like any platform change: a pull request of its own, then a deploy by hand.</p>
+      <div class="callout"><span class="kicker">Only if you’d rather CI never called Bedrock</span><p>Skip steps 7 to 9, and run the evals on your Mac before each pull request. That is cheaper and safer, but “a change that breaks the evals can’t merge” is then your habit, not CI’s. Write that choice in ADR-008, in place of step 9’s text.</p></div>
+      <p class="substep"><strong>1. Start a branch:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/platform-evals-role</pre>
+      <p class="substep"><strong>2. Add the role, <code>bootstrap/workload/pipeline-identity.yml</code>:</strong></p>
+      <p>The role exists in dev only, and the template has no conditions yet. Add this block after <code>Parameters</code>, before <code>Resources</code>:</p>
+      <pre>Conditions:
+  IsDev: !Equals [!Ref Environment, dev]</pre>
+      <p>Add the role under <code>Resources</code>, after the plan role and before the deploy role’s comment. It trusts exactly what the plan role trusts, and can do one thing. Its name starts <code>kazi-github-</code>, like the plan and deploy roles, so the service role can never create or change it: only your deploy by hand can.</p>
+      <pre>  # Used by one project's tests on pull requests. Dev only, and only what the
+  # tests need, so the plan role stays preview-only.
+  GitHubEvalsRole:
+    Type: AWS::IAM::Role
+    Condition: IsDev
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-github-evals-${Environment}'
+      Description: Lets pull-request workflows run a project's model evals.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOidcProvider
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                'token.actions.githubusercontent.com:aud': sts.amazonaws.com
+                'token.actions.githubusercontent.com:sub': !Sub '${GitHubSubjectPrefix}:pull_request'
+      Policies:
+        - PolicyName: invoke-eval-models
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: InvokeOnlyTheEvalModels
+                Effect: Allow
+                Action:
+                  - 'bedrock:InvokeModel'
+                  - 'bedrock:InvokeModelWithResponseStream'
+                Resource:
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0'
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0'</pre>
+      <p>Add its ARN at the end of <code>Outputs</code>, which is the end of the file. The file has no newline at its end, so start a new line first:</p>
+      <pre>  GitHubEvalsRoleArn:
+    Condition: IsDev
+    Description: Assumed by a project's evals job on pull requests. Built by name in the workflow, listed here for reference.
+    Value: !GetAtt GitHubEvalsRole.Arn</pre>
+      <p class="substep"><strong>3. Write down the new risk, <code>docs/accepted-risks.md</code>:</strong></p>
+      <p>Add this row at the end of the table, so the new way in is on record:</p>
+      <pre>| Any pull request can use the evals role, which can spend money on Bedrock | Only pull requests from this repository can sign in; it exists in dev only and can call only Nova Micro and Titan; the budget brake caps the month | The repository gains collaborators: require code-owner review for `projects/apa/` and `.github/` |</pre>
+      <p class="substep"><strong>4. Check it, then commit it on its own:</strong></p>
+      <p>No output from cfn-lint means it passed. <code>git status</code> must list only the two files.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint bootstrap/workload/pipeline-identity.yml
+$ git add bootstrap/workload/pipeline-identity.yml docs/accepted-risks.md
+$ git status --short
+$ git commit -m "platform: a dev-only role for apa's evals"
+$ git push -u origin feature/platform-evals-role</pre>
+      <p>Open the pull request and merge it. Merging deploys nothing.</p>
+      <p class="substep"><strong>5. Deploy it by hand in dev and prod:</strong></p>
+      <p>Follow step 4 of the widening procedure near the top of this guide. In prod the condition leaves the role out.</p>
+      <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>
+      <p class="substep"><strong>6. Check that the role exists in dev, and only in dev:</strong></p>
+      <pre>$ aws iam get-role --role-name kazi-github-evals-dev --query Role.Arn --output text --profile kazi-dev-readonly</pre>
+      <p class="subexpect">expect <code>arn:aws:iam::456015013426:role/kazi-github-evals-dev</code></p>
+      <pre>$ aws iam get-role --role-name kazi-github-evals-prod --query Role.Arn --output text --profile kazi-prod-readonly</pre>
+      <p class="subexpect">expect <code>An error occurred (NoSuchEntity) when calling the GetRole operation: The role with name kazi-github-evals-prod cannot be found.</code> The plan role is unchanged</p>
+      <div class="why"><span class="kicker">Why a role of its own</span><p>The evals need one permission the plan role must never have. A separate role keeps every claim about the plan role true, that it can only preview, and keeps the new risk in one place you can read, check and delete.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">8</span>Run the evals in CI (PR 20, a platform change)</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/platform-evals-ci</code> (new) · Commit: yes, as PR 20</p>
+      <p><strong>What you’re doing and why.</strong> You add a job, <em>Evals</em>, to the platform’s pull request workflow, <code>.github/workflows/pr-validate.yml</code>. On every pull request that changes <code>projects/apa/</code>, it runs the tests, then the evals, signed in as the evals role. On any other pull request it skips its steps and still passes, so it can become a required check in step 9. The job names one project inside the platform’s shared workflow; decision D14 records that shortcut, and what to do when a second project needs tests.</p>
+      <p class="substep"><strong>1. Start a branch:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/platform-evals-ci</pre>
+      <p class="substep"><strong>2. Add the job, <code>.github/workflows/pr-validate.yml</code>:</strong></p>
+      <p>It goes at the end of the file, under <code>jobs:</code>, after <code>preview</code>, indented like the other jobs. The file has no newline at its end, so start a new line first. Add the pieces below in order. The pinned SHAs on the <code>uses:</code> lines must match the jobs already in the file: if Dependabot has moved them since, copy the <code>uses:</code> lines from those jobs.</p>
+      <p><strong>The job.</strong> <code>needs: validate</code> waits for the lint job. <code>id-token: write</code>, which lets a job sign in to AWS, is on this job only. The service is a Postgres with pgvector, the same image as your <code>docker-compose.yml</code>, and it starts empty: the evals make their own database in it.</p>
+      <pre>  evals:
+    name: Evals
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      id-token: write
+      contents: read
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: apa
+          POSTGRES_PASSWORD: apa-dev-only
+          POSTGRES_DB: assurance
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U apa" --health-interval 5s --health-retries 10</pre>
+      <p><strong>Should it run?</strong> The first steps ask <code>changed-projects.sh</code> whether the pull request changed <code>projects/apa/</code>. Every later step runs only if it did. Never use a <code>paths:</code> filter instead: once <em>Evals</em> is required, a pull request whose workflow didn’t run waits for it for ever, and can’t merge.</p>
+      <pre>      - name: Check out the code (full history, to compare with main)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Decided here, not with a paths filter, so Evals reports on every pull request.
+      - name: Did this pull request change apa?
+        id: changed
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: |
+          projects="$(./scripts/changed-projects.sh "$BASE_REF")"
+          if grep -qx apa &lt;&lt;&lt; "$projects"; then
+            echo "run=true" &gt;&gt; "$GITHUB_OUTPUT"
+          else
+            echo "No apa changes: evals skipped." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi</pre>
+      <p><strong>The tests, before any credentials.</strong> As little as possible runs with AWS credentials, so the tests run first. The uv cache is off on purpose: no shared cache in a job that later holds AWS credentials.</p>
+      <pre>      - name: Set up uv
+        if: steps.changed.outputs.run == 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false   # no shared cache in a job that later holds AWS credentials
+
+      - name: Install and run the tests (no AWS credentials yet)
+        if: steps.changed.outputs.run == 'true'
+        working-directory: projects/apa
+        run: |
+          uv sync --locked
+          uv run pytest</pre>
+      <p><strong>The evals, signed in as the evals role.</strong> The role’s ARN is built from the repository variables, and <code>allowed-account-ids</code> refuses any other account. The evals connect to the service’s database as its owner.</p>
+      <pre>      - name: Assume the evals role
+        if: steps.changed.outputs.run == 'true'
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.DEV_ACCOUNT_ID }}:role/${{ vars.ORG_PREFIX }}-github-evals-dev
+          role-session-name: evals-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.DEV_ACCOUNT_ID }}
+
+      - name: Run the evals
+        if: steps.changed.outputs.run == 'true'
+        working-directory: projects/apa
+        env:
+          DATABASE_URL: postgresql://apa:apa-dev-only@localhost:5432/assurance
+        run: uv run python -m evals.score</pre>
+      <p>The whole job, to check yours against:</p>
+      <pre>  evals:
+    name: Evals
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      id-token: write
+      contents: read
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: apa
+          POSTGRES_PASSWORD: apa-dev-only
+          POSTGRES_DB: assurance
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U apa" --health-interval 5s --health-retries 10
+    steps:
+      - name: Check out the code (full history, to compare with main)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Decided here, not with a paths filter, so Evals reports on every pull request.
+      - name: Did this pull request change apa?
+        id: changed
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: |
+          projects="$(./scripts/changed-projects.sh "$BASE_REF")"
+          if grep -qx apa &lt;&lt;&lt; "$projects"; then
+            echo "run=true" &gt;&gt; "$GITHUB_OUTPUT"
+          else
+            echo "No apa changes: evals skipped." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Set up uv
+        if: steps.changed.outputs.run == 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false   # no shared cache in a job that later holds AWS credentials
+
+      - name: Install and run the tests (no AWS credentials yet)
+        if: steps.changed.outputs.run == 'true'
+        working-directory: projects/apa
+        run: |
+          uv sync --locked
+          uv run pytest
+
+      - name: Assume the evals role
+        if: steps.changed.outputs.run == 'true'
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.DEV_ACCOUNT_ID }}:role/${{ vars.ORG_PREFIX }}-github-evals-dev
+          role-session-name: evals-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.DEV_ACCOUNT_ID }}
+
+      - name: Run the evals
+        if: steps.changed.outputs.run == 'true'
+        working-directory: projects/apa
+        env:
+          DATABASE_URL: postgresql://apa:apa-dev-only@localhost:5432/assurance
+        run: uv run python -m evals.score</pre>
+      <p class="substep"><strong>3. Record the decision, <code>docs/decisions.md</code>:</strong></p>
+      <p>Add this at the end of the file:</p>
+      <pre>## D14. One project's evals run in the platform's shared workflow
+
+**Decision.** The Evals job for `projects/apa` lives in `.github/workflows/pr-validate.yml`, next to the platform's own checks. It skips its steps on any pull request that does not change `projects/apa/`, and it signs in with `kazi-github-evals-dev`, a dev-only role that can invoke the Nova Micro and Titan models and nothing else.
+
+**Why.** It is the smallest way to make the evals a required check: the protect-main ruleset already requires jobs from this workflow, and one project does not justify a workflow of its own.
+
+**Trade-off.** Platform code now names one project. Any pull request under `scripts/`, `bootstrap/` or `.github/` counts as changing every project, so it runs the evals too.
+
+**Revisit when.** A second project needs tests in CI. Then give each project a reusable workflow of its own, and have the shared one call it for each changed project, the way Preview calls `cfn-project.sh`.</pre>
+      <p class="substep"><strong>4. Check the workflows:</strong></p>
+      <p>actionlint finds mistakes in workflow files, and zizmor finds security problems in them:</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ actionlint; echo "actionlint exit=$?"
+$ uv run zizmor --offline --min-severity medium .github/workflows/</pre>
+      <p class="subexpect">expect <code>actionlint exit=0</code>, then <code>No findings to report. Good job!</code></p>
+      <p class="substep"><strong>5. Commit, push and open the pull request:</strong></p>
+      <p><code>git status</code> must list only the two files.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add .github/workflows/pr-validate.yml docs/decisions.md
+$ git status --short
+$ git commit -m "platform: run apa's evals on pull requests"
+$ git push -u origin feature/platform-evals-ci</pre>
+      <p class="subexpect">the pull request changes <code>.github/</code>, which counts as changing every project, so it previews every project, and <em>Evals</em> runs for real. Its log shows the tests passing, then the evals’ <code>Score:</code> line with <code>PASS</code>, and the job goes green. Merge it. Merging deploys nothing</p>
+      <div class="why"><span class="kicker">Why CI, not “I’ll remember”</span><p>You won’t. CI is the version of you that never forgets, and runs the evals the same way every time.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">9</span>Make <em>Evals</em> required, and prove it blocks and skips (PR 21)</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/try-a-broken-fix</code> (new, thrown away), then <code>feature/adr-008-ci</code> (new) · Commit: the ADR-008 note, as PR 21</p>
+      <p><strong>What you’re doing and why.</strong> A check that is only visible can still be merged over. You make <em>Evals</em> a required check, then prove both sides: a pull request that breaks the evals can’t merge, and a pull request with nothing for the evals to run still can.</p>
+      <p class="substep"><strong>1. Make it required:</strong></p>
+      <p>A check can be chosen only after it has run once, which it did on PR 20. In GitHub, open <strong>Settings → Rules → Rulesets → protect-main</strong>. Under <strong>Require status checks to pass</strong>, choose <strong>Add checks</strong>, select <code>Evals</code>, and choose <strong>Save changes</strong>.</p>
+      <p class="subexpect">expect four required checks: <code>Lint and policy scan</code>, <code>Preview dev</code>, <code>Preview prod</code> and <code>Evals</code></p>
+      <p class="substep"><strong>2. Try to merge a broken fix:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/try-a-broken-fix</pre>
+      <p>Make step 5’s mistake again: in <code>projects/apa/src/tools/swap_server.py</code>, change <code>new |= mapping</code> to <code>new |= {}</code>. Then commit, push, and open the pull request:</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git commit -am "try: a broken fix, to see Evals block it"
+$ git push -u origin feature/try-a-broken-fix</pre>
+      <p class="subexpect">expect <em>Evals</em> to fail, with a score below 17/20 and <code>FAIL</code> in its log, and the pull request to say that merging is blocked</p>
+      <p>On GitHub, choose <strong>Close pull request</strong>, then <strong>Delete branch</strong>. Then delete your local copy:</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git branch -D feature/try-a-broken-fix</pre>
+      <p class="substep"><strong>3. Record the decision in ADR-008, as a Markdown-only pull request:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch -c feature/adr-008-ci</pre>
+      <p>Add this section at the end of <code>projects/apa/docs/adr/adr-008-evals.md</code>, after <code>Status</code>, as you added Spike C’s result to ADR-012:</p>
+      <pre>## Evals in CI (Phase 5)
+
+The evals also run in CI. The Evals job in `.github/workflows/pr-validate.yml` runs them on every pull request that changes `projects/apa/`, and the protect-main ruleset requires it, so a change that breaks the evals cannot merge. It signs in with `kazi-github-evals-dev`, a dev-only role that can invoke Nova Micro and Titan and nothing else, so the plan role stays preview-only. S3 and DynamoDB are stand-ins inside the test process, and the evals use a database of their own, so the role needs nothing more. *Run them only on the Mac before each pull request* was rejected: the gate would be a habit, not a rule. Decision D14 in `docs/decisions.md` records why the job lives in the platform's shared workflow.</pre>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add projects/apa/docs/adr/adr-008-evals.md
+$ git commit -m "apa: ADR-008 records that the evals run in CI"
+$ git push -u origin feature/adr-008-ci</pre>
+      <p class="subexpect">expect <em>Evals</em> to go green within a minute, with <code>No apa changes: evals skipped.</code> in its summary: <code>changed-projects.sh</code> ignores Markdown files. The pull request can merge. Merge it: <em>Deploy apa</em> doesn’t start, because it ignores Markdown files too</p>
+      <div class="why"><span class="kicker">Why prove the block</span><p>A required check you’ve never seen fail is a guess. Seeing the merge button blocked by a real failure is the evidence that the gate works.</p></div>
+    </div>
+
+    <h3>Check yourself — Phase 5 is done when all of these are true</h3>
+    <ul class="check">
+      <li>The 4 checks pass 4/4 on a fixed table: on the test copy before the approval email, and on live after the swap.</li>
+      <li>A damaged copy never reaches you: no approval email.</li>
+      <li>A live table that fails the checks after the swap is rolled back to <code>customers_prev</code>, and live ends as it was.</li>
+      <li>The 20-case eval set scores at least 17/20, on your Mac and in CI.</li>
+      <li>The deliberate mistake drops the score below the pass mark, and undoing it brings the score back.</li>
+      <li>The evals sign in as <code>kazi-github-evals-dev</code>, which exists in dev only; the plan role still only previews.</li>
+      <li><em>Evals</em> is a required check: the broken fix couldn’t merge, and PR 21 showed <em>Evals</em> green with “evals skipped”, and merged.</li>
+      <li>A reviewer can run the eval set from <code>projects/apa/README.md</code> alone.</li>
+      <li>PRs 18 to 21 are merged.</li>
+    </ul>
+    <div class="callout warn">
+      <span class="kicker">Watch out</span>
+      <ul class="prose" style="margin-top:6px">
+        <li>Evals that call Bedrock cost a little and take several minutes, so keep the set at 20 cases.</li>
+        <li>They run on every pull request that changes <code>projects/apa/</code>, and on any pull request under <code>scripts/</code>, <code>bootstrap/</code> or <code>.github/</code>, which counts as every project.</li>
+        <li>If CI is slow, most of the time is the model: 15 of the 20 cases run the agents. Keep the job’s uv cache off anyway.</li>
+        <li>While the budget brake is attached, <em>Evals</em> fails like the previews do, until you release it.</li>
+        <li>Don’t tune the evals to pass. If a case keeps failing, the system is wrong: fix the system, or write down why the case is wrong and change it openly.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<nav class="docnav" aria-label="Previous and next page">
+  <a href="Phase_4.html">← Phase 4</a>
+  <a href="Phase_6.html">Phase 6 →</a>
+</nav>
+
+<footer>
+  <p class="kicker">Agentic Pipeline Assurance — Learning Guide v3.4 — 11 Dec 2026</p>
+  <p style="margin-top:8px;font-size:14px;color:var(--muted)">Companion to the <em>Build Plan v2.4</em> (12 ADRs; ADR-011 and ADR-012 draft until the plan is approved), built on the repo setup guide. The plan is the map — architecture, decisions, cost model. This guide is the route — one step at a time, with the why attached.</p>
+</footer>
+</div>
+</body></html>

@@ -1,0 +1,909 @@
+<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agentic Pipeline Assurance — Learning Guide</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Patrick+Hand&family=Permanent+Marker&display=swap">
+<style>
+:root{
+  --bg:#EEF0EE; --board:#FCFCF9; --sys:#E8ECEE; --ink:#1D2433; --muted:#566170; --line:#CDD2D6;
+  --agent:#2457C5; --agent-soft:#DCE7FB; --ok:#17803F; --ok-soft:#D8F0E1;
+  --bad:#CC3326; --bad-soft:#FADFDA; --warn:#8F5B00; --warn-soft:#FBEBC8;
+  --note:#FFE680; --note-ink:#2E2800;
+  --font-display:'Permanent Marker','Marker Felt','Comic Sans MS',cursive;
+  --font-hand:'Patrick Hand','Segoe Print','Comic Sans MS',cursive;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1714; --board:#15231E; --sys:#1F3029; --ink:#EDEFE8; --muted:#A6B5AD; --line:#2E4239;
+    --agent:#8DBBFF; --agent-soft:#1B3050; --ok:#7EE0A0; --ok-soft:#16392A;
+    --bad:#FF8D7B; --bad-soft:#4A211B; --warn:#EBB24D; --warn-soft:#382B0D;
+    --note:#F2D96B; --note-ink:#2A2300; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--font-body);padding:28px max(16px,env(safe-area-inset-left,0px)) 48px max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1020px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:44px}
+h1,h2,h3,p,ol,ul,dl,dd,table{margin:0}
+ul,ol{padding:0;list-style:none}
+.kicker{font:500 12px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font:400 clamp(30px,5vw,46px)/1.1 var(--font-display);text-wrap:balance;margin-top:10px}
+h2{font:400 clamp(22px,3.4vw,30px)/1.2 var(--font-display);text-wrap:balance;margin-top:8px}
+h3{font:600 17px/1.3 var(--font-body);margin-top:20px}
+.lede{margin-top:16px;max-width:66ch;font-size:17px}
+.prose{max-width:68ch}
+.prose p+p{margin-top:12px}
+.prose li{margin-top:8px;padding-left:18px;position:relative}
+.prose li::before{content:"—";position:absolute;left:0;color:var(--muted)}
+section{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.sk{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board)}
+.box{padding:18px clamp(14px,3vw,24px)}
+.box p+p{margin-top:10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font:500 13px/1.5 var(--font-mono);color:var(--muted)}
+.meta b{color:var(--ink)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font:500 12px/1.4 var(--font-mono)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.agent{background:var(--agent-soft);color:var(--agent)}
+.callout{padding:14px 16px;border:1.5px dashed var(--agent);border-radius:8px}
+.callout.warn{border-color:var(--warn)}
+.callout.bad{border-color:var(--bad)}
+.callout.ok{border-color:var(--ok)}
+.callout .kicker{color:var(--agent)}
+.callout.warn .kicker{color:var(--warn)}
+.callout.bad .kicker{color:var(--bad)}
+.callout.ok .kicker{color:var(--ok)}
+table.rows{border-collapse:collapse;width:100%;font-size:14px}
+table.rows th{text-align:left;font:500 12px/1.4 var(--font-mono);color:var(--muted);padding:8px 10px;border-bottom:1.5px solid var(--ink)}
+table.rows td{padding:9px 10px;vertical-align:top;border-bottom:1px solid var(--line)}
+table.rows td.mono,td.mono{font:400 13px/1.5 var(--font-mono)}
+.tablewrap{overflow-x:auto;background:var(--board);border:1.5px solid var(--ink);border-radius:8px;padding:4px 6px}
+pre{margin:6px 0 0;padding:12px 14px;background:var(--sys);border-radius:8px;font:400 12.5px/1.6 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
+.fig{background:var(--board);border:2px solid var(--ink);border-radius:8px 16px 8px 14px/14px 8px 16px 8px;padding:14px 6px 6px;overflow-x:auto}
+.fig svg{display:block;min-width:640px;width:100%;height:auto}
+.figcap{padding:10px 14px 12px;font-size:14px;color:var(--muted)}
+.figcap b{color:var(--ink)}
+.toc a{color:var(--agent);text-decoration:none}
+.toc li{margin-top:6px}
+.docnav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.docnav a{font:500 12px/1.4 var(--font-mono);padding:7px 11px;border:1.5px solid var(--line);border-radius:999px;color:var(--muted);text-decoration:none;background:var(--board)}
+.docnav a:hover{color:var(--ink);border-color:var(--ink)}
+.docnav a[aria-current]{color:var(--board);background:var(--ink);border-color:var(--ink)}
+.phase{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board);padding:18px clamp(14px,3vw,24px)}
+.phase h3{margin-top:0}
+.phase .meta{margin-top:8px}
+.check li{margin-top:8px;padding-left:26px;position:relative}
+.check li::before{content:"☐";position:absolute;left:0;color:var(--muted)}
+.step{border-left:3px solid var(--agent);padding:2px 0 2px 16px;margin-top:18px}
+.step h4{font:600 15.5px/1.35 var(--font-body);margin:0}
+.step h4 .n{display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--agent);color:#fff;font:600 13px/26px var(--font-mono);margin-right:8px}
+.step p{margin-top:8px;max-width:68ch}
+.step pre{margin-top:10px}
+.step .substep{margin-top:14px;font-weight:600}
+.step .subexpect{margin-top:6px;font-size:14.5px;color:var(--muted)}
+.state{width:fit-content;max-width:68ch;margin-top:8px;padding:5px 12px;border-radius:8px;background:var(--sys);font-size:14px}
+.why{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--agent);border-radius:8px;background:var(--agent-soft)}
+.why .kicker{color:var(--agent)}
+.why p{margin-top:6px;font-size:14.5px}
+.expect{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--ok);border-radius:8px;background:var(--ok-soft)}
+.expect .kicker{color:var(--ok)}
+.expect p{margin-top:6px;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--sys);color:var(--muted);font:500 12px/1.7 var(--font-mono)}
+.chip.learn{background:var(--agent-soft);color:var(--agent)}
+@media (max-width:760px){.meta{gap:6px 14px}}
+
+/* ---- Figures: phone layouts, phase links ---- */
+.fig svg.fig-tall{display:none}
+@media (max-width:760px){
+  .fig svg.fig-wide{display:none}
+  .fig svg.fig-tall{display:block;min-width:0;max-width:440px;margin:0 auto}
+}
+.fig a.plink{cursor:pointer}
+.fig a.plink rect{transition:stroke-width .15s}
+.fig a.plink:hover rect{stroke-width:2.6}
+.fig a.plink:focus{outline:none}
+.fig a.plink:focus-visible rect{stroke:var(--agent);stroke-width:3}
+
+/* ---- Step-through panel (shared with the Build Plan) ---- */
+/* ---- Step-through figures (Figure 2b approval path, Figure 4 sequence) ---- */
+.fig.stepfig{padding:0;overflow:clip}
+.fig.stepfig svg{min-width:0}
+.fig.stepfig .sp-hdr svg,.fig.stepfig .seqwrap svg{width:auto;max-width:none}
+.stepper{outline:none}
+.sp-panel{background:var(--board);border-bottom:1.5px solid var(--line);border-radius:6px 14px 0 0/12px 6px 0 0}
+.sp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 16px 6px}
+.sp-title{font:600 15px/1.3 var(--font-body)}
+.sp-sub{font-size:13px;color:var(--muted)}
+.sp-opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.seg{display:inline-flex;align-items:center;gap:8px;font:600 11px/1 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.seg .sw-wrap{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--board);color:var(--muted);font:600 12.5px/1 var(--font-body);letter-spacing:0;text-transform:none;padding:0 12px;min-height:34px;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--board)}
+.seg button:focus-visible,.sp-btn:focus-visible,.chap:focus-visible,.sp-more:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+.sp-chapters{display:flex;gap:6px;padding:4px 16px 10px;overflow-x:auto;scrollbar-width:none}
+.sp-chapters::-webkit-scrollbar{display:none}
+.chap{flex:1 0 auto;min-width:92px;min-height:44px;border:1.5px solid var(--line);background:var(--board);border-radius:10px;padding:6px 9px 7px;text-align:left;cursor:pointer;font-family:var(--font-body);color:var(--muted)}
+.chap .cname{display:block;font-size:12.5px;font-weight:600;white-space:nowrap}
+.chap .dots{display:flex;gap:3px;margin-top:6px}
+.chap .dots i{height:4px;flex:1;min-width:7px;border-radius:4px;background:var(--line)}
+.chap .dots i.done{background:var(--agent);opacity:.4}
+.chap .dots i.cur{background:var(--agent)}
+.chap.on{border-color:var(--agent);color:var(--ink);box-shadow:0 0 0 3px var(--agent-soft)}
+.sp-now{display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:start;padding:12px 16px;background:var(--sys);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sp-time{font:700 20px/1 var(--font-mono);color:var(--ink)}
+.sp-time small{display:block;margin-top:5px;font:600 11px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sp-ttl{font:700 16px/1.25 var(--font-body)}
+.sp-short{font-size:15px;margin-top:4px}
+.sp-more{appearance:none;border:0;background:none;color:var(--agent);font:600 13px var(--font-body);padding:2px 0;margin-top:4px;min-height:30px;cursor:pointer}
+.sp-more::before{content:"＋ "}
+.sp-more[aria-expanded="true"]::before{content:"－ "}
+.sp-full{margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:75ch}
+.sp-ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
+.sp-ctrl .spacer{flex:1}
+.sp-btn{appearance:none;border:1.5px solid var(--line);background:var(--board);color:var(--ink);min-height:40px;padding:0 16px;border-radius:999px;font:600 14px/1 var(--font-body);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.sp-btn.primary{background:var(--ink);border-color:var(--ink);color:var(--board)}
+.sp-btn:disabled{opacity:.45;cursor:default}
+.sp-btn:active{transform:translateY(1px)}
+.sp-speedcycle{display:none}
+.sp-cd{height:3px;background:var(--sys)}
+.sp-cd i{display:block;height:100%;width:0;background:var(--agent)}
+.sp-hdr{overflow:hidden;background:var(--board)}
+.sp-hdr svg,.sp-wrap svg{display:block}
+.sp-wrap{position:relative;overflow:auto;overscroll-behavior:contain;background:var(--board)}
+.sp-wrap.seqwrap{max-height:clamp(300px,calc(100svh - 300px),640px)}
+.sp-fresh{animation:spIn .28s ease-out}
+@keyframes spIn{from{opacity:0}to{opacity:1}}
+
+/* Phones */
+@media (max-width:760px){
+  .sp-head{padding:10px 12px 4px}
+  .sp-head .sp-titles{display:none}
+  .sp-head .sp-speed{display:none}
+  .sp-chapters{padding:4px 12px 8px}
+  .chap{min-width:82px;padding:5px 8px 6px}
+  .sp-now{grid-template-columns:1fr;gap:2px;padding:10px 14px}
+  .sp-time{display:flex;gap:10px;align-items:baseline;font-size:14px}
+  .sp-time small{margin-top:0}
+  .sp-ttl{font-size:15px}
+  .sp-short{font-size:14px}
+  .sp-ctrl{padding:8px 12px;gap:6px;flex-wrap:nowrap}
+  .sp-btn.icon{padding:0;width:42px;justify-content:center;font-size:16px}
+  .sp-btn .lbl{display:none}
+  .sp-speedcycle{display:inline-flex;padding:0 12px;font-size:13px}
+  .sp-head.only-speed{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .node.arrive rect{animation:none}
+  .sp-fresh{animation:none}
+}
+/* ---- What each phase adds (build map) ---- */
+.sp-go{display:inline-block;margin-top:6px;font:600 13px var(--font-body);color:var(--agent);text-decoration:none;min-height:30px;line-height:30px}
+.sp-go:hover{text-decoration:underline}
+.sp-go[hidden]{display:none}
+.sp-wrap.bmwrap{max-height:clamp(320px,calc(100svh - 290px),760px)}
+.bm{padding:6px 16px 16px}
+.bm-layer{display:grid;grid-template-columns:128px minmax(0,1fr);gap:4px 12px;align-items:start;padding:10px 0;border-top:1.5px dashed var(--line)}
+.bm-layer:first-child{border-top:0}
+.bm-layer.ground{border-bottom:3px solid var(--ink);border-radius:0 0 2px 2px}
+.bm-label{font:500 11px/1.3 var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding-top:9px}
+.bm-bricks{display:flex;flex-wrap:wrap;gap:6px}
+.bk{appearance:none;display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:4px 10px 4px 5px;border:1.5px solid var(--ink);border-radius:8px;background:var(--board);color:var(--ink);font:500 12.5px/1.2 var(--font-body);text-align:left;cursor:pointer;transition:opacity .3s,background-color .3s,border-color .3s,box-shadow .3s}
+.bk.mono .bk-t{font-family:var(--font-mono);font-size:11.5px}
+.bk-n{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--sys);color:var(--muted);font:700 10.5px/1 var(--font-mono);transition:background-color .3s,color .3s}
+.bk.st-todo{border-style:dashed;border-color:var(--line);background:transparent;color:var(--muted)}
+.bk.st-todo .bk-t{opacity:.6}
+.bk.st-todo .bk-n{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.bk.st-now{border-color:var(--agent);background:var(--agent-soft);box-shadow:0 0 0 2px var(--agent-soft);font-weight:600;animation:bkPop .55s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(var(--k, 0) * 90ms)}
+.bk.st-now .bk-n{background:var(--agent);color:var(--board)}
+.bk:hover{border-color:var(--agent)}
+.bk:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+@keyframes bkPop{from{opacity:0;transform:translateY(6px) scale(.86)}to{opacity:1;transform:none}}
+@media (max-width:760px){
+  .bm{padding:4px 12px 14px}
+  .bm-layer{grid-template-columns:minmax(0,1fr);gap:6px;padding:9px 0}
+  .bm-label{padding-top:0}
+  .bm-layer{padding:8px 0}
+  .bm-bricks{gap:5px}
+  .bk{font-size:12px;min-height:28px;padding:3px 9px 3px 4px;gap:6px}
+  .bk-n{width:18px;height:18px;font-size:10px}
+  .bk.mono .bk-t{font-size:10.5px}
+}
+@media (prefers-reduced-motion: reduce){ .bk.st-now{animation:none} }
+</style>
+<div class="wrap">
+
+<header>
+  <nav class="docnav" aria-label="Project documents">
+    <a href="../../../../docs/Repo_Setup.html">0 · Repo setup</a>
+    <a href="../1_Architecture_Agentic_AI_Pipeline.html">1 · Architecture</a>
+    <a href="../2_Plan_Agentic_AI_Pipeline.html">2 · Build plan</a>
+    <a href="Overview.html" aria-current="page">3 · Learning guide</a>
+  </nav>
+  <nav class="docnav" aria-label="Learning guide pages">
+    <a href="Overview.html" aria-current="page">Overview</a>
+    <a href="Phase_0.html">Phase 0</a>
+    <a href="Phase_1.html">Phase 1</a>
+    <a href="Phase_2.html">Phase 2</a>
+    <a href="Phase_3.html">Phase 3</a>
+    <a href="Phase_4.html">Phase 4</a>
+    <a href="Phase_5.html">Phase 5</a>
+    <a href="Phase_6.html">Phase 6</a>
+    <a href="Phase_7.html">Phase 7</a>
+    <a href="Phase_8.html">Phase 8</a>
+    <a href="Appendix.html">Appendix</a>
+  </nav>
+  <h1>Agentic Pipeline Assurance: learn it by building it</h1>
+  <p class="lede">A step-by-step guide for one learner, working 2–3 hours a week on a Mac. Every phase tells you <strong>what to do</strong>, <strong>why you are doing it</strong>, and <strong>how to know it worked</strong> — so you understand the system you are building, not just copy it. Nothing here builds anything for you. You type every command.</p>
+  <div class="meta">
+    <span>Version <b>v3.4</b></span>
+    <span>Date <b>11 Dec 2026</b></span>
+    <span>Status <b><span class="pill ok">GUIDE READY</span></b></span>
+    <span>Owner <b>Kazi</b></span>
+    <span>Region <b>ap-southeast-2 (Sydney)</b></span>
+    <span>Accounts <b>kazi · dev 456015013426 · prod 668281913396</b></span>
+  </div>
+</header>
+<section aria-labelledby="how-h">
+  <div>
+    <p class="kicker">Read this first</p>
+    <h2 id="how-h">How to use this guide</h2>
+  </div>
+  <div class="prose">
+    <p>This guide is the <em>how</em>: the steps you follow, in order. Two other documents go with it:</p>
+    <ul>
+      <li><strong>The <a href="../2_Plan_Agentic_AI_Pipeline.html">Build Plan</a></strong> is the <em>what and why</em>: the architecture, the decisions and the cost model. Keep it open next to this guide. When a step says “see ADR-004”, it means that decision record (ADR) in §8 of the Plan: read it before you act on the step. The Plan has 12 ADRs. ADR-011 and ADR-012 stay drafts until you approve the Plan.</li>
+      <li><strong>The <a href="../../../../docs/Repo_Setup.html">repo setup guide</a></strong> built the platform this project runs on: the pipeline that deploys to AWS, the <code>sample</code> project and the budget brake. Finish it through section 8 before you start Phase 0. “Setup guide §9.5” means section 9.5 of that guide.</li>
+    </ul>
+    <p style="margin-top:12px">The project lives in your public repo, <code>kazinayeem-eng/aws-workbench</code>, as the folder <code>projects/apa/</code>. The platform deploys it with CloudFormation and GitHub Actions, without SAM.</p>
+    <p><strong>Every sitting follows the same loop:</strong></p>
+    <p><strong>1.</strong> Read the phase’s “The idea” section first.</p>
+    <p><strong>2.</strong> Do one step at a time, in order.</p>
+    <p><strong>3.</strong> Check the step’s “You should see” box before you move on. If it doesn’t match, stop and fix it there.</p>
+    <p><strong>4.</strong> At the end of the phase, run its “Check yourself” list. A phase is done when its checks pass, not when you feel done.</p>
+    <p><strong>One sitting, one visible result.</strong> At 2–3 hours a week, a phase takes 2 to 6 sittings. If a sitting ends with nothing working, the step was too big: split it.</p>
+    <p><strong>Conventions:</strong></p>
+    <ul>
+      <li><strong>Commands.</strong> A line that starts with <code>$</code> is a command you type in your Mac’s terminal (zsh). Type it without the <code>$</code>.</li>
+      <li><strong>Folders.</strong> The widening procedure below and every step start with a grey line that names the folder to work in, the branch to be on and what gets committed. Every command block that depends on the folder starts with its own <code>cd</code>: the repo root is <code>~/dev/aws-workbench</code>, and the project folder is <code>~/dev/aws-workbench/projects/apa</code>.</li>
+      <li><strong>Region.</strong> <code>ap-southeast-2</code> (Sydney) is the region everywhere. If a console page shows another region, switch it first.</li>
+      <li><strong>Secrets.</strong> Never paste AWS keys, passwords or tokens into the repo, a chat or a screenshot.</li>
+    </ul>
+    <p style="margin-top:12px"><strong>Three AWS profiles, three jobs.</strong> A profile is a named entry in <code>~/.aws/config</code> that says which account and role a command runs as.</p>
+  </div>
+  <div class="tablewrap"><table class="rows">
+    <tr><th>Profile</th><th>What it is</th><th>Use it for</th></tr>
+    <tr><td class="mono" style="white-space:nowrap">kazi-dev-admin</td><td>The human administrator of the dev account</td><td>Platform deploys and one-off checks. Never agent code.</td></tr>
+    <tr><td class="mono" style="white-space:nowrap">kazi-dev-apa</td><td>The scoped runtime role. You add this profile in Phase 0, step 11</td><td>Everything the system does: Bedrock, S3, DynamoDB, Step Functions</td></tr>
+    <tr><td class="mono" style="white-space:nowrap">kazi-dev-readonly</td><td>Read-only access to the dev account</td><td>Looking</td></tr>
+  </table></div>
+  <div class="prose">
+    <p>The admin SSO session lasts 1 hour. When a command fails with <code>ExpiredToken</code>, run <code>aws sso login --sso-session kazi</code>.</p>
+    <p><strong>Names.</strong> Every AWS resource is named <code>kazi-&lt;env&gt;-apa-…</code>, where <code>&lt;env&gt;</code> is <code>dev</code> or <code>prod</code>. The pipeline’s service role (the role CloudFormation acts as when it creates resources) may only create names that start <code>kazi-&lt;env&gt;-</code>, and the <code>apa</code> part keeps this project’s resources apart from other projects’. The Plan’s short names are these in full: <code>apa-memory</code> is the table <code>kazi-&lt;env&gt;-apa-memory</code>, and <code>apa-approvals</code> is <code>kazi-&lt;env&gt;-apa-approvals</code>. Code reads these names from environment variables and never hard-codes them.</p>
+  </div>
+  <div class="callout">
+    <span class="kicker">The one rule that matters most</span>
+    <p style="margin-top:6px">Never let an agent — or a guide — do something you can't explain back in one sentence. If a step works but you don't know why, stop and re-read the “why” box. The portfolio is the understanding, not the repo.</p>
+  </div>
+</section>
+
+<section aria-labelledby="accounts-h">
+  <div>
+    <p class="kicker">Your setup, in one place</p>
+    <h2 id="accounts-h">Your AWS accounts</h2>
+  </div>
+  <div class="prose">
+    <ul>
+      <li>Three accounts in one AWS organisation, <code>kazi</code>, all in one region, <code>ap-southeast-2</code> (Sydney).</li>
+      <li>The pipeline deploys to dev first, then prod, and only ever to those two. Mgmt never runs a workload.</li>
+      <li>Guardrails (an SCP, a policy over the whole organisation) deny every region except <code>ap-southeast-2</code> and <code>us-east-1</code>. This matters for Bedrock in Phases 0 and 7.</li>
+      <li>A budget brake freezes dev and prod if the month’s spend reaches $5.</li>
+    </ul>
+  </div>
+  <div class="tablewrap"><table class="rows">
+    <tr><th>Account</th><th>ID</th><th>What it's for</th><th>Roles the pipeline uses</th></tr>
+    <tr><td>kazi-mgmt</td><td class="mono">989250983762</td><td>Billing, Organisations, Identity Center, org-wide audit. No workloads, ever.</td><td>—</td></tr>
+    <tr><td>kazi-dev</td><td class="mono">456015013426</td><td>Integration. The pipeline deploys here first, automatically. The only account the Mac talks to.</td><td class="mono">kazi-github-plan-dev<br>kazi-github-deploy-dev<br>kazi-cfn-service-dev<br>kazi-github-evals-dev (Phase 5)</td></tr>
+    <tr><td>kazi-prod</td><td class="mono">668281913396</td><td>Production. Deploys only after your manual approval. The pipeline's copy sits idle; nothing runs on it.</td><td class="mono">kazi-github-plan-prod<br>kazi-github-deploy-prod<br>kazi-cfn-service-prod</td></tr>
+  </table></div>
+  <div class="prose">
+    <p>What the pipeline’s roles do:</p>
+    <ul>
+      <li><code>kazi-github-plan-…</code> lets pull-request workflows preview CloudFormation change sets.</li>
+      <li><code>kazi-github-deploy-…</code> lets the deploy workflow carry out those change sets.</li>
+      <li><code>kazi-cfn-service-…</code> is the <strong>service role</strong>: CloudFormation acts as it to create the resources in your stacks.</li>
+      <li><code>kazi-github-evals-dev</code> arrives in Phase 5, and only if you run the evals in CI.</li>
+    </ul>
+    <p style="margin-top:12px">You sign in through SSO (single sign-on): start URL <code>https://d-97678107d7.awsapps.com/start</code>, SSO session <code>kazi</code>. Your admin and read-only profiles already exist from the setup guide. Apart from platform changes, nothing is deployed from your Mac (see below).</p>
+  </div>
+</section>
+
+<section aria-labelledby="flow-h">
+  <div>
+    <p class="kicker">How a change reaches AWS</p>
+    <h2 id="flow-h">One road to AWS: branch, pull request, preview, merge, deploy</h2>
+  </div>
+  <div class="fig">
+    <svg class="fig-wide" viewBox="0 0 900 266" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,sans-serif" role="img" aria-label="Every change goes branch, pull request, checks, squash merge, deploy dev, your approval, deploy prod. A new AWS service is widened first by hand, then the stack change takes the same road."><defs><marker id="ar-road-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs><rect x="8" y="8" width="884" height="124" rx="12" fill="none" style="stroke:var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="20" y="26" font-size="9.5" font-weight="500" letter-spacing=".08em" font-family="IBM Plex Mono,monospace" style="fill:var(--muted)">EVERY CHANGE TAKES ONE ROAD</text><rect x="20.0" y="36" width="75.9" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="58.0" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Branch</text><text x="58.0" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)" font-family="IBM Plex Mono,monospace">feature/…</text><text x="58.0" y="111" text-anchor="middle" font-size="10" style="fill:var(--muted)">no direct push to main</text><line x1="95.9" y1="65.0" x2="117.9" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="117.9" y="36" width="108.8" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="172.3" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Pull request</text><text x="172.3" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">one change each</text><line x1="226.7" y1="65.0" x2="248.7" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="248.7" y="36" width="113.0" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="305.2" y="53.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Checks</text><text x="305.2" y="71.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">lint + policy scan</text><text x="305.2" y="85.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">Preview dev, prod</text><text x="305.2" y="111" text-anchor="middle" font-size="10" style="fill:var(--warn)">checks names, not permissions</text><line x1="361.7" y1="65.0" x2="383.7" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="383.7" y="36" width="112.0" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="439.7" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Squash merge</text><text x="439.7" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">into main</text><line x1="495.7" y1="65.0" x2="517.7" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="517.7" y="36" width="93.6" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="564.5" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Deploy dev</text><text x="564.5" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">automatic</text><text x="564.5" y="111" text-anchor="middle" font-size="10" style="fill:var(--muted)">runs if projects/apa/, scripts/ or a deploy workflow changed</text><line x1="611.3" y1="65.0" x2="633.3" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="633.3" y="36" width="125.1" height="58" rx="8" style="fill:var(--note);stroke:var(--note-ink)" stroke-width="1.5"/><text x="695.9" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--note-ink)">You approve</text><text x="695.9" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--note-ink)">GitHub Environment</text><line x1="758.4" y1="65.0" x2="780.4" y2="65.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="780.4" y="36" width="99.6" height="58" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="830.2" y="60.0" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Deploy prod</text><text x="830.2" y="78.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">same change</text><rect x="8" y="144" width="884" height="114" rx="12" fill="none" style="stroke:var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="20" y="162" font-size="9.5" font-weight="500" letter-spacing=".08em" font-family="IBM Plex Mono,monospace" style="fill:var(--muted)">A NEW AWS SERVICE? WIDEN FIRST, THEN TAKE THE ROAD</text><rect x="20.0" y="176" width="157.9" height="66" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="99.0" y="204.1" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Find the permissions</text><text x="99.0" y="222.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">setup guide §9.5.1</text><circle cx="34.0" cy="176.0" r="9" style="fill:var(--agent)"/><text x="34.0" y="179.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">1</text><line x1="177.9" y1="209.0" x2="203.9" y2="209.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="203.9" y="176" width="166.2" height="66" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="287.0" y="197.1" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Widen the service role</text><text x="287.0" y="215.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">pipeline-identity.yml</text><text x="287.0" y="229.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">nothing else in this PR</text><circle cx="217.9" cy="176.0" r="9" style="fill:var(--agent)"/><text x="217.9" y="179.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">2</text><line x1="370.1" y1="209.0" x2="396.1" y2="209.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="396.1" y="176" width="152.9" height="66" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="472.6" y="204.1" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">cfn-lint, PR, merge</text><text x="472.6" y="222.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">merging deploys nothing</text><circle cx="410.1" cy="176.0" r="9" style="fill:var(--agent)"/><text x="410.1" y="179.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">3</text><line x1="549.0" y1="209.0" x2="575.0" y2="209.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="575.0" y="176" width="137.5" height="66" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="643.8" y="204.1" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Deploy it by hand</text><text x="643.8" y="222.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">dev first, then prod</text><circle cx="589.0" cy="176.0" r="9" style="fill:var(--agent)"/><text x="589.0" y="179.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">4</text><line x1="712.5" y1="209.0" x2="738.5" y2="209.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-w)"/><rect x="738.5" y="176" width="141.5" height="66" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="809.3" y="204.1" text-anchor="middle" font-size="12.5" font-weight="600" style="fill:var(--ink)">Then the stack PR</text><text x="809.3" y="222.7" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">on the road above</text></svg>
+    <svg class="fig-tall" viewBox="0 0 340 735" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,sans-serif" role="img" aria-label="Every change goes branch, pull request, checks, squash merge, deploy dev, your approval, deploy prod. A new AWS service is widened first by hand, then the stack change takes the same road (phone layout)."><defs><marker id="ar-road-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs><rect x="8" y="8" width="324" height="410.25" rx="12" fill="none" style="stroke:var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="20" y="26" font-size="9.5" font-weight="500" letter-spacing=".08em" font-family="IBM Plex Mono,monospace" style="fill:var(--muted)">EVERY CHANGE TAKES ONE ROAD</text><rect x="18" y="36.0" width="304" height="49.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="58.8" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Branch</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">feature/…</tspan></text><text x="30" y="73.8" font-size="10.5" style="fill:var(--muted)">no direct push to main</text><line x1="170.0" y1="85.8" x2="170.0" y2="99.8" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="99.8" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="122.5" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Pull request</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">one change each</tspan></text><line x1="170.0" y1="134.5" x2="170.0" y2="148.5" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="148.5" width="304" height="49.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="171.2" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Checks</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">lint + policy scan · Preview dev, prod</tspan></text><text x="30" y="186.2" font-size="10.5" style="fill:var(--warn)">checks names, not permissions</text><line x1="170.0" y1="198.2" x2="170.0" y2="212.2" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="212.2" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="235.0" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Squash merge</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">into main</tspan></text><line x1="170.0" y1="247.0" x2="170.0" y2="261.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="261.0" width="304" height="49.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="283.8" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Deploy dev</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">automatic</tspan></text><text x="30" y="298.8" font-size="10.5" style="fill:var(--muted)">runs if projects/apa/, scripts/ or a deploy workflow changed</text><line x1="170.0" y1="310.8" x2="170.0" y2="324.8" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="324.8" width="304" height="34.8" rx="8" style="fill:var(--note);stroke:var(--note-ink)" stroke-width="1.5"/><text x="30" y="347.5" font-size="12.5"><tspan font-weight="600" style="fill:var(--note-ink)">You approve</tspan><tspan dx="10" font-size="10.5" style="fill:var(--note-ink)">GitHub Environment</tspan></text><line x1="170.0" y1="359.5" x2="170.0" y2="373.5" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="373.5" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="30" y="396.2" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Deploy prod</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">same change</tspan></text><rect x="8" y="432.25" width="324" height="294.75" rx="12" fill="none" style="stroke:var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="20" y="450.25" font-size="9.5" font-weight="500" letter-spacing=".08em" font-family="IBM Plex Mono,monospace" style="fill:var(--muted)">A NEW AWS SERVICE? WIDEN FIRST,</text><text x="20" y="464.25" font-size="9.5" font-weight="500" letter-spacing=".08em" font-family="IBM Plex Mono,monospace" style="fill:var(--muted)">THEN TAKE THE ROAD</text><rect x="18" y="472.2" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="52" y="495.0" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Find the permissions</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">setup guide §9.5.1</tspan></text><circle cx="35.0" cy="489.6" r="9" style="fill:var(--agent)"/><text x="35.0" y="493.4" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">1</text><line x1="170.0" y1="507.0" x2="170.0" y2="521.0" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="521.0" width="304" height="49.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="52" y="543.8" font-size="12.5" font-weight="600" style="fill:var(--ink)">Widen the service role</text><text x="52" y="558.8" font-size="10.5" style="fill:var(--muted)">pipeline-identity.yml · nothing else in this PR</text><circle cx="35.0" cy="545.9" r="9" style="fill:var(--agent)"/><text x="35.0" y="549.7" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">2</text><line x1="170.0" y1="570.8" x2="170.0" y2="584.8" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="584.8" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="52" y="607.5" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">cfn-lint, PR, merge</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">merging deploys nothing</tspan></text><circle cx="35.0" cy="602.1" r="9" style="fill:var(--agent)"/><text x="35.0" y="605.9" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">3</text><line x1="170.0" y1="619.5" x2="170.0" y2="633.5" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="633.5" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="52" y="656.2" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Deploy it by hand</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">dev first, then prod</tspan></text><circle cx="35.0" cy="650.9" r="9" style="fill:var(--agent)"/><text x="35.0" y="654.7" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono,monospace" style="fill:var(--board)">4</text><line x1="170.0" y1="668.2" x2="170.0" y2="682.2" style="stroke:var(--ink)" stroke-width="1.5" marker-end="url(#ar-road-t)"/><rect x="18" y="682.2" width="304" height="34.8" rx="8" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="30" y="705.0" font-size="12.5"><tspan font-weight="600" style="fill:var(--ink)">Then the stack PR</tspan><tspan dx="10" font-size="10.5" style="fill:var(--muted)">on the road above</tspan></text></svg>
+    <p class="figcap"><b>One road, one exception.</b> Top: the road every change takes. Bottom: when a phase needs a new AWS service, you first widen the service role, in its own pull request that you deploy by hand, and only then send the stack change down the top road.</p>
+  </div>
+  <div class="prose">
+    <p>Each stage of the road has one job:</p>
+  </div>
+  <div class="tablewrap"><table class="rows">
+    <tr><th>Stage</th><th>What happens</th></tr>
+    <tr><td>Branch</td><td>You work on a branch named <code>feature/&lt;short-description&gt;</code>. <code>main</code> is protected: a direct <code>git push</code> to it is refused.</td></tr>
+    <tr><td style="white-space:nowrap">Pull request</td><td>One logical change each.</td></tr>
+    <tr><td>Checks</td><td><em>Lint and policy scan</em> runs cfn-lint, the Guard rules, actionlint, zizmor, shellcheck and the script tests. <em>Preview dev</em> and <em>Preview prod</em> create a change set, CloudFormation’s list of what it would change, for each project the pull request touches.</td></tr>
+    <tr><td style="white-space:nowrap">Squash merge</td><td>The pull request lands on <code>main</code> as one commit, because <code>main</code>’s history must stay linear.</td></tr>
+    <tr><td style="white-space:nowrap"><em>Deploy apa</em></td><td>This project’s own workflow. Dev deploys automatically, and prod deploys after you approve it in the GitHub Environment. There is no dev-only switch: every merged change reaches prod too, after your approval.</td></tr>
+  </table></div>
+  <div class="prose">
+    <p><strong>What starts a deploy.</strong> <em>Deploy apa</em> runs after a merge to <code>main</code> that changes any of these (<a href="../../../../docs/Repo_Setup.html#s8-2">setup guide §8.2</a> explains the list):</p>
+    <ul>
+      <li><code>projects/apa/</code>, except its Markdown files and its <code>docs/</code> folder. That includes Python-only changes: the stacks then report no changes, apart from the approve endpoint’s code from Phase 4 on (Phase 4, step 10), and you approve the prod step anyway.</li>
+      <li>Anything in the repo root’s <code>scripts/</code> folder, which holds the platform’s preview and deploy scripts.</li>
+      <li>The shared deploy workflow, <code>.github/workflows/deploy-project.yml</code>, or this project’s own, <code>.github/workflows/deploy-apa.yml</code>.</li>
+    </ul>
+    <p style="margin-top:12px">A merge that changes none of these deploys nothing: for example, one that only changes Markdown files in <code>projects/apa/</code>, the <code>projects/apa/docs/</code> folder or this guide. You can also start a deploy by hand: <em>Actions → Deploy apa → Run workflow</em>.</p>
+    <p style="margin-top:12px"><strong>Platform changes are the exception.</strong> The pipeline can’t change its own permissions, by design. When a phase needs a new AWS service, you widen the service role, which is defined in <code>bootstrap/workload/pipeline-identity.yml</code>. That change goes through its own pull request. Merging it deploys nothing: you then deploy it by hand in dev and prod (<a href="../../../../docs/Repo_Setup.html#s9-5">setup guide §9.5</a>). It is still a reviewed CloudFormation deployment, never an ad-hoc console change. The procedure is below.</p>
+    <p><strong>What Preview does and doesn’t prove.</strong> Preview checks the template and the names, not whether the service role is <em>allowed</em> to create each resource. A missing permission only shows up at deploy time, as an <code>AccessDenied</code> event. A failed first deploy leaves the stack in <code>ROLLBACK_COMPLETE</code>, and you must delete it by hand before you retry (<a href="../../../../docs/runbooks.md#a-deploy-failed">runbook: A deploy failed</a>). So “widen first, then add the stack” is a habit you keep: CI doesn’t enforce it.</p>
+  </div>
+  <h3>The widening procedure (same every time)</h3>
+  <p class="state">Folder: repo root · Branch: a new <code>feature/…</code> branch for the pull request, then <code>main</code> for the deploy · Commit: <code>pipeline-identity.yml</code> only, in its own pull request</p>
+  <div class="prose">
+    <p><strong>What you’re doing and why.</strong> You let the service role create a new kind of AWS resource, before any stack asks for one. A phase that needs a new kind of resource starts with this procedure. The table at the end of this section lists each phase’s starting statement.</p>
+    <p><strong>1.</strong> Find the permissions CloudFormation needs for the new resource type (<a href="../../../../docs/Repo_Setup.html#s9-5">setup guide §9.5.1</a>).</p>
+    <p><strong>2.</strong> On a new branch, add one statement per service to the service role’s <code>stack-resources</code> policy in <code>bootstrap/workload/pipeline-identity.yml</code>. Nothing else goes in this pull request. Scope every new statement by these rules:</p>
+    <ul>
+      <li>Never <code>*</code> to clear an error.</li>
+      <li>One statement per service, with a <code>Sid</code> that says what it is for, and resources scoped to <code>kazi-&lt;env&gt;-*</code> names, for example <code>…:function:kazi-&lt;env&gt;-*</code> or <code>…:table/kazi-&lt;env&gt;-*</code>. The pipeline’s own roles are named <code>kazi-github-…</code> and <code>kazi-cfn-…</code>, so they never match <code>kazi-&lt;env&gt;-*</code>.</li>
+      <li>A few read-only actions only work on <code>*</code>: give each its own statement, with a <code>Sid</code> that says why.</li>
+      <li>IAM needs no widening: the platform already lets stacks create roles named <code>kazi-&lt;env&gt;-…</code> that carry the permissions boundary, and refuses any other role.</li>
+      <li>EC2 cannot be scoped by name, so scope it by tag instead. The pipeline tags every stack with <code>Environment</code>, <code>Project</code>, <code>ManagedBy</code> and <code>Repository</code>, and CloudFormation copies the tags onto what it creates. Phase 8 step 1 scopes EC2 by <code>Environment</code>: create calls by the request’s tag, and changes and deletes by the resource’s.</li>
+      <li>The statements in the table at the end of this section are the <em>starting set</em>: if a deploy event names one more action, add it the same way.</li>
+    </ul>
+    <p style="margin-top:12px"><strong>3.</strong> Check the template with cfn-lint, which looks for mistakes in CloudFormation templates:</p>
+  </div>
+  <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint bootstrap/workload/pipeline-identity.yml</pre>
+  <div class="prose">
+    <p>No output means it passed. Then open the pull request and merge it. Merging deploys nothing.</p>
+    <p><strong>4.</strong> Deploy it by hand, dev first, with your admin profiles. Only then open the phase’s stack pull request. To deploy, first update <code>main</code> and sign in:</p>
+  </div>
+  <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull
+$ aws sso login --sso-session kazi</pre>
+  <div class="prose">
+    <p>The deploy passes <code>GitHubSubjectPrefix</code>, your repository’s numeric identity: the value you deployed in the setup guide. A wrong one breaks the pipeline’s sign-in to AWS. To compare it with what is deployed, use your read-only profile:</p>
+  </div>
+  <pre>$ aws cloudformation describe-stacks --stack-name kazi-pipeline-identity --query "Stacks[0].Parameters" --output table --region ap-southeast-2 --profile kazi-dev-readonly</pre>
+  <div class="prose">
+    <p>Then deploy it, dev first:</p>
+  </div>
+  <pre>$ cd ~/dev/aws-workbench
+$ for env in dev prod; do
+    aws cloudformation deploy --stack-name kazi-pipeline-identity --template-file bootstrap/workload/pipeline-identity.yml --parameter-overrides OrgPrefix=kazi Environment=$env "GitHubSubjectPrefix=repo:kazinayeem-eng@341929870/aws-workbench@1427661841" --capabilities CAPABILITY_NAMED_IAM --region ap-southeast-2 --profile kazi-$env-admin
+  done</pre>
+  <div class="prose">
+    <p>Expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice.</p>
+  </div>
+  <h3>What each phase needs widened</h3>
+  <div class="tablewrap"><table class="rows">
+    <tr><th>Phase</th><th>New services</th><th>Starting statement for the service role</th></tr>
+    <tr><td>0</td><td>Lambda, CloudWatch Logs, Step Functions</td><td class="mono">lambda:* on function:kazi-&lt;env&gt;-*; logs:* on log-group:/aws/lambda/kazi-&lt;env&gt;-*, plus logs:DescribeLogGroups on * (it only works on *); states:* on stateMachine:kazi-&lt;env&gt;-* and activity:kazi-&lt;env&gt;-*. Phase 0 step 9 shows the YAML.</td></tr>
+    <tr><td>1</td><td>EventBridge Scheduler</td><td class="mono">scheduler:* on schedule/*/kazi-&lt;env&gt;-*. The schedule’s own role is already covered by the platform. Phase 1 step 1 shows the YAML.</td></tr>
+    <tr><td>2</td><td>none</td><td>— nothing to widen. The incident Activity is covered by Phase 0.</td></tr>
+    <tr><td>3</td><td>DynamoDB</td><td class="mono">dynamodb:* on table/kazi-&lt;env&gt;-*. Phase 3 step 1 shows the YAML.</td></tr>
+    <tr><td>4</td><td>SNS</td><td class="mono">sns:* on kazi-&lt;env&gt;-* topics. Function URLs and their permissions are covered by Phase 0’s lambda:*. Phase 4 step 1 shows the YAML.</td></tr>
+    <tr><td>5</td><td>A role for the CI evals (if you choose them)</td><td>Not the service role, and never the <strong>plan role</strong>: a new dev-only role, <code>kazi-github-evals-dev</code>, that can only invoke the two model ARNs (<a href="../../../../docs/Repo_Setup.html#s9-6">setup guide §9.6</a>). See Phase 5 step 7.</td></tr>
+    <tr><td>6</td><td>none</td><td>— nothing to widen. Orchestration is code and local A2A.</td></tr>
+    <tr><td>7</td><td>CloudWatch dashboards</td><td class="mono">cloudwatch:* on dashboard/kazi-&lt;env&gt;-* (dashboard ARNs have no Region). Phase 7 step 1 shows the YAML.</td></tr>
+    <tr><td>8</td><td>RDS, VPC networking, Secrets Manager</td><td class="mono">rds:* on kazi-&lt;env&gt;-* instances, subnet groups and snapshots, and creating an instance with RDS’s default parameter and option groups; iam:CreateServiceLinkedRole only for rds.amazonaws.com; secretsmanager:* on secret:rds!* (RDS names the managed password itself); EC2 create calls scoped by the Environment request tag, changes and deletes by the Environment resource tag, plus the EC2 Describe* reads on *. Phase 8 step 1 shows the YAML.</td></tr>
+  </table></div>
+</section>
+
+<section aria-labelledby="map-h">
+  <div>
+    <p class="kicker">The whole journey on one page</p>
+    <h2 id="map-h">Nine phases, and what each one teaches you</h2>
+  </div>
+  <div class="fig">
+    <svg class="fig-wide" viewBox="0 0 980 386" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,sans-serif" aria-label="The nine phases in order">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+      <g font-size="13" style="fill:var(--ink)">
+        <a class="plink" href="Phase_0.html#p0-h" aria-label="Go to Phase 0 — Foundations · 1 wk"><rect x="20" y="20" width="290" height="86" rx="10" style="fill:var(--agent-soft);stroke:var(--agent)" stroke-width="1.5"/>
+        <text x="36" y="48" font-weight="600">Phase 0 — Foundations · 1 wk</text>
+        <text x="36" y="70" font-size="12" style="fill:var(--muted)">Tools, repo, roles, three spikes,</text>
+        <text x="36" y="88" font-size="12" style="fill:var(--muted)">hello-world deploy, worker proof</text></a>
+        <a class="plink" href="Phase_1.html#p1-h" aria-label="Go to Phase 1 — Pipeline, no agents · 2 wk"><rect x="345" y="20" width="290" height="86" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/>
+        <text x="361" y="48" font-weight="600">Phase 1 — Pipeline, no agents · 2 wk</text>
+        <text x="361" y="70" font-size="12" style="fill:var(--muted)">S3, Step Functions + Mac worker,</text>
+        <text x="361" y="88" font-size="12" style="fill:var(--muted)">the failing load, first dashboard</text></a>
+        <a class="plink" href="Phase_2.html#p2-h" aria-label="Go to Phase 2 — First agent · 2 wk"><rect x="670" y="20" width="290" height="86" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/>
+        <text x="686" y="48" font-weight="600">Phase 2 — First agent · 2 wk</text>
+        <text x="686" y="70" font-size="12" style="fill:var(--muted)">MCP tools, the agent loop,</text>
+        <text x="686" y="88" font-size="12" style="fill:var(--muted)">context engineering (the brief)</text></a>
+        <a class="plink" href="Phase_3.html#p3-h" aria-label="Go to Phase 3 — Diagnoser · 2 wk"><rect x="20" y="150" width="290" height="86" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/>
+        <text x="36" y="178" font-weight="600">Phase 3 — Diagnoser · 2 wk</text>
+        <text x="36" y="200" font-size="12" style="fill:var(--muted)">RAG with pgvector, DynamoDB</text>
+        <text x="36" y="218" font-size="12" style="fill:var(--muted)">memory, grounding every claim</text></a>
+        <a class="plink" href="Phase_4.html#p4-h" aria-label="Go to Phase 4 — Fixer: safety · 4 wk"><rect x="345" y="150" width="290" height="86" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/>
+        <text x="361" y="178" font-weight="600">Phase 4 — Fixer: safety · 4 wk</text>
+        <text x="361" y="200" font-size="12" style="fill:var(--muted)">Sandbox, guardrails, policy, identity,</text>
+        <text x="361" y="218" font-size="12" style="fill:var(--muted)">human approval — the portfolio phase</text></a>
+        <a class="plink" href="Phase_5.html#p5-h" aria-label="Go to Phase 5 — Verifier &amp; evals · 2 wk"><rect x="670" y="150" width="290" height="86" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/>
+        <text x="686" y="178" font-weight="600">Phase 5 — Verifier &amp; evals · 2 wk</text>
+        <text x="686" y="200" font-size="12" style="fill:var(--muted)">The 4 checks, the 20-case eval set,</text>
+        <text x="686" y="218" font-size="12" style="fill:var(--muted)">CI running them on every push</text></a>
+        <a class="plink" href="Phase_6.html#p6-h" aria-label="Go to Phase 6 — Orchestrator · 2 wk"><rect x="20" y="280" width="290" height="86" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/>
+        <text x="36" y="308" font-weight="600">Phase 6 — Orchestrator · 2 wk</text>
+        <text x="36" y="330" font-size="12" style="fill:var(--muted)">Multi-agent, A2A messages,</text>
+        <text x="36" y="348" font-size="12" style="fill:var(--muted)">validated handoffs</text></a>
+        <a class="plink" href="Phase_7.html#p7-h" aria-label="Go to Phase 7 — Observability · 3 wk"><rect x="345" y="280" width="290" height="86" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/>
+        <text x="361" y="308" font-weight="600">Phase 7 — Observability · 3 wk</text>
+        <text x="361" y="330" font-size="12" style="fill:var(--muted)">Traces, dashboards, swappable</text>
+        <text x="361" y="348" font-size="12" style="fill:var(--muted)">agents, two models measured</text></a>
+        <a class="plink" href="Phase_8.html#p8-h" aria-label="Go to Phase 8 — Ship it · 2 wk"><rect x="670" y="280" width="290" height="86" rx="10" style="fill:var(--ok-soft);stroke:var(--ok)" stroke-width="1.5"/>
+        <text x="686" y="308" font-weight="600">Phase 8 — Ship it · 2 wk</text>
+        <text x="686" y="330" font-size="12" style="fill:var(--muted)">RDS + NAT demo day, README, demo</text>
+        <text x="686" y="348" font-size="12" style="fill:var(--muted)">video, retrospective, switch off</text></a>
+        <line x1="310" y1="63" x2="343" y2="63" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar)"/>
+        <line x1="635" y1="63" x2="668" y2="63" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar)"/>
+        <path d="M815 106 L815 128 L175 128 L175 148" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar)"/>
+        <line x1="310" y1="193" x2="343" y2="193" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar)"/>
+        <line x1="635" y1="193" x2="668" y2="193" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar)"/>
+        <path d="M815 236 L815 258 L175 258 L175 278" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar)"/>
+        <line x1="310" y1="323" x2="343" y2="323" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar)"/>
+        <line x1="635" y1="323" x2="668" y2="323" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar)"/>
+      </g>
+    </svg>
+    <svg class="fig-tall" viewBox="0 0 340 703" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,sans-serif" aria-label="The nine phases in order (phone layout)"><defs><marker id="ar-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><g font-size="13" style="fill:var(--ink)"><a class="plink" href="Phase_0.html#p0-h" aria-label="Go to Phase 0 — Foundations · 1 wk"><rect x="14" y="8" width="312" height="64" rx="10" style="fill:var(--agent-soft);stroke:var(--agent)" stroke-width="1.5"/><text x="29" y="31" font-weight="600">Phase 0 — Foundations · 1 wk</text><text x="29" y="50" font-size="12" style="fill:var(--muted)">Tools, repo, roles, three spikes, hello-world deploy,</text><text x="29" y="67" font-size="12" style="fill:var(--muted)">worker proof</text></a><line x1="170" y1="72" x2="170" y2="88" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="Phase_1.html#p1-h" aria-label="Go to Phase 1 — Pipeline, no agents · 2 wk"><rect x="14" y="88" width="312" height="64" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="29" y="111" font-weight="600">Phase 1 — Pipeline, no agents · 2 wk</text><text x="29" y="130" font-size="12" style="fill:var(--muted)">S3, Step Functions + Mac worker, the failing load,</text><text x="29" y="147" font-size="12" style="fill:var(--muted)">first dashboard</text></a><line x1="170" y1="152" x2="170" y2="168" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="Phase_2.html#p2-h" aria-label="Go to Phase 2 — First agent · 2 wk"><rect x="14" y="168" width="312" height="64" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="29" y="191" font-weight="600">Phase 2 — First agent · 2 wk</text><text x="29" y="210" font-size="12" style="fill:var(--muted)">MCP tools, the agent loop, context engineering</text><text x="29" y="227" font-size="12" style="fill:var(--muted)">(the brief)</text></a><line x1="170" y1="232" x2="170" y2="248" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="Phase_3.html#p3-h" aria-label="Go to Phase 3 — Diagnoser · 2 wk"><rect x="14" y="248" width="312" height="64" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="29" y="271" font-weight="600">Phase 3 — Diagnoser · 2 wk</text><text x="29" y="290" font-size="12" style="fill:var(--muted)">RAG with pgvector, DynamoDB memory, grounding</text><text x="29" y="307" font-size="12" style="fill:var(--muted)">every claim</text></a><line x1="170" y1="312" x2="170" y2="328" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="Phase_4.html#p4-h" aria-label="Go to Phase 4 — Fixer: safety · 4 wk"><rect x="14" y="328" width="312" height="64" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="29" y="351" font-weight="600">Phase 4 — Fixer: safety · 4 wk</text><text x="29" y="370" font-size="12" style="fill:var(--muted)">Sandbox, guardrails, policy, identity, human</text><text x="29" y="387" font-size="12" style="fill:var(--muted)">approval — the portfolio phase</text></a><line x1="170" y1="392" x2="170" y2="408" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="Phase_5.html#p5-h" aria-label="Go to Phase 5 — Verifier &amp; evals · 2 wk"><rect x="14" y="408" width="312" height="64" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="29" y="431" font-weight="600">Phase 5 — Verifier &amp; evals · 2 wk</text><text x="29" y="450" font-size="12" style="fill:var(--muted)">The 4 checks, the 20-case eval set, CI running them</text><text x="29" y="467" font-size="12" style="fill:var(--muted)">on every push</text></a><line x1="170" y1="472" x2="170" y2="488" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="Phase_6.html#p6-h" aria-label="Go to Phase 6 — Orchestrator · 2 wk"><rect x="14" y="488" width="312" height="47" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="29" y="511" font-weight="600">Phase 6 — Orchestrator · 2 wk</text><text x="29" y="530" font-size="12" style="fill:var(--muted)">Multi-agent, A2A messages, validated handoffs</text></a><line x1="170" y1="535" x2="170" y2="551" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="Phase_7.html#p7-h" aria-label="Go to Phase 7 — Observability · 3 wk"><rect x="14" y="551" width="312" height="64" rx="10" style="fill:var(--board);stroke:var(--ink)" stroke-width="1.5"/><text x="29" y="574" font-weight="600">Phase 7 — Observability · 3 wk</text><text x="29" y="593" font-size="12" style="fill:var(--muted)">Traces, dashboards, swappable agents,</text><text x="29" y="610" font-size="12" style="fill:var(--muted)">two models measured</text></a><line x1="170" y1="615" x2="170" y2="631" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ar-t)"/><a class="plink" href="Phase_8.html#p8-h" aria-label="Go to Phase 8 — Ship it · 2 wk"><rect x="14" y="631" width="312" height="64" rx="10" style="fill:var(--ok-soft);stroke:var(--ok)" stroke-width="1.5"/><text x="29" y="654" font-weight="600">Phase 8 — Ship it · 2 wk</text><text x="29" y="673" font-size="12" style="fill:var(--muted)">RDS + NAT demo day, README, demo video,</text><text x="29" y="690" font-size="12" style="fill:var(--muted)">retrospective, switch off</text></a></g></svg>
+    <p class="figcap">Read in order. Each phase ends with a gate, its “Check yourself” list, and passing it is your entry ticket to the next phase, so never skip one, even if it feels slow. Total: 20 weeks at 2–3 hours a week. Phase 4 is the longest (4 weeks) because safety is the skill the portfolio is really about. Tap a phase to jump to it.</p>
+  </div>
+
+  <h3>What each phase adds to the system</h3>
+  <div class="fig stepfig">
+    <div class="stepper" id="build-steps" tabindex="-1"></div>
+    <p class="figcap"><b>The system, piece by piece.</b> Every piece of the finished system, in seven layers from the foundations up, each numbered with the phase that builds it. Step through to watch each phase add its pieces — dashed outlines are still to come. Tap a piece to see its phase; <b>Go to Phase</b> opens that phase’s steps.</p>
+  </div>
+</section>
+
+<nav class="docnav" aria-label="Previous and next page">
+  <a href="Phase_0.html">Phase 0 →</a>
+</nav>
+
+<footer>
+  <p class="kicker">Agentic Pipeline Assurance — Learning Guide v3.4 — 11 Dec 2026</p>
+  <p style="margin-top:8px;font-size:14px;color:var(--muted)">Companion to the <em>Build Plan v2.4</em> (12 ADRs; ADR-011 and ADR-012 draft until the plan is approved), built on the repo setup guide. The plan is the map — architecture, decisions, cost model. This guide is the route — one step at a time, with the why attached.</p>
+</footer>
+</div>
+<script>
+/* Step-through figures for the Build Plan: Figure 2b (approval path) and Figure 4 (sequence).
+   Same reading model as the architecture page's replay: one numbered move at a time, at your pace. */
+(function(){
+'use strict';
+var NS = 'http://www.w3.org/2000/svg';
+var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+var uid = 0;
+
+function mk(tag, a, parent){
+  var e = document.createElementNS(NS, tag);
+  if(a) Object.keys(a).forEach(function(k){ if(a[k] !== undefined && a[k] !== null) e.setAttribute(k, a[k]); });
+  if(parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, a){ var t = mk('text', Object.assign({x: x, y: y}, a || {}), parent); t.textContent = s; return t; }
+function ease(t){ return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+function each(list, fn){ Array.prototype.forEach.call(list, fn); }
+function markers(defs, p){
+  [['ink', 'var(--ink)'], ['now', 'var(--agent)'], ['bad', 'var(--bad)'], ['ok', 'var(--ok)']].forEach(function(m){
+    var e = mk('marker', {id: p + '-' + m[0], viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 10, markerHeight: 10, orient: 'auto-start-reverse'}, defs);
+    mk('path', {d: 'M0,0 L10,5 L0,10 z', style: 'fill:' + m[1]}, e);
+  });
+}
+function setMarker(p, st, prefix){
+  if(p.classList.contains('nohead')) return;
+  var k = p.getAttribute('data-k') || 'ink';
+  p.setAttribute('marker-end', 'url(#' + prefix + '-' + (st === 'now' && k === 'ink' ? 'now' : k) + ')');
+}
+function token(svg, r){
+  var g = mk('g', {'class': 'tok'}, svg);
+  mk('circle', {'class': 'halo', r: r * 2}, g);
+  mk('circle', {'class': 'core', r: r}, g);
+  return g;
+}
+function badge(parent, x, y, r, n, cls, s){
+  var g = mk('g', {'class': 'badge rv ' + cls, 'data-s': s, 'data-h': 0, transform: 'translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')'}, parent);
+  mk('circle', {r: r}, g);
+  tx(g, 0, r * .36, String(n), {'text-anchor': 'middle'});
+  return g;
+}
+
+/* ---------- Panel markup shared by both figures ---------- */
+function panelHTML(o){
+  return '<div class="sp-panel">' +
+    '<div class="sp-head' + (o.view ? '' : ' only-speed') + '">' +
+      '<div class="sp-titles"><div class="sp-title">' + o.title + '</div><div class="sp-sub">' + o.sub + '</div></div>' +
+      '<div class="sp-opts">' +
+        (o.view ? '<div class="seg sp-view" role="group" aria-label="View">View <span class="sw-wrap"><button type="button" data-view="chapter" aria-pressed="true">Chapter</button><button type="button" data-view="all" aria-pressed="false">All 34</button></span></div>' : '') +
+        '<div class="seg sp-speed" role="group" aria-label="Speed">Speed <span class="sw-wrap"><button type="button" data-speed="slow" aria-pressed="false">Slow</button><button type="button" data-speed="normal" aria-pressed="true">Normal</button><button type="button" data-speed="fast" aria-pressed="false">Fast</button></span></div>' +
+      '</div>' +
+    '</div>' +
+    (o.chapters ? '<div class="sp-chapters" aria-label="Chapters"></div>' : '') +
+    '<div class="sp-now" aria-live="polite"><div class="sp-time"><span class="sp-t"></span><small class="sp-n"></small></div>' +
+      '<div><div class="sp-ttl"></div><div class="sp-short"></div>' +
+      '<button type="button" class="sp-more" aria-expanded="false" hidden>Why it matters</button><p class="sp-full" hidden></p>' +
+      '<a class="sp-go" href="#" hidden></a></div></div>' +
+    '<div class="sp-ctrl">' +
+      '<button type="button" class="sp-btn icon sp-prev" aria-label="Previous step">←<span class="lbl"> Prev</span></button>' +
+      '<button type="button" class="sp-btn primary sp-next">Start →</button>' +
+      '<span class="spacer"></span>' +
+      '<button type="button" class="sp-btn icon sp-replay" aria-label="Replay this step">↻<span class="lbl"> Replay step</span></button>' +
+      '<button type="button" class="sp-btn icon sp-play" aria-label="Play all">▶<span class="lbl"> Play all</span></button>' +
+      '<button type="button" class="sp-btn sp-speedcycle" aria-label="Speed: Normal. Tap to change">Normal</button>' +
+    '</div>' +
+    '<div class="sp-cd" aria-hidden="true"><i></i></div>' +
+  '</div>';
+}
+
+/* ---------- The stepping engine ---------- */
+function Stepper(o){
+  var root = o.root, steps = o.steps, fig = o.fig, chapters = o.chapters || null, SPEED = o.speed, wrap = o.wrap || null;
+  var q = function(s){ return root.querySelector(s); };
+  var U = {time: q('.sp-t'), num: q('.sp-n'), title: q('.sp-ttl'), short: q('.sp-short'), more: q('.sp-more'), full: q('.sp-full'),
+           now: q('.sp-now'), prev: q('.sp-prev'), next: q('.sp-next'), replay: q('.sp-replay'), play: q('.sp-play'),
+           cyc: q('.sp-speedcycle'), cd: q('.sp-cd i'), chaps: q('.sp-chapters'), go: q('.sp-go')};
+  var cur = -1, playing = false, animating = false, runTk = 0, dwellT = null, speed = 'normal', moreOpen = false;
+  var clock = '';
+  steps.forEach(function(s){ s.words = s.short.split(/\s+/).length; if(s.time) clock = s.time; if(s.clock === undefined) s.clock = clock; });
+  function cfg(){ return SPEED[speed]; }
+  function tween(dur, tk, frame){
+    return new Promise(function(res){
+      var t0 = null;
+      function f(ts){
+        if(tk !== runTk){ res(false); return; }
+        if(t0 === null) t0 = ts;
+        var t = Math.min(1, (ts - t0) / dur);
+        frame(ease(t));
+        if(t < 1) requestAnimationFrame(f); else res(true);
+      }
+      requestAnimationFrame(f);
+    });
+  }
+  function wait(ms, tk){ return new Promise(function(res){ setTimeout(function(){ res(tk === runTk); }, ms); }); }
+
+  // Camera: keeps the moving dot in view when the diagram is larger than its window.
+  function scrollable(){ return !!wrap && (wrap.scrollWidth > wrap.clientWidth + 4 || wrap.scrollHeight > wrap.clientHeight + 4); }
+  function inWrap(svg){ return !!wrap && !!svg && wrap.contains(svg); }
+  function cpos(pt, svg){
+    var sr = svg.getBoundingClientRect(), wr = wrap.getBoundingClientRect(), vb = svg.viewBox.baseVal, sc = vb && vb.width ? sr.width / vb.width : 1;
+    return {x: sr.left - wr.left + wrap.scrollLeft + pt.x * sc, y: sr.top - wr.top + wrap.scrollTop + pt.y * sc};
+  }
+  function follow(pt, svg){
+    if(!inWrap(svg) || !scrollable()) return;
+    var c = cpos(pt, svg);
+    wrap.scrollLeft += (c.x - wrap.clientWidth / 2 - wrap.scrollLeft) * .14;
+    wrap.scrollTop += (c.y - wrap.clientHeight / 2 - wrap.scrollTop) * .14;
+  }
+  function panTo(f, tk, instant){
+    if(!f || !inWrap(f.svg) || !scrollable()) return Promise.resolve(true);
+    var c = cpos(f, f.svg), x0 = wrap.scrollLeft, y0 = wrap.scrollTop;
+    var x1 = c.x - wrap.clientWidth / 2, y1 = c.y - wrap.clientHeight / 2;
+    var inView = c.x > x0 + wrap.clientWidth * .15 && c.x < x0 + wrap.clientWidth * .85 && c.y > y0 + wrap.clientHeight * .22 && c.y < y0 + wrap.clientHeight * .78;
+    if(inView) return Promise.resolve(true);
+    if(instant || reduce){ wrap.scrollLeft = x1; wrap.scrollTop = y1; return Promise.resolve(true); }
+    return tween(420, tk, function(e){ wrap.scrollLeft = x0 + (x1 - x0) * e; wrap.scrollTop = y0 + (y1 - y0) * e; });
+  }
+
+  function all(sel, fn){ fig.svgs().forEach(function(svg){ each(svg.querySelectorAll(sel), fn); }); }
+  function paint(){
+    root.classList.toggle('is-stepping', cur >= 0);
+    all('.tmpmask', function(m){ m.parentNode.removeChild(m); });
+    all('[mask]', function(p){ p.removeAttribute('mask'); });
+    all('[data-s]', function(e){
+      var s = +e.getAttribute('data-s');
+      var st = cur < 0 || s < cur ? 'done' : (s === cur ? 'now' : 'todo');
+      e.classList.remove('st-done', 'st-now', 'st-todo', 'shown');
+      e.classList.add('st-' + st);
+      if(e.classList.contains('hop')) setMarker(e, st, fig.prefix);
+    });
+    all('.tok', function(t){ t.setAttribute('class', 'tok'); });
+    if(fig.paintNodes) fig.paintNodes(cur);
+  }
+  function reveal(s, h){ all('.rv[data-s="' + s + '"]' + (h === undefined ? '' : '[data-h="' + h + '"]'), function(e){ e.classList.add('shown'); }); }
+  // Hide a path behind a mask, then draw it on by growing the mask along the path.
+  function prep(p){
+    var svg = p.ownerSVGElement, L = p.getTotalLength(), id = fig.prefix + '-mk' + (++uid);
+    var m = mk('mask', {id: id, 'class': 'tmpmask', maskUnits: 'userSpaceOnUse', x: -4000, y: -4000, width: 12000, height: 12000}, svg.querySelector('defs'));
+    var tw = mk('path', {d: p.getAttribute('d'), fill: 'none', stroke: '#fff', 'stroke-width': 24, 'stroke-linecap': 'square', 'stroke-linejoin': 'round'}, m);
+    tw.style.strokeDasharray = (L + 24) + ' ' + (L + 120);
+    tw.style.strokeDashoffset = L + 36;
+    p.setAttribute('mask', 'url(#' + id + ')');
+    return {p: p, svg: svg, L: L, m: m, tw: tw};
+  }
+  function drawHop(h, s, k, tk){
+    var c = cfg(), dur = Math.max(c.min, Math.min(c.max, h.L / c.pxPerMs));
+    var tok = h.svg.querySelector('.tok'), p0 = h.p.getPointAtLength(0);
+    tok.setAttribute('transform', 'translate(' + p0.x.toFixed(1) + ',' + p0.y.toFixed(1) + ')');
+    tok.setAttribute('class', 'tok on k-' + (h.p.getAttribute('data-k') || 'ink'));
+    reveal(s, k);
+    if(fig.hopStart) fig.hopStart(s, k);
+    return tween(dur, tk, function(e){
+      var pt = h.p.getPointAtLength(h.L * e);
+      h.tw.style.strokeDashoffset = (h.L + 36) * (1 - e) - 12 * e;
+      tok.setAttribute('transform', 'translate(' + pt.x.toFixed(1) + ',' + pt.y.toFixed(1) + ')');
+      follow(pt, h.svg);
+    }).then(function(ok){
+      if(!ok) return false;
+      h.p.removeAttribute('mask');
+      if(h.m.parentNode) h.m.parentNode.removeChild(h.m);
+      if(fig.hopEnd) fig.hopEnd(s, k);
+      return true;
+    });
+  }
+  async function run(i, tk){
+    animating = true;
+    var hops = fig.hops(i).map(prep);
+    if(!(await panTo(fig.focus(i), tk))) return;
+    for(var k = 0; k < hops.length; k++){
+      if(!(await drawHop(hops[k], i, k, tk))) return;
+      if(k < hops.length - 1 && !(await wait(cfg().gap, tk))) return;
+    }
+    reveal(i, 'end');
+    if(fig.stepEnd) fig.stepEnd(i);
+    if(!(await wait(450, tk))) return;
+    all('.tok', function(t){ t.setAttribute('class', 'tok'); });
+    stepDone(tk);
+  }
+  function show(i, animate){
+    runTk++; var tk = runTk;
+    animating = false; clearTimeout(dwellT); stopCd();
+    cur = i;
+    fig.render(cur);
+    paint(); updateUI();
+    if(cur < 0) return;
+    if(!animate || reduce){
+      reveal(cur);
+      if(fig.stepEnd) fig.stepEnd(cur);
+      panTo(fig.focus(cur), tk, true);
+      stepDone(tk);
+      return;
+    }
+    run(cur, tk);
+  }
+  function dwellMs(s){ var c = cfg(); return c.dwell + s.words * c.perWord; }
+  function stepDone(tk){
+    if(tk !== runTk) return;
+    animating = false;
+    if(!playing) return;
+    if(cur >= steps.length - 1){ setPlaying(false); updateUI(); return; }
+    var ms = dwellMs(steps[cur]);
+    startCd(ms);
+    dwellT = setTimeout(function(){ if(tk === runTk && playing) show(cur + 1, true); }, ms);
+  }
+  function startCd(ms){ var b = U.cd; b.style.transition = 'none'; b.style.width = '0%'; void b.offsetWidth; b.style.transition = 'width ' + ms + 'ms linear'; b.style.width = '100%'; }
+  function stopCd(){ U.cd.style.transition = 'none'; U.cd.style.width = '0%'; }
+  function playLabel(on){
+    var again = !on && cur >= steps.length - 1;
+    U.play.innerHTML = on ? '❚❚<span class="lbl"> Pause</span>' : (again ? '▶<span class="lbl"> Play again</span>' : '▶<span class="lbl"> Play all</span>');
+    U.play.setAttribute('aria-label', on ? 'Pause' : (again ? 'Play again' : 'Play all'));
+  }
+  function setPlaying(on){
+    playing = on; playLabel(on);
+    U.now.setAttribute('aria-live', on ? 'off' : 'polite');
+    if(!on){ clearTimeout(dwellT); stopCd(); }
+  }
+  function play(){
+    setPlaying(true);
+    if(cur < 0 || cur >= steps.length - 1){ show(0, true); return; }
+    if(!animating) show(cur + 1, true);
+  }
+  function userGo(i){ setPlaying(false); show(Math.max(-1, Math.min(steps.length - 1, i)), true); }
+
+  if(chapters && U.chaps){
+    chapters.forEach(function(ch, ci){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chap';
+      b.setAttribute('aria-label', 'Chapter ' + (ci + 1) + ': ' + ch.name + ', steps ' + (ch.steps[0] + 1) + ' to ' + (ch.steps[ch.steps.length - 1] + 1));
+      b.innerHTML = '<span class="cname">' + ch.name + '</span><span class="dots">' + ch.steps.map(function(){ return '<i></i>'; }).join('') + '</span>';
+      b.addEventListener('click', function(){ userGo(ch.steps[0]); });
+      U.chaps.appendChild(b); ch.el = b;
+    });
+  }
+  function updateUI(){
+    var s = cur >= 0 ? steps[cur] : null;
+    U.time.textContent = s ? s.clock : o.intro.clock;
+    U.num.textContent = s ? (s.num || (cur + 1) + ' of ' + steps.length) : 'Overview';
+    if(U.go){ var hg = !!(s && s.href); U.go.hidden = !hg; if(hg){ U.go.href = s.href; U.go.textContent = s.go || 'Go to this step →'; } }
+    U.title.textContent = s ? s.title : o.intro.title;
+    U.short.textContent = s ? s.short : o.intro.short;
+    var has = !!(s && s.more);
+    U.more.hidden = !has;
+    U.full.textContent = has ? s.more : '';
+    U.full.hidden = !(has && moreOpen);
+    U.more.setAttribute('aria-expanded', String(has && moreOpen));
+    if(chapters){
+      chapters.forEach(function(ch){
+        var on = ch.steps.indexOf(cur) > -1 || !!(cur < 0 && ch === chapters[0] && fig.chapterView && fig.chapterView());
+        ch.el.classList.toggle('on', on);
+        each(ch.el.querySelectorAll('.dots i'), function(d, k){ var si = ch.steps[k]; d.className = cur >= 0 && si < cur ? 'done' : (si === cur ? 'cur' : ''); });
+        if(on && cur >= 0){ var w = U.chaps; w.scrollLeft = ch.el.offsetLeft - w.clientWidth / 2 + ch.el.offsetWidth / 2; }
+      });
+      if(cur < 0) U.chaps.scrollLeft = 0;
+    }
+    U.prev.disabled = cur < 0;
+    U.next.disabled = cur >= steps.length - 1;
+    U.next.textContent = cur < 0 ? 'Start →' : 'Next →';
+    if(!playing) playLabel(false);
+  }
+
+  U.next.addEventListener('click', function(){ userGo(cur + 1); });
+  U.prev.addEventListener('click', function(){ userGo(cur - 1); });
+  U.replay.addEventListener('click', function(){ setPlaying(false); show(cur < 0 ? 0 : cur, true); });
+  U.play.addEventListener('click', function(){ if(playing) setPlaying(false); else play(); });
+  U.more.addEventListener('click', function(){
+    moreOpen = !moreOpen;
+    U.full.hidden = !moreOpen;
+    U.more.setAttribute('aria-expanded', String(moreOpen));
+    if(moreOpen) setPlaying(false);
+  });
+  var ORDER = ['slow', 'normal', 'fast'], NAME = {slow: 'Slow', normal: 'Normal', fast: 'Fast'};
+  function setSpeed(k){
+    speed = k;
+    each(root.querySelectorAll('.sp-speed button'), function(x){ x.setAttribute('aria-pressed', String(x.dataset.speed === k)); });
+    U.cyc.textContent = NAME[k];
+    U.cyc.setAttribute('aria-label', 'Speed: ' + NAME[k] + '. Tap to change');
+  }
+  each(root.querySelectorAll('.sp-speed button'), function(b){ b.addEventListener('click', function(){ setSpeed(b.dataset.speed); }); });
+  U.cyc.addEventListener('click', function(){ setSpeed(ORDER[(ORDER.indexOf(speed) + 1) % 3]); });
+  each(root.querySelectorAll('.sp-view button'), function(b){
+    b.addEventListener('click', function(){
+      if(!fig.setView(b.dataset.view)) return;
+      each(root.querySelectorAll('.sp-view button'), function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+      show(cur, false);
+    });
+  });
+  root.addEventListener('keydown', function(e){
+    if(e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if(e.key === 'ArrowRight' && cur < steps.length - 1){ e.preventDefault(); userGo(cur + 1); }
+    if(e.key === 'ArrowLeft' && cur > -1){ e.preventDefault(); userGo(cur - 1); }
+  });
+  var rz = null;
+  window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(function(){ if(fig.needsRender(cur)) show(cur, false); }, 160); });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ if(fig.invalidate){ fig.invalidate(); show(cur, false); } });
+
+  show(-1, false);
+  return {
+    go: function(i, animate){ setPlaying(false); show(i, animate !== false); },
+    play: play, pause: function(){ setPlaying(false); }, setSpeed: setSpeed,
+    state: function(){ return {cur: cur, playing: playing, animating: animating, speed: speed}; },
+    totals: function(){
+      var out = {};
+      Object.keys(SPEED).forEach(function(k){
+        var c = SPEED[k], ms = 0;
+        steps.forEach(function(s, i){
+          var Ls = fig.lengths(i);
+          Ls.forEach(function(L, j){ ms += Math.max(c.min, Math.min(c.max, L / c.pxPerMs)); if(j < Ls.length - 1) ms += c.gap; });
+          ms += 450;
+          if(i < steps.length - 1) ms += c.dwell + s.words * c.perWord;
+        });
+        out[k] = Math.round(ms / 1000);
+      });
+      return out;
+    }
+  };
+}
+
+
+/* ---------- What each phase adds: the build map ---------- */
+function BuildFig(wrap, D, linkBase){
+  var root = null, bricks = [], onPick = null;
+  function build(){
+    root = document.createElement('div');
+    root.className = 'bm';
+    D.layers.forEach(function(L){
+      var row = document.createElement('div');
+      row.className = 'bm-layer' + (L.ground ? ' ground' : '');
+      row.innerHTML = '<div class="bm-label">' + L.name + '</div><div class="bm-bricks"></div>';
+      var box = row.querySelector('.bm-bricks');
+      L.items.forEach(function(it){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'bk' + (L.mono ? ' mono' : '');
+        b.setAttribute('data-s', it[1]);
+        b.setAttribute('aria-label', it[0] + ' — added in Phase ' + it[1] + '. Show Phase ' + it[1]);
+        b.innerHTML = '<span class="bk-n" aria-hidden="true">' + it[1] + '</span><span class="bk-t">' + it[0] + '</span>';
+        b.addEventListener('click', function(){ if(onPick) onPick(it[1]); });
+        box.appendChild(b); bricks.push(b);
+      });
+      root.appendChild(row);
+    });
+    wrap.innerHTML = '';
+    wrap.appendChild(root);
+  }
+  // Keep the newest pieces in view when the map is taller than its window (phones).
+  function focusNew(cur){
+    if(cur < 0 || wrap.scrollHeight <= wrap.clientHeight + 4) return;
+    var now = bricks.filter(function(b){ return b.classList.contains('st-now'); });
+    if(!now.length) return;
+    var wr = wrap.getBoundingClientRect(), top = 1e9, bot = -1e9;
+    now.forEach(function(b){ var r = b.getBoundingClientRect(); top = Math.min(top, r.top - wr.top + wrap.scrollTop); bot = Math.max(bot, r.bottom - wr.top + wrap.scrollTop); });
+    var target = bot - top < wrap.clientHeight - 24 ? (top + bot) / 2 - wrap.clientHeight / 2 : top - 12;
+    target = Math.max(0, Math.min(wrap.scrollHeight - wrap.clientHeight, target));
+    if(Math.abs(target - wrap.scrollTop) < 8) return;
+    wrap.scrollTo({top: target, behavior: reduce ? 'auto' : 'smooth'});
+  }
+  return {
+    prefix: 'bm',
+    svgs: function(){ return root ? [root] : []; },
+    render: function(){ if(root) return false; build(); return true; },
+    needsRender: function(){ return false; },
+    hops: function(){ return []; },
+    lengths: function(){ return []; },
+    focus: function(){ return null; },
+    setPick: function(fn){ onPick = fn; },
+    paintNodes: function(cur){
+      var k = 0;
+      bricks.forEach(function(b){ if(b.classList.contains('st-now')){ b.style.setProperty('--k', k++); } else b.style.removeProperty('--k'); });
+      focusNew(cur);
+    }
+  };
+}
+
+var BM = {
+  phases: [
+    {name: 'Foundations', short: 'Foundations', weeks: 1, wk: 'wk 1', idea: 'Your machine, your account and your repo are ready, and the three unknowns are answered before any building starts.'},
+    {name: 'Pipeline, no agents', short: 'Pipeline', weeks: 2, wk: 'wk 2–3', idea: 'The nightly load exists, works, and fails exactly the way the walkthrough describes, before any agent is allowed near it.'},
+    {name: 'First agent', short: 'First agent', weeks: 2, wk: 'wk 4–5', idea: 'The first agent and its discipline: tools, not guesses; a brief, not the whole log file.'},
+    {name: 'Diagnoser', short: 'Diagnoser', weeks: 2, wk: 'wk 6–7', idea: 'The diagnosis is grounded in evidence, and it remembers the past.'},
+    {name: 'Fixer: safety', short: 'Fixer', weeks: 4, wk: 'wk 8–11', idea: 'The Fixer can repair the table, and it cannot destroy it. The phase the portfolio is really about.'},
+    {name: 'Verifier & evals', short: 'Verifier', weeks: 2, wk: 'wk 12–13', idea: 'Proof replaces “it worked on my machine”: numbers say whether a change helped or hurt.'},
+    {name: 'Orchestrator', short: 'Orchestrator', weeks: 2, wk: 'wk 14–15', idea: 'Four specialists become a team: one goal in, four tasks out, work passed on without loss.'},
+    {name: 'Observability', short: 'Observability', weeks: 3, wk: 'wk 16–18', idea: 'The system explains itself after the fact, its parts are swappable, and the model choice is measured.'},
+    {name: 'Ship it', short: 'Ship it', weeks: 2, wk: 'wk 19–20', idea: 'Something a stranger can judge — code, docs, demo and cost proof — and then the cloud is switched off.'}
+  ],
+  layers: [
+    {name: 'Proof &amp; ship', items: [['20-case eval set', 5], ['Evals in CI', 5], ['X-Ray traces', 7], ['CloudWatch dashboard', 7], ['README + demo video', 8], ['Retrospective', 8], ['Switch off', 8]]},
+    {name: 'Rules &amp; safety', items: [['The 6-item brief', 2], ['Grounding rule', 3], ['Three guardrail layers', 4], ['Agent identity', 4], ['Human approval', 4], ['Validated handoffs', 6]]},
+    {name: 'Agents', items: [['Detector', 2], ['Diagnoser', 3], ['Fixer', 4], ['Verifier', 5], ['Orchestrator', 6], ['A2A endpoints', 6], ['Swappable agents', 7]]},
+    {name: 'MCP tools', mono: true, items: [['read_job_logs · get_table_schema', 2], ['search_runbook', 3], ['save_note · recall_lessons', 3], ['write_test_copy', 4], ['swap_tables', 4], ['run_checks', 5]]},
+    {name: 'Data &amp; models', items: [['Bedrock · Nova Micro', 2], ['Runbook vectors', 3], ['apa-memory', 3], ['apa-approvals', 4], ['Model comparison', 7], ['RDS + NAT, demo day', 8]]},
+    {name: 'Pipeline', items: [['S3 raw bucket', 1], ['Step Functions + Mac worker', 1], ['Ingest + transform', 1], ['Seeded table + the rename', 1], ['Publisher → dashboard', 1], ['Approval wait', 4], ['Lambdas in the cloud', 8]]},
+    {name: 'Foundations', ground: true, items: [['Mac: uv + Docker', 0], ['PostgreSQL + pgvector', 0], ['Scoped runtime role', 0], ['Three spikes', 0], ['Hello-world deploy', 0]]}
+  ]
+};
+
+/* Pace: no lines to draw, so each phase is one beat of reading time. */
+var SPEED_BM = {
+  slow:   {pxPerMs: .1, min: 0, max: 0, gap: 0, dwell: 6500, perWord: 80},
+  normal: {pxPerMs: .1, min: 0, max: 0, gap: 0, dwell: 4500, perWord: 55},
+  fast:   {pxPerMs: .1, min: 0, max: 0, gap: 0, dwell: 2600, perWord: 32}
+};
+
+function initBuild(linkBase){
+  var el = document.getElementById('build-steps');
+  if(!el) return;
+  var total = 0, count = BM.phases.map(function(){ return 0; });
+  BM.layers.forEach(function(L){ L.items.forEach(function(it){ count[it[1]]++; total++; }); });
+  var cum = 0;
+  var steps = BM.phases.map(function(p, i){
+    cum += count[i];
+    return {clock: p.wk, num: '+' + count[i] + ' · ' + cum + '/' + total, title: 'Phase ' + i + ' — ' + p.name + ' · ' + p.weeks + ' wk',
+            short: p.idea, href: linkBase + 'Phase_' + i + '.html#p' + i + '-h', go: 'Go to Phase ' + i + ' →'};
+  });
+  var chapters = BM.phases.map(function(p, i){ return {name: i + ' · ' + p.short, steps: [i]}; });
+  el.innerHTML = panelHTML({title: 'What each phase adds', sub: total + ' pieces, 9 phases · Start, or tap any piece', view: false, chapters: true}) + '<div class="sp-wrap bmwrap"></div>';
+  var fig = BuildFig(el.querySelector('.sp-wrap'), BM, linkBase);
+  var api = Stepper({root: el, steps: steps, chapters: chapters, fig: fig, speed: SPEED_BM,
+                     intro: {clock: '20 wk', title: 'The whole system, piece by piece', short: 'All ' + total + ' pieces of the finished system, each tagged with the phase that builds it. Press Start to watch it grow one phase at a time, or tap any piece to jump to its phase.'},
+                     wrap: el.querySelector('.sp-wrap')});
+  fig.setPick(function(i){ api.go(i); });
+  window.__bm = api;
+}
+
+function init(){ initBuild(''); }
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>

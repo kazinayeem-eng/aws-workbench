@@ -1,0 +1,1583 @@
+<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agentic Pipeline Assurance — Learning Guide · Phase 7</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Patrick+Hand&family=Permanent+Marker&display=swap">
+<style>
+:root{
+  --bg:#EEF0EE; --board:#FCFCF9; --sys:#E8ECEE; --ink:#1D2433; --muted:#566170; --line:#CDD2D6;
+  --agent:#2457C5; --agent-soft:#DCE7FB; --ok:#17803F; --ok-soft:#D8F0E1;
+  --bad:#CC3326; --bad-soft:#FADFDA; --warn:#8F5B00; --warn-soft:#FBEBC8;
+  --note:#FFE680; --note-ink:#2E2800;
+  --font-display:'Permanent Marker','Marker Felt','Comic Sans MS',cursive;
+  --font-hand:'Patrick Hand','Segoe Print','Comic Sans MS',cursive;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1714; --board:#15231E; --sys:#1F3029; --ink:#EDEFE8; --muted:#A6B5AD; --line:#2E4239;
+    --agent:#8DBBFF; --agent-soft:#1B3050; --ok:#7EE0A0; --ok-soft:#16392A;
+    --bad:#FF8D7B; --bad-soft:#4A211B; --warn:#EBB24D; --warn-soft:#382B0D;
+    --note:#F2D96B; --note-ink:#2A2300; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--font-body);padding:28px max(16px,env(safe-area-inset-left,0px)) 48px max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1020px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:44px}
+h1,h2,h3,p,ol,ul,dl,dd,table{margin:0}
+ul,ol{padding:0;list-style:none}
+.kicker{font:500 12px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font:400 clamp(30px,5vw,46px)/1.1 var(--font-display);text-wrap:balance;margin-top:10px}
+h2{font:400 clamp(22px,3.4vw,30px)/1.2 var(--font-display);text-wrap:balance;margin-top:8px}
+h3{font:600 17px/1.3 var(--font-body);margin-top:20px}
+.lede{margin-top:16px;max-width:66ch;font-size:17px}
+.prose{max-width:68ch}
+.prose p+p{margin-top:12px}
+.prose li{margin-top:8px;padding-left:18px;position:relative}
+.prose li::before{content:"—";position:absolute;left:0;color:var(--muted)}
+section{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.sk{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board)}
+.box{padding:18px clamp(14px,3vw,24px)}
+.box p+p{margin-top:10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font:500 13px/1.5 var(--font-mono);color:var(--muted)}
+.meta b{color:var(--ink)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font:500 12px/1.4 var(--font-mono)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.agent{background:var(--agent-soft);color:var(--agent)}
+.callout{padding:14px 16px;border:1.5px dashed var(--agent);border-radius:8px}
+.callout.warn{border-color:var(--warn)}
+.callout.bad{border-color:var(--bad)}
+.callout.ok{border-color:var(--ok)}
+.callout .kicker{color:var(--agent)}
+.callout.warn .kicker{color:var(--warn)}
+.callout.bad .kicker{color:var(--bad)}
+.callout.ok .kicker{color:var(--ok)}
+table.rows{border-collapse:collapse;width:100%;font-size:14px}
+table.rows th{text-align:left;font:500 12px/1.4 var(--font-mono);color:var(--muted);padding:8px 10px;border-bottom:1.5px solid var(--ink)}
+table.rows td{padding:9px 10px;vertical-align:top;border-bottom:1px solid var(--line)}
+table.rows td.mono,td.mono{font:400 13px/1.5 var(--font-mono)}
+.tablewrap{overflow-x:auto;background:var(--board);border:1.5px solid var(--ink);border-radius:8px;padding:4px 6px}
+pre{margin:6px 0 0;padding:12px 14px;background:var(--sys);border-radius:8px;font:400 12.5px/1.6 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
+.fig{background:var(--board);border:2px solid var(--ink);border-radius:8px 16px 8px 14px/14px 8px 16px 8px;padding:14px 6px 6px;overflow-x:auto}
+.fig svg{display:block;min-width:640px;width:100%;height:auto}
+.figcap{padding:10px 14px 12px;font-size:14px;color:var(--muted)}
+.figcap b{color:var(--ink)}
+.toc a{color:var(--agent);text-decoration:none}
+.toc li{margin-top:6px}
+.docnav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.docnav a{font:500 12px/1.4 var(--font-mono);padding:7px 11px;border:1.5px solid var(--line);border-radius:999px;color:var(--muted);text-decoration:none;background:var(--board)}
+.docnav a:hover{color:var(--ink);border-color:var(--ink)}
+.docnav a[aria-current]{color:var(--board);background:var(--ink);border-color:var(--ink)}
+.phase{border:1.5px solid var(--ink);border-radius:14px 5px 12px 6px/6px 12px 5px 14px;background:var(--board);padding:18px clamp(14px,3vw,24px)}
+.phase h3{margin-top:0}
+.phase .meta{margin-top:8px}
+.check li{margin-top:8px;padding-left:26px;position:relative}
+.check li::before{content:"☐";position:absolute;left:0;color:var(--muted)}
+.step{border-left:3px solid var(--agent);padding:2px 0 2px 16px;margin-top:18px}
+.step h4{font:600 15.5px/1.35 var(--font-body);margin:0}
+.step h4 .n{display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--agent);color:#fff;font:600 13px/26px var(--font-mono);margin-right:8px}
+.step p{margin-top:8px;max-width:68ch}
+.step pre{margin-top:10px}
+.step .substep{margin-top:14px;font-weight:600}
+.step .subexpect{margin-top:6px;font-size:14.5px;color:var(--muted)}
+.state{width:fit-content;max-width:68ch;margin-top:8px;padding:5px 12px;border-radius:8px;background:var(--sys);font-size:14px}
+.why{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--agent);border-radius:8px;background:var(--agent-soft)}
+.why .kicker{color:var(--agent)}
+.why p{margin-top:6px;font-size:14.5px}
+.expect{margin-top:10px;padding:10px 14px;border:1.5px dashed var(--ok);border-radius:8px;background:var(--ok-soft)}
+.expect .kicker{color:var(--ok)}
+.expect p{margin-top:6px;font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--sys);color:var(--muted);font:500 12px/1.7 var(--font-mono)}
+.chip.learn{background:var(--agent-soft);color:var(--agent)}
+@media (max-width:760px){.meta{gap:6px 14px}}
+
+/* ---- Figures: phone layouts, phase links ---- */
+.fig svg.fig-tall{display:none}
+@media (max-width:760px){
+  .fig svg.fig-wide{display:none}
+  .fig svg.fig-tall{display:block;min-width:0;max-width:440px;margin:0 auto}
+}
+.fig a.plink{cursor:pointer}
+.fig a.plink rect{transition:stroke-width .15s}
+.fig a.plink:hover rect{stroke-width:2.6}
+.fig a.plink:focus{outline:none}
+.fig a.plink:focus-visible rect{stroke:var(--agent);stroke-width:3}
+
+/* ---- Step-through panel (shared with the Build Plan) ---- */
+/* ---- Step-through figures (Figure 2b approval path, Figure 4 sequence) ---- */
+.fig.stepfig{padding:0;overflow:clip}
+.fig.stepfig svg{min-width:0}
+.fig.stepfig .sp-hdr svg,.fig.stepfig .seqwrap svg{width:auto;max-width:none}
+.stepper{outline:none}
+.sp-panel{background:var(--board);border-bottom:1.5px solid var(--line);border-radius:6px 14px 0 0/12px 6px 0 0}
+.sp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 16px 6px}
+.sp-title{font:600 15px/1.3 var(--font-body)}
+.sp-sub{font-size:13px;color:var(--muted)}
+.sp-opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.seg{display:inline-flex;align-items:center;gap:8px;font:600 11px/1 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.seg .sw-wrap{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--board);color:var(--muted);font:600 12.5px/1 var(--font-body);letter-spacing:0;text-transform:none;padding:0 12px;min-height:34px;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--board)}
+.seg button:focus-visible,.sp-btn:focus-visible,.chap:focus-visible,.sp-more:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+.sp-chapters{display:flex;gap:6px;padding:4px 16px 10px;overflow-x:auto;scrollbar-width:none}
+.sp-chapters::-webkit-scrollbar{display:none}
+.chap{flex:1 0 auto;min-width:92px;min-height:44px;border:1.5px solid var(--line);background:var(--board);border-radius:10px;padding:6px 9px 7px;text-align:left;cursor:pointer;font-family:var(--font-body);color:var(--muted)}
+.chap .cname{display:block;font-size:12.5px;font-weight:600;white-space:nowrap}
+.chap .dots{display:flex;gap:3px;margin-top:6px}
+.chap .dots i{height:4px;flex:1;min-width:7px;border-radius:4px;background:var(--line)}
+.chap .dots i.done{background:var(--agent);opacity:.4}
+.chap .dots i.cur{background:var(--agent)}
+.chap.on{border-color:var(--agent);color:var(--ink);box-shadow:0 0 0 3px var(--agent-soft)}
+.sp-now{display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:start;padding:12px 16px;background:var(--sys);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sp-time{font:700 20px/1 var(--font-mono);color:var(--ink)}
+.sp-time small{display:block;margin-top:5px;font:600 11px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sp-ttl{font:700 16px/1.25 var(--font-body)}
+.sp-short{font-size:15px;margin-top:4px}
+.sp-more{appearance:none;border:0;background:none;color:var(--agent);font:600 13px var(--font-body);padding:2px 0;margin-top:4px;min-height:30px;cursor:pointer}
+.sp-more::before{content:"＋ "}
+.sp-more[aria-expanded="true"]::before{content:"－ "}
+.sp-full{margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:75ch}
+.sp-ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
+.sp-ctrl .spacer{flex:1}
+.sp-btn{appearance:none;border:1.5px solid var(--line);background:var(--board);color:var(--ink);min-height:40px;padding:0 16px;border-radius:999px;font:600 14px/1 var(--font-body);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.sp-btn.primary{background:var(--ink);border-color:var(--ink);color:var(--board)}
+.sp-btn:disabled{opacity:.45;cursor:default}
+.sp-btn:active{transform:translateY(1px)}
+.sp-speedcycle{display:none}
+.sp-cd{height:3px;background:var(--sys)}
+.sp-cd i{display:block;height:100%;width:0;background:var(--agent)}
+.sp-hdr{overflow:hidden;background:var(--board)}
+.sp-hdr svg,.sp-wrap svg{display:block}
+.sp-wrap{position:relative;overflow:auto;overscroll-behavior:contain;background:var(--board)}
+.sp-wrap.seqwrap{max-height:clamp(300px,calc(100svh - 300px),640px)}
+.sp-fresh{animation:spIn .28s ease-out}
+@keyframes spIn{from{opacity:0}to{opacity:1}}
+
+/* Phones */
+@media (max-width:760px){
+  .sp-head{padding:10px 12px 4px}
+  .sp-head .sp-titles{display:none}
+  .sp-head .sp-speed{display:none}
+  .sp-chapters{padding:4px 12px 8px}
+  .chap{min-width:82px;padding:5px 8px 6px}
+  .sp-now{grid-template-columns:1fr;gap:2px;padding:10px 14px}
+  .sp-time{display:flex;gap:10px;align-items:baseline;font-size:14px}
+  .sp-time small{margin-top:0}
+  .sp-ttl{font-size:15px}
+  .sp-short{font-size:14px}
+  .sp-ctrl{padding:8px 12px;gap:6px;flex-wrap:nowrap}
+  .sp-btn.icon{padding:0;width:42px;justify-content:center;font-size:16px}
+  .sp-btn .lbl{display:none}
+  .sp-speedcycle{display:inline-flex;padding:0 12px;font-size:13px}
+  .sp-head.only-speed{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .node.arrive rect{animation:none}
+  .sp-fresh{animation:none}
+}
+/* ---- What each phase adds (build map) ---- */
+.sp-go{display:inline-block;margin-top:6px;font:600 13px var(--font-body);color:var(--agent);text-decoration:none;min-height:30px;line-height:30px}
+.sp-go:hover{text-decoration:underline}
+.sp-go[hidden]{display:none}
+.sp-wrap.bmwrap{max-height:clamp(320px,calc(100svh - 290px),760px)}
+.bm{padding:6px 16px 16px}
+.bm-layer{display:grid;grid-template-columns:128px minmax(0,1fr);gap:4px 12px;align-items:start;padding:10px 0;border-top:1.5px dashed var(--line)}
+.bm-layer:first-child{border-top:0}
+.bm-layer.ground{border-bottom:3px solid var(--ink);border-radius:0 0 2px 2px}
+.bm-label{font:500 11px/1.3 var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding-top:9px}
+.bm-bricks{display:flex;flex-wrap:wrap;gap:6px}
+.bk{appearance:none;display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:4px 10px 4px 5px;border:1.5px solid var(--ink);border-radius:8px;background:var(--board);color:var(--ink);font:500 12.5px/1.2 var(--font-body);text-align:left;cursor:pointer;transition:opacity .3s,background-color .3s,border-color .3s,box-shadow .3s}
+.bk.mono .bk-t{font-family:var(--font-mono);font-size:11.5px}
+.bk-n{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--sys);color:var(--muted);font:700 10.5px/1 var(--font-mono);transition:background-color .3s,color .3s}
+.bk.st-todo{border-style:dashed;border-color:var(--line);background:transparent;color:var(--muted)}
+.bk.st-todo .bk-t{opacity:.6}
+.bk.st-todo .bk-n{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.bk.st-now{border-color:var(--agent);background:var(--agent-soft);box-shadow:0 0 0 2px var(--agent-soft);font-weight:600;animation:bkPop .55s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(var(--k, 0) * 90ms)}
+.bk.st-now .bk-n{background:var(--agent);color:var(--board)}
+.bk:hover{border-color:var(--agent)}
+.bk:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+@keyframes bkPop{from{opacity:0;transform:translateY(6px) scale(.86)}to{opacity:1;transform:none}}
+@media (max-width:760px){
+  .bm{padding:4px 12px 14px}
+  .bm-layer{grid-template-columns:minmax(0,1fr);gap:6px;padding:9px 0}
+  .bm-label{padding-top:0}
+  .bm-layer{padding:8px 0}
+  .bm-bricks{gap:5px}
+  .bk{font-size:12px;min-height:28px;padding:3px 9px 3px 4px;gap:6px}
+  .bk-n{width:18px;height:18px;font-size:10px}
+  .bk.mono .bk-t{font-size:10.5px}
+}
+@media (prefers-reduced-motion: reduce){ .bk.st-now{animation:none} }
+</style>
+<div class="wrap">
+
+<header>
+  <nav class="docnav" aria-label="Project documents">
+    <a href="../../../../docs/Repo_Setup.html">0 · Repo setup</a>
+    <a href="../1_Architecture_Agentic_AI_Pipeline.html">1 · Architecture</a>
+    <a href="../2_Plan_Agentic_AI_Pipeline.html">2 · Build plan</a>
+    <a href="Overview.html" aria-current="page">3 · Learning guide</a>
+  </nav>
+  <nav class="docnav" aria-label="Learning guide pages">
+    <a href="Overview.html">Overview</a>
+    <a href="Phase_0.html">Phase 0</a>
+    <a href="Phase_1.html">Phase 1</a>
+    <a href="Phase_2.html">Phase 2</a>
+    <a href="Phase_3.html">Phase 3</a>
+    <a href="Phase_4.html">Phase 4</a>
+    <a href="Phase_5.html">Phase 5</a>
+    <a href="Phase_6.html">Phase 6</a>
+    <a href="Phase_7.html" aria-current="page">Phase 7</a>
+    <a href="Phase_8.html">Phase 8</a>
+    <a href="Appendix.html">Appendix</a>
+  </nav>
+  <p class="kicker">Learning guide &middot; v3.4</p>
+  <h1>Learning guide &middot; Phase 7</h1>
+</header>
+
+<section aria-labelledby="p7-h">
+  <div>
+    <p class="kicker">Phase 7 &middot; 3 weeks &middot; $1–2</p>
+    <h2 id="p7-h">Observability, protocols, and the model comparison</h2>
+  </div>
+  <div class="phase">
+    <h3>The idea</h3>
+    <p class="prose" style="margin-top:8px">A system you can’t observe is one you can’t trust, debug or show anyone. This phase makes the system explain itself, with a trace for every incident and a dashboard for the weeks. It proves the parts are swappable: you replace the Fixer and change nothing else. And it turns the model choice into a measurement: the same evals on two models, with the numbers published.</p>
+    <div class="chips"><span class="chip learn">You will learn</span><span class="chip">OpenTelemetry &amp; X-Ray</span><span class="chip">CloudWatch dashboards</span><span class="chip">Protocol-based swapping</span><span class="chip">Measuring model choice</span></div>
+    <div class="callout" style="margin-top:14px">
+      <span class="kicker">Phase 7 is four pull requests</span>
+      <ul class="prose" style="margin-top:6px">
+        <li><strong>PR 23</strong> (step 1): a platform change, so the pipeline may create CloudWatch dashboards.</li>
+        <li><strong>PR 24</strong> (step 2): the dashboard stack, <code>07-observability</code>; the runtime role’s permission to send traces and the project’s own metrics; and the approve endpoint counting its answers.</li>
+        <li><strong>PR 25</strong> (step 6): the runtime role’s permission to call the second model you compare.</li>
+        <li><strong>PR 26</strong> (step 7): the code: tracing, the metrics, the token count, a second Fixer, and the model comparison.</li>
+      </ul>
+      <p style="margin-top:8px">Merge each pull request before you start the next. Steps 3 to 6 work on one branch, <code>feature/phase-7-observability</code>, which step 7 sends as one pull request. Step 6 commits the work so far, sends PR 25 from a branch of its own, then brings it back into the phase branch.</p>
+    </div>
+
+    <div class="step"><h4><span class="n">1</span>Let the pipeline create CloudWatch dashboards (PR 23, a platform change)</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/platform-dashboards</code> (new) · Commit: yes, as PR 23</p>
+      <p><strong>What you’re doing and why.</strong> Step 2 creates a CloudWatch dashboard, and the pipeline’s service role may not create dashboards yet. You add that permission in a pull request of its own and deploy it yourself, as in Phase 4 step 1. Nothing else in this phase needs a platform change: the runtime role’s new permissions are in the project’s own stack, and Phase 8’s Lambda roles can attach <code>AWSXRayDaemonWriteAccess</code> without one, because the platform lets stacks attach managed policies to roles that carry the boundary.</p>
+      <p class="substep"><strong>1. Start a branch and add the statement to the service role:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/platform-dashboards</pre>
+      <p>In <code>bootstrap/workload/pipeline-identity.yml</code>, add the statement below to the service role’s <code>stack-resources</code> policy, after <code>TopicsForThisEnvironment</code>. It lets CloudFormation create, change and delete dashboards whose names start <code>kazi-&lt;env&gt;-</code>. A dashboard’s ARN has no Region, so the ARN has two colons in a row.</p>
+      <pre>              - Sid: DashboardsForThisEnvironment
+                Effect: Allow
+                Action: 'cloudwatch:*'
+                Resource: !Sub 'arn:aws:cloudwatch::${AWS::AccountId}:dashboard/${OrgPrefix}-${Environment}-*'</pre>
+      <p class="substep"><strong>2. Check it, then commit it on its own:</strong></p>
+      <p>No output from cfn-lint means it passed. <code>git status</code> must list only <code>pipeline-identity.yml</code>.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint bootstrap/workload/pipeline-identity.yml
+$ git add bootstrap/workload/pipeline-identity.yml
+$ git status --short
+$ git commit -m "platform: let the pipeline create CloudWatch dashboards"
+$ git push -u origin feature/platform-dashboards</pre>
+      <p>Open the pull request and merge it. Merging deploys nothing.</p>
+      <p class="substep"><strong>3. Deploy it by hand in dev and prod:</strong></p>
+      <p>Follow step 4 of the widening procedure near the top of this guide.</p>
+      <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>
+    </div>
+
+    <div class="step"><h4><span class="n">2</span>Build the dashboard, and let the runtime role send traces and metrics (PR 24)</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/phase-7-stack</code> (new) · Commit: the three <code>07-observability</code> files, the <code>00-foundation</code> change and <code>src/approve/app.py</code>, as PR 24</p>
+      <p><strong>What you’re doing and why.</strong> A dashboard shows whether things are getting better or worse over weeks: runs, failed tasks, approvals, guardrail blocks and eval scores, one point a day. AWS already keeps most of those numbers: Step Functions counts executions and failed tasks, and SNS counts the approval emails. Three are the project’s own, in a namespace of its own, <code>APA</code>: the approve endpoint’s answers, the guardrails’ blocks and the eval scores. In this step you build the dashboard, give the runtime role the two permissions the rest of the phase needs, and make the approve endpoint count its answers. Step 3’s traced run needs the role’s new permission in AWS, so all of this goes first, in a pull request of its own.</p>
+      <p class="substep"><strong>1. Start a branch:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-7-stack</pre>
+      <p class="substep"><strong>2. Write the dashboard stack, one piece at a time:</strong></p>
+      <p>Create the folder <code>projects/apa/stacks/07-observability/</code> and, in it, <code>template.yml</code>. Add the pieces below in order.</p>
+      <p><strong>The parameters,</strong> as in every stack:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA observability: the CloudWatch dashboard kazi-&lt;env&gt;-apa. Runs, failed tasks, approvals, guardrail
+  blocks and eval scores, one point a day, from AWS's own metrics and the APA namespace.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+
+Resources:</pre>
+      <p><strong>The dashboard, and a note at its top.</strong> The dashboard’s body is CloudWatch’s dashboard JSON, inside the template as text. <code>!Sub</code> fills in <code>${Environment}</code>, <code>${AWS::Region}</code>, and four names from the list at the end of the resource. <code>"start": "-P30D"</code> shows the last 30 days, and every graph has one point a day (<code>"period": 86400</code> seconds). Each widget has a place on a grid 24 units wide: <code>x</code>, <code>y</code>, <code>width</code> and <code>height</code>.</p>
+      <pre>  # The body is CloudWatch's dashboard JSON: one graph per widget, each listing its metrics in full.
+  # The graphs find the other stacks' resources by their fixed names, as 01-pipeline finds the approval topic.
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub '${OrgPrefix}-${Environment}-apa'
+      DashboardBody: !Sub
+        - |
+          {
+            "start": "-P30D",
+            "periodOverride": "inherit",
+            "widgets": [
+              {"type": "text", "x": 0, "y": 0, "width": 24, "height": 2, "properties": {
+                "markdown": "## APA in ${Environment}\nOne point a day. Runs and failed tasks come from Step Functions, approval emails from SNS. Approvals, guardrail blocks and eval scores are APA's own metrics."}},</pre>
+      <p><strong>The runs.</strong> Step Functions counts each execution of the state machine when it starts, and again when it ends. Succeeded means <code>Publish</code> reported fresh data, failed means the run ended at <code>Fail</code> after <code>Publish-stale</code>, and timed out means it hit the state machine’s time limit:</p>
+      <pre>              {"type": "metric", "x": 0, "y": 2, "width": 12, "height": 6, "properties": {
+                "title": "Nightly runs, by how they ended",
+                "region": "${AWS::Region}", "stat": "Sum", "period": 86400,
+                "metrics": [
+                  ["AWS/States", "ExecutionsStarted", "StateMachineArn", "${Pipeline}",
+                   {"label": "started"}],
+                  ["AWS/States", "ExecutionsSucceeded", "StateMachineArn", "${Pipeline}",
+                   {"label": "ended with fresh data"}],
+                  ["AWS/States", "ExecutionsFailed", "StateMachineArn", "${Pipeline}",
+                   {"label": "ended with stale data"}],
+                  ["AWS/States", "ExecutionsTimedOut", "StateMachineArn", "${Pipeline}",
+                   {"label": "timed out"}]]}},</pre>
+      <p><strong>The failed tasks.</strong> Step Functions counts each task the worker reports as failed, per Activity: the load’s, and the incident’s, which runs both the incident and the resume:</p>
+      <pre>              {"type": "metric", "x": 12, "y": 2, "width": 12, "height": 6, "properties": {
+                "title": "Failed tasks",
+                "region": "${AWS::Region}", "stat": "Sum", "period": 86400,
+                "metrics": [
+                  ["AWS/States", "ActivitiesFailed", "ActivityArn", "${LoadActivity}",
+                   {"label": "load failed"}],
+                  ["AWS/States", "ActivitiesFailed", "ActivityArn", "${IncidentActivity}",
+                   {"label": "incident or resume failed"}]]}},</pre>
+      <p><strong>The approvals.</strong> SNS counts the approval emails it sent, as <em>asked for</em>. The approve endpoint counts its answers, <em>granted</em> and <em>rejected</em>, from substep 5. A request nobody answered leaves no trace of its own, so the graph works it out: asked for, minus granted, minus rejected. <code>FILL(…, 0)</code> counts a day with no data as 0, so the sum still works.</p>
+      <pre>              {"type": "metric", "x": 0, "y": 8, "width": 12, "height": 6, "properties": {
+                "title": "Approvals",
+                "region": "${AWS::Region}", "stat": "Sum", "period": 86400,
+                "metrics": [
+                  ["AWS/SNS", "NumberOfMessagesPublished", "TopicName", "${ApprovalTopic}",
+                   {"id": "asked", "label": "asked for"}],
+                  ["APA", "Approvals", "Decision", "granted", {"id": "granted", "label": "granted"}],
+                  ["APA", "Approvals", "Decision", "rejected", {"id": "rejected", "label": "rejected"}],
+                  [{"expression": "FILL(asked, 0) - FILL(granted, 0) - FILL(rejected, 0)",
+                    "id": "timedout", "label": "timed out: no answer within 30 minutes"}]]}},</pre>
+      <p><strong>The guardrail blocks,</strong> by the hook in the agent (layer 1) and by the tool server (layer 2), which step 4 starts counting. Postgres, layer 3, says no inside the database, where nothing counts it:</p>
+      <pre>              {"type": "metric", "x": 12, "y": 8, "width": 12, "height": 6, "properties": {
+                "title": "Guardrail blocks",
+                "region": "${AWS::Region}", "stat": "Sum", "period": 86400,
+                "metrics": [
+                  ["APA", "Blocks", "Layer", "hook", {"label": "by the hook in the agent (layer 1)"}],
+                  ["APA", "Blocks", "Layer", "tool server", {"label": "by the tool server (layer 2)"}]]}},</pre>
+      <p><strong>The eval scores,</strong> which step 4’s <code>evals.score --publish</code> sends, with the model as a dimension. A <code>SEARCH</code> expression finds every model’s scores, so the second model in step 6 gets its own line without a change here. <code>Minimum</code> shows each day’s lowest score, the run that should worry you most. The axis runs from 0 to 20, and a line marks the pass mark, 17.</p>
+      <pre>              {"type": "metric", "x": 0, "y": 14, "width": 24, "height": 6, "properties": {
+                "title": "Eval scores out of 20: each model's lowest score that day",
+                "region": "${AWS::Region}", "period": 86400,
+                "yAxis": {"left": {"min": 0, "max": 20}},
+                "annotations": {"horizontal": [{"label": "pass mark", "value": 17}]},
+                "metrics": [
+                  [{"expression": "SEARCH('{APA,Model} MetricName=\"EvalScore\"', 'Minimum', 86400)",
+                    "id": "scores"}]]}}</pre>
+      <p><strong>The end of the body, and the four names it fills in.</strong> The graphs find the other stacks’ resources by their fixed names, as <code>01-pipeline</code> finds the approval topic, so this stack needs no exports:</p>
+      <pre>            ]
+          }
+        - Pipeline: !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${OrgPrefix}-${Environment}-apa-pipeline'
+          LoadActivity: !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-apa-load'
+          IncidentActivity: !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-apa-incident'
+          ApprovalTopic: !Sub '${OrgPrefix}-${Environment}-apa-approval'</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA observability: the CloudWatch dashboard kazi-&lt;env&gt;-apa. Runs, failed tasks, approvals, guardrail
+  blocks and eval scores, one point a day, from AWS's own metrics and the APA namespace.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+
+Resources:
+  # The body is CloudWatch's dashboard JSON: one graph per widget, each listing its metrics in full.
+  # The graphs find the other stacks' resources by their fixed names, as 01-pipeline finds the approval topic.
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub '${OrgPrefix}-${Environment}-apa'
+      DashboardBody: !Sub
+        - |
+          {
+            "start": "-P30D",
+            "periodOverride": "inherit",
+            "widgets": [
+              {"type": "text", "x": 0, "y": 0, "width": 24, "height": 2, "properties": {
+                "markdown": "## APA in ${Environment}\nOne point a day. Runs and failed tasks come from Step Functions, approval emails from SNS. Approvals, guardrail blocks and eval scores are APA's own metrics."}},
+              {"type": "metric", "x": 0, "y": 2, "width": 12, "height": 6, "properties": {
+                "title": "Nightly runs, by how they ended",
+                "region": "${AWS::Region}", "stat": "Sum", "period": 86400,
+                "metrics": [
+                  ["AWS/States", "ExecutionsStarted", "StateMachineArn", "${Pipeline}",
+                   {"label": "started"}],
+                  ["AWS/States", "ExecutionsSucceeded", "StateMachineArn", "${Pipeline}",
+                   {"label": "ended with fresh data"}],
+                  ["AWS/States", "ExecutionsFailed", "StateMachineArn", "${Pipeline}",
+                   {"label": "ended with stale data"}],
+                  ["AWS/States", "ExecutionsTimedOut", "StateMachineArn", "${Pipeline}",
+                   {"label": "timed out"}]]}},
+              {"type": "metric", "x": 12, "y": 2, "width": 12, "height": 6, "properties": {
+                "title": "Failed tasks",
+                "region": "${AWS::Region}", "stat": "Sum", "period": 86400,
+                "metrics": [
+                  ["AWS/States", "ActivitiesFailed", "ActivityArn", "${LoadActivity}",
+                   {"label": "load failed"}],
+                  ["AWS/States", "ActivitiesFailed", "ActivityArn", "${IncidentActivity}",
+                   {"label": "incident or resume failed"}]]}},
+              {"type": "metric", "x": 0, "y": 8, "width": 12, "height": 6, "properties": {
+                "title": "Approvals",
+                "region": "${AWS::Region}", "stat": "Sum", "period": 86400,
+                "metrics": [
+                  ["AWS/SNS", "NumberOfMessagesPublished", "TopicName", "${ApprovalTopic}",
+                   {"id": "asked", "label": "asked for"}],
+                  ["APA", "Approvals", "Decision", "granted", {"id": "granted", "label": "granted"}],
+                  ["APA", "Approvals", "Decision", "rejected", {"id": "rejected", "label": "rejected"}],
+                  [{"expression": "FILL(asked, 0) - FILL(granted, 0) - FILL(rejected, 0)",
+                    "id": "timedout", "label": "timed out: no answer within 30 minutes"}]]}},
+              {"type": "metric", "x": 12, "y": 8, "width": 12, "height": 6, "properties": {
+                "title": "Guardrail blocks",
+                "region": "${AWS::Region}", "stat": "Sum", "period": 86400,
+                "metrics": [
+                  ["APA", "Blocks", "Layer", "hook", {"label": "by the hook in the agent (layer 1)"}],
+                  ["APA", "Blocks", "Layer", "tool server", {"label": "by the tool server (layer 2)"}]]}},
+              {"type": "metric", "x": 0, "y": 14, "width": 24, "height": 6, "properties": {
+                "title": "Eval scores out of 20: each model's lowest score that day",
+                "region": "${AWS::Region}", "period": 86400,
+                "yAxis": {"left": {"min": 0, "max": 20}},
+                "annotations": {"horizontal": [{"label": "pass mark", "value": 17}]},
+                "metrics": [
+                  [{"expression": "SEARCH('{APA,Model} MetricName=\"EvalScore\"', 'Minimum', 86400)",
+                    "id": "scores"}]]}}
+            ]
+          }
+        - Pipeline: !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${OrgPrefix}-${Environment}-apa-pipeline'
+          LoadActivity: !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-apa-load'
+          IncidentActivity: !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-apa-incident'
+          ApprovalTopic: !Sub '${OrgPrefix}-${Environment}-apa-approval'</pre>
+      <p class="substep"><strong>3. Add the values for each account:</strong></p>
+      <p><code>dev.json</code>, then <code>prod.json</code>, in the same folder:</p>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "dev" }
+]</pre>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "prod" }
+]</pre>
+      <p class="substep"><strong>4. Let the runtime role send traces and the project’s metrics:</strong></p>
+      <p>In <code>projects/apa/stacks/00-foundation/template.yml</code>, add these two statements after <code>ReadApprovals</code>. X-Ray’s OTLP endpoint, where step 3 sends traces, checks each request against <code>xray:PutTraceSegments</code>. <code>cloudwatch:PutMetricData</code> lets the code send its own numbers, and the condition keeps them to the namespace <code>APA</code>. Neither action has a resource to narrow it to, so their <code>Resource</code> is <code>'*'</code>.</p>
+      <pre>              # Phase 7: the worker sends its traces to X-Ray's OTLP endpoint, which checks this action.
+              - Sid: SendTraces
+                Effect: Allow
+                Action: 'xray:PutTraceSegments'
+                Resource: '*'   # traces have no ARN to narrow this to
+              # Phase 7: the dashboard's own numbers, in the APA namespace only.
+              - Sid: PutApaMetrics
+                Effect: Allow
+                Action: 'cloudwatch:PutMetricData'
+                Resource: '*'   # metrics have no ARN either; the condition keeps this to one namespace
+                Condition:
+                  StringEquals:
+                    'cloudwatch:namespace': APA</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA foundation: the dev-only runtime role the Mac runs as (ADR-004).
+  Never delete this stack: every later phase uses the runtime role.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+
+Conditions:
+  IsDev: !Equals [!Ref Environment, dev]
+
+Resources:
+  # The role the Mac assumes as the kazi-dev-apa profile. Dev only: nothing runs in prod.
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Condition: IsDev
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-runtime'
+      Description: Scoped runtime role for the APA code on the Mac. Never IAM, CloudFormation or approvals writes.
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'
+            Action: 'sts:AssumeRole'
+            Condition:
+              ArnLike:
+                'aws:PrincipalArn': !Sub 'arn:aws:iam::${AWS::AccountId}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_AdministratorAccess_*'
+      Policies:
+        - PolicyName: runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: InvokeTheTwoModels
+                Effect: Allow
+                Action:
+                  - 'bedrock:InvokeModel'
+                  - 'bedrock:InvokeModelWithResponseStream'
+                Resource:
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0'
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0'
+              - Sid: WorkerCallsOnThisProject
+                Effect: Allow
+                Action:
+                  - 'states:GetActivityTask'
+                  - 'states:StartExecution'
+                  - 'states:DescribeExecution'
+                Resource:
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:execution:${OrgPrefix}-${Environment}-apa-*:*'
+              - Sid: TaskTokenCallsTakeNoResource
+                Effect: Allow
+                Action:
+                  - 'states:SendTaskSuccess'
+                  - 'states:SendTaskFailure'
+                  - 'states:SendTaskHeartbeat'
+                Resource: '*'
+              # Phase 1: the seeder writes tonight's file, and the load reads it.
+              - Sid: RawBucketObjects
+                Effect: Allow
+                Action:
+                  - 's3:GetObject'
+                  - 's3:PutObject'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}/*'
+              - Sid: RawBucketList
+                Effect: Allow
+                Action: 's3:ListBucket'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+              # Phase 3: the memory tools read and write the memory table.
+              - Sid: MemoryTable
+                Effect: Allow
+                Action:
+                  - 'dynamodb:GetItem'
+                  - 'dynamodb:Query'
+                  - 'dynamodb:Scan'
+                  - 'dynamodb:PutItem'
+                  - 'dynamodb:UpdateItem'
+                  - 'dynamodb:DeleteItem'
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrgPrefix}-${Environment}-apa-memory'
+              # Phase 4: swap_tables reads approvals. Only the approve endpoint can write them.
+              - Sid: ReadApprovals
+                Effect: Allow
+                Action:
+                  - 'dynamodb:GetItem'
+                  - 'dynamodb:Query'
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrgPrefix}-${Environment}-apa-approvals'
+              # Phase 7: the worker sends its traces to X-Ray's OTLP endpoint, which checks this action.
+              - Sid: SendTraces
+                Effect: Allow
+                Action: 'xray:PutTraceSegments'
+                Resource: '*'   # traces have no ARN to narrow this to
+              # Phase 7: the dashboard's own numbers, in the APA namespace only.
+              - Sid: PutApaMetrics
+                Effect: Allow
+                Action: 'cloudwatch:PutMetricData'
+                Resource: '*'   # metrics have no ARN either; the condition keeps this to one namespace
+                Condition:
+                  StringEquals:
+                    'cloudwatch:namespace': APA
+
+  # A stack must create at least one resource, and prod creates no role. Costs nothing.
+  Placeholder:
+    Type: AWS::CloudFormation::WaitConditionHandle</pre>
+      <p class="substep"><strong>5. Count the approve endpoint’s answers, in <code>src/approve/app.py</code>:</strong></p>
+      <p>The endpoint needs no new permission for this. When a line in a Lambda function’s log is in CloudWatch’s embedded metric format, a JSON object whose <code>_aws</code> key names the namespace, the dimension and the metric, CloudWatch turns it into a data point. Add <code>time</code> to the imports:</p>
+      <pre>import html
+import json
+import os
+import time
+from datetime import UTC, datetime, timedelta
+from urllib.parse import parse_qsl, unquote</pre>
+      <p>In <code>decide</code>, count each answer once it has reached Step Functions:</p>
+      <pre>def decide(form: dict) -&gt; dict:
+    incident, test_hash, token = form.get("incident"), form.get("hash"), form.get("token")
+    if not (incident and test_hash and token):
+        return page("This request is incomplete.", 400)
+    try:
+        if form.get("choice") == "reject":
+            sfn.send_task_failure(taskToken=token, error="Rejected", cause=f"The approver rejected {incident}.")
+            count("rejected")
+            return page("Rejected. The live table stays as it is, and the incident stays open.")
+        now = datetime.now(UTC)
+        approvals.put_item(
+            Item={"PK": f"incident#{incident}", "SK": "approval#" + hashlib.sha256(token.encode()).hexdigest()[:16],
+                  "test_hash": test_hash, "approved_at": now.isoformat(),
+                  "expires_at": (now + timedelta(minutes=30)).isoformat()},
+            ConditionExpression="attribute_not_exists(PK)",  # a conditional put: never overwrites
+        )
+        sfn.send_task_success(taskToken=token, output=json.dumps({"approved": True}))
+        count("granted")
+        return page("Approved. The pipeline will swap the tested copy into live.")
+    except ClientError as error:
+        code = error.response["Error"]["Code"]
+        if code == "ConditionalCheckFailedException":
+            return page("This approval link has already been used.", 409)
+        if code in ("TaskTimedOut", "TaskDoesNotExist", "InvalidToken"):
+            return page("The pipeline is no longer waiting for this answer, so the live table stays as it is.", 410)
+        raise</pre>
+      <p>Then add <code>count</code> after <code>decide</code>. It prints one such line, with the metric <code>Approvals</code> and the dimension <code>Decision</code>:</p>
+      <pre>def count(decision: str) -&gt; None:
+    """Phase 7: one approval on the dashboard. A log line in CloudWatch's embedded metric format becomes a data
+    point of the metric Approvals, with no extra permission."""
+    print(json.dumps({"_aws": {"Timestamp": int(time.time() * 1000), "CloudWatchMetrics": [
+        {"Namespace": "APA", "Dimensions": [["Decision"]], "Metrics": [{"Name": "Approvals", "Unit": "Count"}]}]},
+        "Decision": decision, "Approvals": 1}))</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""The approve endpoint (ADR-011): the only code that can write the approvals table.
+
+GET shows a confirmation page and changes nothing, so a mail scanner that opens the link approves
+nothing. Only the POST behind a deliberate click writes the approval and resumes Step Functions.
+Standard library and boto3 only: the Lambda runtime already has both.
+"""
+
+import base64
+import hashlib
+import html
+import json
+import os
+import time
+from datetime import UTC, datetime, timedelta
+from urllib.parse import parse_qsl, unquote
+
+import boto3
+from botocore.exceptions import ClientError
+
+approvals = boto3.resource("dynamodb").Table(os.environ["APA_APPROVALS_TABLE"])
+sfn = boto3.client("stepfunctions")
+
+
+def handler(event: dict, context) -&gt; dict:
+    http = event["requestContext"]["http"]
+    print(json.dumps({"method": http["method"], "from": http["sourceIp"]}))  # log every call
+    if http["method"] == "GET":
+        return confirm_page(link_fields(event.get("rawQueryString", "")))
+    if http["method"] == "POST":
+        body = event.get("body") or ""
+        if event.get("isBase64Encoded"):
+            body = base64.b64decode(body).decode()
+        return decide(dict(parse_qsl(body)))
+    return page("Not allowed.", 405)
+
+
+def link_fields(query: str) -&gt; dict:
+    """The link's incident, hash and token. unquote, not unquote_plus: a task token can contain '+'."""
+    return {name: unquote(value) for name, _, value in (part.partition("=") for part in query.split("&amp;"))}
+
+
+def confirm_page(fields: dict) -&gt; dict:
+    if not all(fields.get(name) for name in ("incident", "hash", "token")):
+        return page("This link is incomplete.", 400)
+    hidden = "".join(f'&lt;input type="hidden" name="{name}" value="{html.escape(fields[name])}"&gt;'
+                     for name in ("incident", "hash", "token"))
+    return page(f"&lt;h1&gt;Approve the fix for incident {html.escape(fields['incident'])}?&lt;/h1&gt;"
+                f"&lt;p&gt;Test copy hash: &lt;code&gt;{html.escape(fields['hash'])}&lt;/code&gt;&lt;/p&gt;"
+                "&lt;p&gt;Approving swaps the tested copy into the live table customers and publishes its mapping.&lt;/p&gt;"
+                f'&lt;form method="post"&gt;{hidden}'
+                '&lt;button name="choice" value="approve"&gt;Approve&lt;/button&gt; '
+                '&lt;button name="choice" value="reject"&gt;Reject&lt;/button&gt;&lt;/form&gt;')
+
+
+def decide(form: dict) -&gt; dict:
+    incident, test_hash, token = form.get("incident"), form.get("hash"), form.get("token")
+    if not (incident and test_hash and token):
+        return page("This request is incomplete.", 400)
+    try:
+        if form.get("choice") == "reject":
+            sfn.send_task_failure(taskToken=token, error="Rejected", cause=f"The approver rejected {incident}.")
+            count("rejected")
+            return page("Rejected. The live table stays as it is, and the incident stays open.")
+        now = datetime.now(UTC)
+        approvals.put_item(
+            Item={"PK": f"incident#{incident}", "SK": "approval#" + hashlib.sha256(token.encode()).hexdigest()[:16],
+                  "test_hash": test_hash, "approved_at": now.isoformat(),
+                  "expires_at": (now + timedelta(minutes=30)).isoformat()},
+            ConditionExpression="attribute_not_exists(PK)",  # a conditional put: never overwrites
+        )
+        sfn.send_task_success(taskToken=token, output=json.dumps({"approved": True}))
+        count("granted")
+        return page("Approved. The pipeline will swap the tested copy into live.")
+    except ClientError as error:
+        code = error.response["Error"]["Code"]
+        if code == "ConditionalCheckFailedException":
+            return page("This approval link has already been used.", 409)
+        if code in ("TaskTimedOut", "TaskDoesNotExist", "InvalidToken"):
+            return page("The pipeline is no longer waiting for this answer, so the live table stays as it is.", 410)
+        raise
+
+
+def count(decision: str) -&gt; None:
+    """Phase 7: one approval on the dashboard. A log line in CloudWatch's embedded metric format becomes a data
+    point of the metric Approvals, with no extra permission."""
+    print(json.dumps({"_aws": {"Timestamp": int(time.time() * 1000), "CloudWatchMetrics": [
+        {"Namespace": "APA", "Dimensions": [["Decision"]], "Metrics": [{"Name": "Approvals", "Unit": "Count"}]}]},
+        "Decision": decision, "Approvals": 1}))
+
+
+def page(body: str, status: int = 200) -&gt; dict:
+    return {"statusCode": status, "headers": {"Content-Type": "text/html; charset=utf-8"},
+            "body": ("&lt;!DOCTYPE html&gt;&lt;html lang='en'&gt;&lt;head&gt;&lt;meta charset='utf-8'&gt;"
+                     "&lt;meta name='viewport' content='width=device-width'&gt;&lt;title&gt;APA approval&lt;/title&gt;&lt;/head&gt;"
+                     f"&lt;body style='font-family: sans-serif; margin: 3rem'&gt;{body}&lt;/body&gt;&lt;/html&gt;")}</pre>
+      <p class="substep"><strong>6. Check, commit, push, open the pull request and merge it:</strong></p>
+      <p><code>cfn-change.sh name</code> prints the new stack’s name. <code>git status</code> must list <code>app.py</code>, the <code>00-foundation</code> template and the three <code>07-observability</code> files.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint projects/apa/stacks/*/template.yml
+$ ORG_PREFIX=kazi scripts/cfn-change.sh name projects/apa/stacks/07-observability dev
+$ git add projects/apa/src/approve projects/apa/stacks
+$ git status --short
+$ git commit -m "apa: the dashboard, and the runtime role's traces and metrics"
+$ git push -u origin feature/phase-7-stack</pre>
+      <p class="subexpect">no output from cfn-lint, then <code>kazi-dev-apa-observability</code>. <em>Preview dev</em> lists an <code>Add</code> row for <code>Dashboard</code>, and <code>Modify</code> rows for <code>RuntimeRole</code> and <code>ApproveFunction</code>. <em>Preview prod</em> lists the same without the runtime role, which prod doesn’t have. <em>Evals</em> passes. Merge, let dev deploy, and approve prod</p>
+      <p class="substep"><strong>7. Open the dashboard:</strong></p>
+      <p>In the CloudWatch console, in dev, choose <em>Dashboards</em>, then <code>kazi-dev-apa</code>.</p>
+      <p class="subexpect">expect the note and five graphs. Runs and failed tasks show the executions of the last 30 days, and approvals the emails sent. Approvals from before this deploy count as timed out, because the endpoint counts its answers only from now on. Guardrail blocks and eval scores stay empty until step 4. Prod has <code>kazi-prod-apa</code>, with the same graphs</p>
+      <div class="why"><span class="kicker">Why a dashboard, not just alarms</span><p>Alarms say something is wrong now. A dashboard says whether things are getting better or worse over weeks, and shows you think about operating a system, not only building one.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">3</span>Turn on tracing: one trace per incident</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-7-observability</code> (new) · Commit: <code>src/shared/tracing.py</code>, the worker’s change, <code>tests/test_tracing.py</code>, <code>pyproject.toml</code> and <code>uv.lock</code>, in PR 26 at step 7 (never <code>.env</code>)</p>
+      <p><strong>What you’re doing and why.</strong> A trace is the story of one incident: every task, agent, model call and tool call, in order, with timings. A span is one step of that story. Your agents run on your Mac, so the worker sends its spans to AWS itself, to X-Ray’s OTLP endpoint, which stores them in CloudWatch. Strands already makes a span for each agent, each turn of its loop, each model call and each tool call. OpenTelemetry’s instrumentation adds the calls between agents, and the MCP libraries add the tool servers’ side. Your code adds one thing: a span for each task, in its incident’s trace.</p>
+      <p class="substep"><strong>1. Turn on Transaction Search, once, in dev:</strong></p>
+      <p>X-Ray’s OTLP endpoint stores spans in CloudWatch once Transaction Search is on. It is a one-time setting of the account and Region, not a resource a stack manages, so it is a deliberate exception to “everything through the pipeline”: note it in the retrospective. In the CloudWatch console, in dev, choose <em>Application Signals</em>, then <em>Transaction Search</em>, then <em>Enable Transaction Search</em>. Tick the box to ingest spans as structured logs, and leave the share of spans indexed at 1%, which is free. This area of the console changes: if a name here doesn’t match, AWS’s page “Enable transaction search” has the current steps.</p>
+      <pre>$ aws xray get-trace-segment-destination --region ap-southeast-2 --profile kazi-dev-readonly</pre>
+      <p class="subexpect">expect <code>"Destination": "CloudWatchLogs"</code> and <code>"Status": "ACTIVE"</code>. If it still says <code>PENDING</code>, wait a few minutes and ask again</p>
+      <p class="substep"><strong>2. Start the phase’s branch, and add the exporters:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-7-observability</pre>
+      <p>Strands’ <code>otel</code> extra brings OpenTelemetry’s exporter. AWS’s distribution of OpenTelemetry brings <code>opentelemetry-instrument</code>, which starts the instrumentation before your code, and signs each request to the endpoint with your AWS credentials:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv add "strands-agents[a2a,otel]" aws-opentelemetry-distro</pre>
+      <p class="subexpect">expect <code>pyproject.toml</code> to list <code>aws-opentelemetry-distro</code>, and the Strands line to read <code>"strands-agents[a2a,otel]&gt;=1.69.0"</code></p>
+      <p class="substep"><strong>3. Write <code>src/shared/tracing.py</code>:</strong></p>
+      <p>Step Functions runs an incident as up to four tasks, minutes apart: the load, the incident, the resume after your approval, and the publish. Each reaches the worker on its own, and the only thing they share is the execution’s start time, which every task gets as <code>timestamp</code>. So the trace ID is worked out from the start time: the same start time always gives the same trace ID, and every task joins that trace. <code>incident_context</code> makes a parent that stands for the whole execution. Only its IDs are used, and it is never sent. Create the file in <code>projects/apa/src/shared/</code>:</p>
+      <pre>"""One trace per incident (Phase 7): every task of one execution, from the load to the publish, joins one trace.
+
+Step Functions gives every task the execution's start time, so the trace ID is worked out from it: the same start
+time gives the same trace. Its first 8 hex digits are that time in seconds, the form X-Ray's own trace IDs take.
+"""
+
+import hashlib
+from datetime import datetime
+
+from opentelemetry import context, trace
+
+tracer = trace.get_tracer("apa")
+
+
+def incident_context(started: str) -&gt; context.Context:
+    """A parent for a task's span. It stands for the whole execution: only its IDs are used, it is never sent."""
+    digest = hashlib.sha256(started.encode()).hexdigest()
+    seconds = int(datetime.fromisoformat(started).timestamp())
+    execution = trace.SpanContext(trace_id=int(f"{seconds:08x}{digest[:24]}", 16), span_id=int(digest[24:40], 16),
+                                  is_remote=True, trace_flags=trace.TraceFlags(trace.TraceFlags.SAMPLED))
+    return trace.set_span_in_context(trace.NonRecordingSpan(execution))</pre>
+      <p class="substep"><strong>4. Make each task a span, in <code>src/worker/main.py</code>:</strong></p>
+      <p>The docstring says what Phase 7 adds, and its run command gains <code>opentelemetry-instrument</code>:</p>
+      <pre>From Phase 7 each task is a span in its incident's trace, and the guardrails count their blocks on the dashboard.
+Run from projects/apa, and stop it with Ctrl+C:
+  AWS_PROFILE=kazi-dev-apa uv run --env-file .env opentelemetry-instrument python -m src.worker.main</pre>
+      <p>Import the tracer with the other imports:</p>
+      <pre>from src.shared.tracing import incident_context, tracer</pre>
+      <p>In <code>serve_one</code>, run the handler inside a span named after the job, such as <code>incident task</code>, whose parent is the execution’s. An exception inside it marks the span as an error, then goes on to the <code>except</code> below, as before:</p>
+      <pre>    log("task_started", job=job, started=started)
+    try:
+        with tracer.start_as_current_span(f"{job} task", context=incident_context(started)):  # records any error
+            result = handler(event)</pre>
+      <p>Step 4 changes this file once more, and shows the whole file then.</p>
+      <p class="substep"><strong>5. Test it, <code>tests/test_tracing.py</code>:</strong></p>
+      <p>The same start time gives the same trace ID, another start time another ID, and the ID starts with the time. They check the IDs only, so they send nothing:</p>
+      <pre>"""Every task of one execution joins one trace. These check the IDs only, so they need no exporter."""
+
+from datetime import datetime
+
+from opentelemetry import trace
+
+from src.shared.tracing import incident_context
+
+STARTED = "2026-11-17T15:14:00.000Z"
+
+
+def trace_id(started: str) -&gt; int:
+    return trace.get_current_span(incident_context(started)).get_span_context().trace_id
+
+
+def test_one_execution_is_one_trace():
+    assert trace_id(STARTED) == trace_id(STARTED)
+    assert trace_id(STARTED) != trace_id("2026-11-18T15:14:00.000Z")
+
+
+def test_the_trace_id_starts_with_the_start_time():
+    seconds = int(datetime.fromisoformat(STARTED).timestamp())
+    assert f"{trace_id(STARTED):032x}"[:8] == f"{seconds:08x}"</pre>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run pytest tests/test_tracing.py</pre>
+      <p class="subexpect">expect <code>2 passed</code></p>
+      <p class="substep"><strong>6. Tell the worker where to send its spans, in <code>.env</code>:</strong></p>
+      <p>OpenTelemetry reads its settings from environment variables, and these stay on your Mac:</p>
+      <ul class="prose">
+        <li>The first two choose AWS’s distribution, which signs each request with your AWS credentials (SigV4), as the runtime role.</li>
+        <li>The service name labels every span.</li>
+        <li>The next three send the traces to X-Ray’s OTLP endpoint in Sydney, as protobuf over HTTP.</li>
+        <li>Metrics and logs aren’t sent this way: the dashboard has its own.</li>
+        <li>The last two leave out what would drown the story: a span for every AWS call, including the worker’s long polls, and the A2A library’s own spans, about 200 per incident.</li>
+      </ul>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ cat &gt;&gt; .env &lt;&lt;'ENV'
+OTEL_PYTHON_DISTRO=aws_distro
+OTEL_PYTHON_CONFIGURATOR=aws_configurator
+OTEL_SERVICE_NAME=kazi-dev-apa
+OTEL_TRACES_EXPORTER=otlp
+OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=http/protobuf
+OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://xray.ap-southeast-2.amazonaws.com/v1/traces
+OTEL_METRICS_EXPORTER=none
+OTEL_LOGS_EXPORTER=none
+OTEL_PYTHON_DISABLED_INSTRUMENTATIONS=botocore,urllib3,urllib
+OTEL_INSTRUMENTATION_A2A_SDK_ENABLED=false
+ENV</pre>
+      <p class="substep"><strong>7. Run the seeded incident with tracing on:</strong></p>
+      <p>Seed again from a clean start, as in Phase 6:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m scripts.seed_incident --reset --rename-column</pre>
+      <p class="subexpect">expect <code>seeded 100,000 rows</code> up to <code>seeded 1,200,000 rows</code>, then <code>wrote s3://…/customers.csv (4,331 rows, cust_status renamed to customer_status)</code></p>
+      <p>Start the worker in its own window, now through <code>opentelemetry-instrument</code>:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env opentelemetry-instrument python -m src.worker.main</pre>
+      <p class="subexpect">expect the six <code>Starting MCP server</code> lines, then <code>"event": "worker_started"</code>, as in Phase 6</p>
+      <p>In a second window, start a Step Functions execution:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
+    --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-pipeline --region ap-southeast-2</pre>
+      <p>When the approval email arrives, open its link and click <em>Approve</em>, as in Phase 6.</p>
+      <p class="subexpect">expect the execution to end <code>Succeeded</code>, with the dashboard fresh</p>
+      <p>Stop the worker with Ctrl+C. The tests and the evals in step 4 need its ports.</p>
+      <p class="substep"><strong>8. Open the trace:</strong></p>
+      <p>Spans can take up to 10 minutes to appear. In the CloudWatch console, in dev, choose <em>Application Signals</em>, then <em>Transaction Search</em>. Set <em>Visualize as</em> to <em>List</em>, search the last hour, find a span named <code>incident task</code>, and choose its trace ID.</p>
+      <p class="subexpect">expect one trace for the whole execution. At its top level, in order: <code>load task</code>, marked as an error; <code>incident task</code>; then, after the gap while the email waited for you, <code>resume task</code> and <code>publish task</code>. Inside <code>incident task</code>: <code>invoke_agent orchestrator</code>, then, for each specialist in turn, <code>execute_tool delegate</code>, <code>POST /</code> and <code>invoke_agent detector-01</code> (then <code>diagnoser-01</code>, <code>fixer-01</code> and <code>verifier-01</code>), down to each tool call and its <code>tools/call</code> in the tool server. Inside <code>resume task</code>: the fixer’s <code>swap_tables</code>, then the verifier’s <code>run_checks</code>. Every span has its timing</p>
+      <div class="callout"><span class="kicker">Only if no spans appear after 10 minutes</span><p>Check that <code>get-trace-segment-destination</code> still says <code>ACTIVE</code>, and look in the worker’s window for an error about exporting spans. A <code>403</code> there means the runtime role may not send traces: check that PR 24 deployed in dev.</p></div>
+      <p class="substep"><strong>9. Keep the spans for 7 days:</strong></p>
+      <p>Transaction Search keeps the spans in a log group it made, <code>aws/spans</code>. Set its retention to 7 days, so tracing can’t surprise the bill. AWS owns the log group, and the pipeline’s service role may only touch the project’s own log groups, so you set it by hand, with the admin profile:</p>
+      <pre>$ aws logs put-retention-policy --log-group-name aws/spans --retention-in-days 7 --region ap-southeast-2 --profile kazi-dev-admin</pre>
+      <pre>$ aws logs describe-log-groups --log-group-name-prefix aws/spans --query "logGroups[].[logGroupName,retentionInDays]" --output text --region ap-southeast-2 --profile kazi-dev-readonly</pre>
+      <p class="subexpect">expect <code>aws/spans</code> and <code>7</code></p>
+      <div class="why"><span class="kicker">Why traces, not more logs</span><p>Logs are a pile of lines; a trace is a story with a shape. When something fails at 2am you want one trace, not a grep, and span timings show exactly where the minutes went.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">4</span>Count what only the code knows</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-7-observability</code> · Commit: <code>src/shared/metrics.py</code>, the counts in <code>guardrails.py</code> and <code>swap_server.py</code>, the worker’s and the model’s changes, <code>evals/score.py</code> and <code>tests/test_metrics.py</code>, in PR 26 at step 7</p>
+      <p><strong>What you’re doing and why.</strong> Two graphs are still empty: guardrail blocks and eval scores. Only the code knows those numbers, so it sends them to CloudWatch itself, in the namespace <code>APA</code>. Two rules: a block must never wait for a metric or fail because of one, so sending is best effort; and only the worker counts blocks, because the tests and the evals set off blocks on purpose and must not change a graph. The evals also start recording what a run cost, its time and the model’s tokens, which step 6 compares.</p>
+      <p class="substep"><strong>1. Write <code>src/shared/metrics.py</code>:</strong></p>
+      <p><code>put</code> sends one data point. <code>count</code> adds 1, but only where <code>APA_METRICS</code> is <code>on</code>, which only the worker sets, and a failure to send is logged, never raised. Create the file in <code>projects/apa/src/shared/</code>:</p>
+      <pre>"""The dashboard numbers only this code knows (Phase 7), sent to CloudWatch in the namespace APA.
+
+AWS counts the runs and the approval emails, and the approve endpoint logs its answers as metrics. This module
+adds the guardrail blocks, which count only where the worker set APA_METRICS=on, so tests and evals change no
+graph, and the eval scores, which evals.score --publish sends.
+"""
+
+import os
+
+import boto3
+
+from src.shared.joblog import log
+
+
+def put(name: str, value: float, **dimensions: str) -&gt; None:
+    """Send one data point now."""
+    boto3.client("cloudwatch").put_metric_data(Namespace="APA", MetricData=[{
+        "MetricName": name, "Value": value, "Unit": "Count",
+        "Dimensions": [{"Name": key, "Value": text} for key, text in dimensions.items()],
+    }])
+
+
+def count(name: str, **dimensions: str) -&gt; None:
+    """Add 1 to a metric, in the worker only. Best effort: a lost data point must never stop a guardrail."""
+    if os.environ.get("APA_METRICS") != "on":
+        return
+    try:
+        put(name, 1, **dimensions)
+    except Exception as error:
+        log("metric_not_sent", metric=name, level="WARNING", error=str(error))</pre>
+      <p class="substep"><strong>2. Count the blocks in the two layers:</strong></p>
+      <p>In <code>src/shared/guardrails.py</code>, import <code>count</code>:</p>
+      <pre>from src.shared.metrics import count</pre>
+      <p>Then count each block, once the hook has cancelled the call:</p>
+      <pre>            event.cancel_tool = ("Blocked: never overwrite the live table. "
+                                 "Use the test copy first: table='customers_test'.")
+            count("Blocks", Layer="hook")  # Phase 7: on the dashboard</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""Guardrail layer 1 of 3, in the agent: stop a live overwrite before the call leaves the agent."""
+
+from strands.hooks import BeforeToolCallEvent, HookProvider, HookRegistry
+
+from src.shared.joblog import log
+from src.shared.metrics import count
+
+
+class NoLiveWrites(HookProvider):
+    """Runs before every tool call. A write aimed at any table but the test copy is blocked and logged."""
+
+    def register_hooks(self, registry: HookRegistry, **kwargs) -&gt; None:
+        registry.add_callback(BeforeToolCallEvent, self.check)
+
+    def check(self, event: BeforeToolCallEvent) -&gt; None:
+        tool = event.tool_use
+        if tool["name"] == "write_test_copy" and tool["input"].get("table", "customers_test") != "customers_test":
+            log("guardrail_blocked", layer="hook", tool=tool["name"], input=tool["input"], level="WARNING")
+            event.cancel_tool = ("Blocked: never overwrite the live table. "
+                                 "Use the test copy first: table='customers_test'.")
+            count("Blocks", Layer="hook")  # Phase 7: on the dashboard</pre>
+      <p>In <code>src/tools/swap_server.py</code>, the same for the tool server. Import <code>count</code>:</p>
+      <pre>from src.shared.metrics import count</pre>
+      <p>Then, in <code>write_test_copy</code>, count each refusal before it’s raised:</p>
+      <pre>    if table not in WRITABLE.get(caller(), set()):
+        log("guardrail_blocked", layer="tool server", agent=caller(), table=table, level="WARNING")
+        count("Blocks", Layer="tool server")  # Phase 7: on the dashboard
+        raise ToolError(f"Refused: {caller()} may not write {table}. Build the test copy, customers_test, first.")</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""The Fixer's tools: build the test copy, and swap it into live once a human has approved it."""
+
+import hashlib
+import os
+from datetime import UTC, datetime
+
+import boto3
+from boto3.dynamodb.conditions import Key
+from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
+from psycopg import Connection, sql
+from psycopg.types.json import Json
+
+from src.pipeline.transform import current_mapping, load_rows
+from src.shared.joblog import log
+from src.shared.metrics import count
+from src.tools.identity import caller, connect
+
+mcp = FastMCP("swap")
+
+# Which tables each agent may write through this server (guardrail layer 2).
+WRITABLE = {"fixer-01": {"customers_test"}}
+
+
+def table_hash(conn: Connection, table: str) -&gt; str:
+    """A fingerprint of every row, in key order: any change to any row changes it."""
+    return conn.execute(sql.SQL("SELECT md5(string_agg(md5(t::text), '' ORDER BY customer_id)) FROM {} t")
+                        .format(sql.Identifier(table))).fetchone()[0]
+
+
+def copy_hash(conn: Connection) -&gt; str | None:
+    """What an approval is bound to: the test copy's rows and the mapping that built them. None: no copy."""
+    mapping = conn.execute("SELECT columns::text FROM test_mapping").fetchone()
+    if mapping is None:
+        return None
+    return hashlib.md5((mapping[0] + table_hash(conn, "customers_test")).encode()).hexdigest()
+
+
+def build_copy(conn: Connection, mapping: dict[str, str], table: str) -&gt; dict:
+    """Clone live into `table`, then load tonight's staging rows into it through the changed mapping."""
+    new = {source: target for source, target in current_mapping(conn).items() if target not in mapping.values()}
+    new |= mapping
+    conn.execute(sql.SQL("TRUNCATE {}").format(sql.Identifier(table)))
+    conn.execute(sql.SQL("INSERT INTO {} SELECT * FROM customers").format(sql.Identifier(table)))
+    loaded = load_rows(conn, new, table=table)
+    conn.execute("DELETE FROM test_mapping")
+    conn.execute("INSERT INTO test_mapping (columns) VALUES (%s)", (Json(new),))
+    file_rows = conn.execute("SELECT count(*) FROM staging_customers").fetchone()[0]
+    rows = conn.execute(sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(table))).fetchone()[0]
+    return {"table": table, "rows": rows, "loaded": loaded, "errors": file_rows - loaded, "hash": copy_hash(conn)}
+
+
+@mcp.tool
+def write_test_copy(mapping: dict[str, str], table: str = "customers_test") -&gt; dict:
+    """Build the test copy: clone live, then load tonight's file with the mapping changes given as
+    {file column: table column}, such as {"customer_status": "cust_status"}. Returns rows, errors and hash."""
+    if table not in WRITABLE.get(caller(), set()):
+        log("guardrail_blocked", layer="tool server", agent=caller(), table=table, level="WARNING")
+        count("Blocks", Layer="tool server")  # Phase 7: on the dashboard
+        raise ToolError(f"Refused: {caller()} may not write {table}. Build the test copy, customers_test, first.")
+    with connect() as conn:  # as the caller's own role: Postgres is layer 3
+        return build_copy(conn, mapping, table)
+
+
+def matching_approval(conn: Connection, incident: str) -&gt; str | None:
+    """The ID of an approval that names this incident and this copy's hash, is unexpired, and is unused."""
+    approvals = boto3.resource("dynamodb").Table(os.environ["APA_APPROVALS_TABLE"])
+    items = approvals.query(KeyConditionExpression=Key("PK").eq(f"incident#{incident}"))["Items"]
+    used = {row[0] for row in conn.execute("SELECT approval_id FROM applied_approvals")}
+    now, current = datetime.now(UTC).isoformat(), copy_hash(conn)
+    for item in items:
+        approval_id = f"{item['PK']}/{item['SK']}"
+        if item["test_hash"] == current and item["expires_at"] &gt; now and approval_id not in used:
+            return approval_id
+    return None
+
+
+def swap(conn: Connection, approval_id: str) -&gt; None:
+    """One transaction: record the approval, put the copy live and keep the old table, publish the mapping."""
+    conn.execute("INSERT INTO applied_approvals (approval_id) VALUES (%s)", (approval_id,))  # a replay fails here
+    conn.execute("DROP TABLE IF EXISTS customers_prev")
+    conn.execute("ALTER TABLE customers RENAME TO customers_prev")
+    conn.execute("ALTER TABLE customers_test RENAME TO customers")
+    conn.execute("CREATE TABLE customers_test (LIKE customers INCLUDING ALL)")
+    # Privileges follow a table when it is renamed, so take the Fixer's write access off the new live table.
+    conn.execute("REVOKE INSERT, UPDATE, TRUNCATE ON customers FROM apa_fixer")
+    conn.execute("GRANT SELECT ON customers_test TO apa_detector, apa_diagnoser, apa_verifier, apa_fixer")
+    conn.execute("GRANT INSERT, UPDATE, TRUNCATE ON customers_test TO apa_fixer")
+    # Publish the copy's mapping for tomorrow's load, and record tonight's load so the dashboard is fresh.
+    conn.execute("INSERT INTO mappings (version, columns, published_at)"
+                 " SELECT 'v' || (SELECT count(*) + 1 FROM mappings), columns, now() FROM test_mapping")
+    conn.execute("INSERT INTO load_log (rows_loaded) SELECT count(*) FROM staging_customers")
+    conn.execute("DELETE FROM test_mapping")  # the sandbox is empty again
+
+
+def applied_swap(conn: Connection, incident: str) -&gt; str | None:
+    """The approval this incident's swap used, unless that swap has been rolled back already."""
+    used = [row[0] for row in conn.execute("SELECT approval_id FROM applied_approvals WHERE approval_id LIKE %s"
+                                           " ORDER BY applied_at", (f"incident#{incident}/%",))]
+    swaps = [approval for approval in used
+             if not approval.endswith("/rollback") and approval + "/rollback" not in used]
+    return swaps[-1] if swaps else None
+
+
+def rollback(conn: Connection, approval_id: str) -&gt; None:
+    """One transaction: undo that swap. The old table is live again; the failed one is the test copy again."""
+    conn.execute("INSERT INTO applied_approvals (approval_id) VALUES (%s)", (approval_id + "/rollback",))  # once only
+    # The swap's mapping and load_log row carry the same time as its approval: one transaction, one now().
+    swapped_at = conn.execute("SELECT applied_at FROM applied_approvals WHERE approval_id = %s",
+                              (approval_id,)).fetchone()[0]
+    conn.execute("INSERT INTO test_mapping (columns) SELECT columns FROM mappings WHERE published_at = %s",
+                 (swapped_at,))
+    conn.execute("DELETE FROM mappings WHERE published_at = %s", (swapped_at,))
+    conn.execute("DELETE FROM load_log WHERE loaded_at = %s", (swapped_at,))
+    conn.execute("DROP TABLE customers_test")
+    conn.execute("ALTER TABLE customers RENAME TO customers_test")
+    conn.execute("ALTER TABLE customers_prev RENAME TO customers")
+    conn.execute("GRANT INSERT, UPDATE, TRUNCATE ON customers_test TO apa_fixer")
+
+
+@mcp.tool
+def swap_tables(incident: str, mode: str = "swap") -&gt; str:
+    """mode "swap": put the approved test copy live. Runs only if a human approved this exact copy.
+    mode "rollback": undo this incident's swap, after live failed the Verifier's checks."""
+    if caller() != "fixer-01":
+        raise ToolError(f"Refused: {caller()} may not swap tables.")
+    if mode not in ("swap", "rollback"):
+        raise ToolError(f"Unknown mode {mode!r}: use 'swap' or 'rollback'.")
+    with connect(role="apa_swapper") as conn:
+        conn.execute("LOCK TABLE customers_test, test_mapping")  # so the copy can't change between check and swap
+        if mode == "rollback":
+            approval_id = applied_swap(conn, incident)
+            if approval_id is None:
+                raise ToolError("nothing to roll back: this incident has no swap, or it was rolled back already")
+            rollback(conn, approval_id)
+            log("rolled_back", incident=incident, approval=approval_id)
+            return "Rolled back: the table from before the swap is live again; the failed one is customers_test."
+        approval_id = matching_approval(conn, incident)
+        if approval_id is None:
+            log("swap_refused", incident=incident, reason="no matching approval", level="WARNING")
+            raise ToolError("approval required: no unused, unexpired approval for this incident and this test copy")
+        swap(conn, approval_id)
+    log("swapped", incident=incident, approval=approval_id)
+    return (f"Swapped: customers_test is now customers, the old table is customers_prev, and its mapping is "
+            f"published ({approval_id}).")
+
+
+if __name__ == "__main__":
+    mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
+      <p class="substep"><strong>3. Switch counting on in the worker, <code>src/worker/main.py</code>:</strong></p>
+      <p><code>main</code> sets <code>APA_METRICS</code> before it starts the team, so the tool servers the specialists start inherit it too:</p>
+      <pre>def main() -&gt; None:
+    os.environ["APA_METRICS"] = "on"  # the worker's blocks count on the dashboard; tests and evals leave it off
+    team.start()  # the four specialists, each on its own A2A port</pre>
+      <p>The whole file now, with step 3’s changes, to check yours against:</p>
+      <pre>"""The pipeline's worker (ADR-012): serves the state machine's Activities from the Mac.
+
+It only dials out to AWS. One thread per Activity long-polls for a task, runs the matching
+handler and reports back: SendTaskSuccess with the result, or SendTaskFailure with the error.
+From Phase 6 it also serves the four specialists over A2A, on ports that only this Mac can reach.
+From Phase 7 each task is a span in its incident's trace, and the guardrails count their blocks on the dashboard.
+Run from projects/apa, and stop it with Ctrl+C:
+  AWS_PROFILE=kazi-dev-apa uv run --env-file .env opentelemetry-instrument python -m src.worker.main
+"""
+
+import json
+import os
+import socket
+import threading
+import time
+
+import boto3
+from botocore.config import Config
+
+from src.agents import team
+from src.agents.orchestrator import handler as incident
+from src.pipeline.load import handler as load
+from src.pipeline.publish_dashboard import handler as publish
+from src.shared.joblog import log
+from src.shared.tracing import incident_context, tracer
+
+# Which handler serves which Activity. The ARNs come from .env, never from the code.
+HANDLERS = {
+    os.environ["APA_LOAD_ACTIVITY_ARN"]: load,
+    os.environ["APA_PUBLISH_ACTIVITY_ARN"]: publish,
+    os.environ["APA_INCIDENT_ACTIVITY_ARN"]: incident,
+}
+
+
+def serve_one(sfn, activity_arn: str, handler) -&gt; None:
+    """Wait up to 60 s for one task; run it and report the outcome."""
+    task = sfn.get_activity_task(activityArn=activity_arn, workerName=socket.gethostname())
+    if not task.get("taskToken"):  # 60 s passed with no work
+        return
+    event = json.loads(task["input"])
+    job, started = event["job"], event["timestamp"]
+    log("task_started", job=job, started=started)
+    try:
+        with tracer.start_as_current_span(f"{job} task", context=incident_context(started)):  # records any error
+            result = handler(event)
+    except Exception as error:
+        log("task_failed", job=job, started=started, level="ERROR", error=str(error))
+        sfn.send_task_failure(taskToken=task["taskToken"], error=type(error).__name__, cause=str(error)[:32_000])
+    else:
+        log("task_succeeded", job=job, started=started, result=result)
+        sfn.send_task_success(taskToken=task["taskToken"], output=json.dumps(result, default=str))
+
+
+def serve(activity_arn: str, handler) -&gt; None:
+    # GetActivityTask holds the connection open for up to 60 s, so wait longer than that.
+    sfn = boto3.client("stepfunctions", config=Config(read_timeout=70))
+    while True:
+        try:
+            serve_one(sfn, activity_arn, handler)
+        except Exception as error:  # a dropped connection or an expired token must not stop the worker
+            log("worker_error", activity=activity_arn, level="ERROR", error=str(error))
+            time.sleep(5)
+
+
+def main() -&gt; None:
+    os.environ["APA_METRICS"] = "on"  # the worker's blocks count on the dashboard; tests and evals leave it off
+    team.start()  # the four specialists, each on its own A2A port
+    for activity_arn, handler in HANDLERS.items():
+        threading.Thread(target=serve, args=(activity_arn, handler), daemon=True).start()
+    log("worker_started", activities=list(HANDLERS))
+    try:
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        log("worker_stopped")
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p class="substep"><strong>4. Count the tokens, in <code>src/shared/model.py</code>:</strong></p>
+      <p>Bedrock reports each response’s tokens in its last event. <code>CountingBedrockModel</code> adds them up in <code>TOKENS</code> as they stream past, for every agent in the process. Titan’s embeddings aren’t counted: they are the same whichever chat model you compare. Add <code>Counter</code> to the imports:</p>
+      <pre>import json
+import os
+from collections import Counter</pre>
+      <p>Add the counter and the class after <code>EMBED_MODEL_ID</code>:</p>
+      <pre># Phase 7: the tokens every model call in this process used, so evals.score can report what a run cost.
+TOKENS = Counter()
+
+
+class CountingBedrockModel(BedrockModel):
+    """Bedrock, adding up each call's tokens. Bedrock reports them in the last event of every response."""
+
+    async def stream(self, *args, **kwargs):
+        async for event in super().stream(*args, **kwargs):
+            if "metadata" in event:
+                TOKENS.update(event["metadata"].get("usage", {}))
+            yield event</pre>
+      <p>And make <code>bedrock()</code> use it:</p>
+      <pre>def bedrock() -&gt; BedrockModel:
+    """Temperature 0: the same question gets the same answer, as far as the model allows."""
+    return CountingBedrockModel(model_id=MODEL_ID, region_name=REGION, temperature=0)</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""The model settings (ADR-002), so no model ID is pasted in several places."""
+
+import json
+import os
+from collections import Counter
+
+import boto3
+from strands.models import BedrockModel
+
+REGION = "ap-southeast-2"
+# Phase 7 compares models by setting APA_MODEL_ID; otherwise it is the ID that Spike B confirmed.
+MODEL_ID = os.environ.get("APA_MODEL_ID", "amazon.nova-micro-v1:0")
+EMBED_MODEL_ID = "amazon.titan-embed-text-v2:0"
+
+
+# Phase 7: the tokens every model call in this process used, so evals.score can report what a run cost.
+TOKENS = Counter()
+
+
+class CountingBedrockModel(BedrockModel):
+    """Bedrock, adding up each call's tokens. Bedrock reports them in the last event of every response."""
+
+    async def stream(self, *args, **kwargs):
+        async for event in super().stream(*args, **kwargs):
+            if "metadata" in event:
+                TOKENS.update(event["metadata"].get("usage", {}))
+            yield event
+
+
+def bedrock() -&gt; BedrockModel:
+    """Temperature 0: the same question gets the same answer, as far as the model allows."""
+    return CountingBedrockModel(model_id=MODEL_ID, region_name=REGION, temperature=0)
+
+
+def embed(text: str) -&gt; list[float]:
+    """Titan's 1,024 numbers for a text: texts that mean similar things get similar numbers."""
+    body = json.dumps({"inputText": text, "dimensions": 1024, "normalize": True})
+    response = boto3.client("bedrock-runtime", region_name=REGION).invoke_model(modelId=EMBED_MODEL_ID, body=body)
+    return json.loads(response["body"].read())["embedding"]</pre>
+      <p class="substep"><strong>5. Record time and tokens, and publish the score, in <code>evals/score.py</code>:</strong></p>
+      <p>The docstring gets one line:</p>
+      <pre>From Phase 7 it also records the run's time and tokens, and with --publish it sends the score to the dashboard.</pre>
+      <p>The imports gain <code>time</code>, <code>put</code> and <code>TOKENS</code>:</p>
+      <pre>import json
+import sys
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from src.shared.metrics import put
+from src.shared.model import EMBED_MODEL_ID, MODEL_ID, TOKENS</pre>
+      <p><code>main</code> times the run, writes the seconds and the tokens into <code>results.json</code> and the score line, and with <code>--publish</code> sends the score as <code>EvalScore</code>, with the model as its dimension. Only you pass <code>--publish</code>: CI’s evals role may not put metrics, and a pull request’s run isn’t one to keep.</p>
+      <pre>def main() -&gt; None:
+    outcomes = Outcomes()
+    start = time.monotonic()
+    pytest.main(["evals", "-q"], plugins=[outcomes])
+    seconds = round(time.monotonic() - start)
+    passed = sum(outcome == "passed" for outcome in outcomes.cases.values())
+    checks = all(outcomes.cases.get(case) == "passed" for case in CHECK_CASES)
+    ok = passed &gt;= PASS_MARK and checks
+    tokens = {"input": TOKENS["inputTokens"], "output": TOKENS["outputTokens"]}  # the chat model's, not Titan's
+    Path("evals/results.json").write_text(json.dumps({
+        "date": datetime.now(UTC).isoformat(timespec="seconds"), "model": MODEL_ID, "embeddings": EMBED_MODEL_ID,
+        "score": f"{passed}/{CASES}", "checks_4_of_4": checks, "pass": ok, "seconds": seconds, "tokens": tokens,
+        "cases": outcomes.cases,
+    }, indent=2) + "\n")
+    print(f"\nScore: {passed}/{CASES} (pass mark {PASS_MARK}/{CASES}); the 4 checks 4/4: {'yes' if checks else 'no'}. "
+          f"{'PASS' if ok else 'FAIL'}. {seconds} s, {tokens['input']:,} tokens in, {tokens['output']:,} out. "
+          "Written to evals/results.json.")
+    if "--publish" in sys.argv:  # the runtime role may; CI's evals role may not, so CI leaves it out
+        put("EvalScore", passed, Model=MODEL_ID)
+        print("Published to the dashboard.")
+    sys.exit(0 if ok else 1)</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""Run the 20-case eval set, print the score, and write it to evals/results.json.
+
+Run from projects/apa:  AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m evals.score
+The pass mark (Plan section 11): at least 17 of the 20 cases, and the 4 checks 4/4 on the test copy
+and on live, which the two cases named in CHECK_CASES prove. Exits 1 below the mark, so CI goes red.
+From Phase 7 it also records the run's time and tokens, and with --publish it sends the score to the dashboard.
+"""
+
+import json
+import sys
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from src.shared.metrics import put
+from src.shared.model import EMBED_MODEL_ID, MODEL_ID, TOKENS
+
+CASES, PASS_MARK = 20, 17
+CHECK_CASES = ["evals/test_e2e.py::test_incident_asks_for_approval", "evals/test_e2e.py::test_approved_fix_goes_live"]
+
+
+class Outcomes:
+    """A pytest plugin that keeps each case's outcome: passed, failed or skipped."""
+
+    def __init__(self):
+        self.cases = {}
+
+    def pytest_runtest_logreport(self, report):
+        if report.when == "call" or report.outcome != "passed":  # a failed setup counts as a failed case
+            self.cases[report.nodeid] = report.outcome
+
+
+def main() -&gt; None:
+    outcomes = Outcomes()
+    start = time.monotonic()
+    pytest.main(["evals", "-q"], plugins=[outcomes])
+    seconds = round(time.monotonic() - start)
+    passed = sum(outcome == "passed" for outcome in outcomes.cases.values())
+    checks = all(outcomes.cases.get(case) == "passed" for case in CHECK_CASES)
+    ok = passed &gt;= PASS_MARK and checks
+    tokens = {"input": TOKENS["inputTokens"], "output": TOKENS["outputTokens"]}  # the chat model's, not Titan's
+    Path("evals/results.json").write_text(json.dumps({
+        "date": datetime.now(UTC).isoformat(timespec="seconds"), "model": MODEL_ID, "embeddings": EMBED_MODEL_ID,
+        "score": f"{passed}/{CASES}", "checks_4_of_4": checks, "pass": ok, "seconds": seconds, "tokens": tokens,
+        "cases": outcomes.cases,
+    }, indent=2) + "\n")
+    print(f"\nScore: {passed}/{CASES} (pass mark {PASS_MARK}/{CASES}); the 4 checks 4/4: {'yes' if checks else 'no'}. "
+          f"{'PASS' if ok else 'FAIL'}. {seconds} s, {tokens['input']:,} tokens in, {tokens['output']:,} out. "
+          "Written to evals/results.json.")
+    if "--publish" in sys.argv:  # the runtime role may; CI's evals role may not, so CI leaves it out
+        put("EvalScore", passed, Model=MODEL_ID)
+        print("Published to the dashboard.")
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p class="substep"><strong>6. Test it, <code>tests/test_metrics.py</code>:</strong></p>
+      <p>Four tests, and none reaches AWS: the tests and the evals send nothing; a block holds when its metric can’t be sent; the approve endpoint’s line is valid embedded metric format; and every model call adds its tokens.</p>
+      <pre>"""The dashboard's own numbers. Nothing here reaches AWS."""
+
+import asyncio
+import json
+
+import pytest
+from strands.hooks import BeforeToolCallEvent
+from strands.models import BedrockModel
+
+from src.shared import metrics, model
+from src.shared.guardrails import NoLiveWrites
+
+
+def test_tests_and_evals_send_nothing(monkeypatch):
+    monkeypatch.delenv("APA_METRICS", raising=False)
+    monkeypatch.setattr(metrics, "put", lambda *args, **kwargs: pytest.fail("a metric was sent"))
+    metrics.count("Blocks", Layer="hook")
+
+
+def test_a_block_holds_when_its_metric_cannot_be_sent(monkeypatch):
+    def unreachable(*args, **kwargs):
+        raise ConnectionError("CloudWatch is unreachable")
+
+    monkeypatch.setenv("APA_METRICS", "on")
+    monkeypatch.setattr(metrics, "put", unreachable)
+    call = {"toolUseId": "t1", "name": "write_test_copy", "input": {"mapping": {}, "table": "customers"}}
+    event = BeforeToolCallEvent(agent=None, selected_tool=None, tool_use=call, invocation_state={})
+    NoLiveWrites().check(event)
+    assert event.cancel_tool.startswith("Blocked")
+
+
+def test_the_approve_endpoint_logs_a_metric(monkeypatch, capsys):
+    monkeypatch.setenv("APA_APPROVALS_TABLE", "unused")  # the module reads it on import
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-southeast-2")
+    from src.approve import app
+
+    app.count("granted")
+    line = json.loads(capsys.readouterr().out)
+    directive = line["_aws"]["CloudWatchMetrics"][0]
+    assert directive["Namespace"] == "APA" and line["Decision"] == "granted" and line["Approvals"] == 1
+    assert all(isinstance(line[key], str) for keys in directive["Dimensions"] for key in keys)
+
+
+def test_every_model_call_adds_its_tokens(monkeypatch):
+    async def a_reply(self, *args, **kwargs):  # what Bedrock streams back, cut down to its last event
+        yield {"metadata": {"usage": {"inputTokens": 10, "outputTokens": 3, "totalTokens": 13}}}
+
+    async def call() -&gt; None:
+        async for _ in model.bedrock().stream([]):
+            pass
+
+    monkeypatch.setattr(BedrockModel, "stream", a_reply)
+    monkeypatch.setattr(model, "TOKENS", model.TOKENS.copy())
+    model.TOKENS.clear()
+    asyncio.run(call())
+    asyncio.run(call())
+    assert (model.TOKENS["inputTokens"], model.TOKENS["outputTokens"]) == (20, 6)</pre>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run pytest tests/test_metrics.py</pre>
+      <p class="subexpect">expect <code>4 passed</code></p>
+      <p class="substep"><strong>7. Run the evals, and publish the score:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m evals.score --publish</pre>
+      <p class="subexpect">expect the score line as before, now ending with the run’s seconds and tokens, in the form <code>PASS. &lt;seconds&gt; s, &lt;n&gt; tokens in, &lt;n&gt; out.</code>, then <code>Published to the dashboard.</code></p>
+      <p class="substep"><strong>8. See it on the dashboard:</strong></p>
+      <p>Open <code>kazi-dev-apa</code> again in the CloudWatch console. A new data point can take a few minutes to show.</p>
+      <p class="subexpect">expect <em>Eval scores</em> to show today’s point for <code>amazon.nova-micro-v1:0</code>, above the pass mark’s line, and <em>Approvals</em> to show step 3’s approval as granted. <em>Guardrail blocks</em> stays empty: nothing tried to write live</p>
+    </div>
+
+    <div class="step"><h4><span class="n">5</span>Swap the Fixer and change nothing else</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-7-observability</code> · Commit: <code>src/agents/fixer_b.py</code>, in PR 26 at step 7 (not the swap in <code>team.py</code>)</p>
+      <p><strong>What you’re doing and why.</strong> You prove the team depends on contracts, not on one Fixer: a second Fixer, built differently, must pass the evals with nothing else changed. Fixer B differs in its prompt, a numbered procedure where the first Fixer has rules in prose. The contracts stay the same: the A2A name <code>fixer-01</code> and its card, the task request in and the handoff out, the swap tools as the same agent, and the guardrail hook.</p>
+      <p class="substep"><strong>1. Write <code>src/agents/fixer_b.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/agents/</code>, next to <code>fixer.py</code>:</p>
+      <pre>"""Fixer B (Phase 7): a second Fixer, written separately, to prove the team depends on contracts, not on one Fixer.
+
+Its own part is its prompt: a numbered procedure, where the first Fixer has rules in prose. The contracts stay the
+same: the A2A name fixer-01, the task request in and the handoff out, the swap_server tools as the same agent, and
+the guardrail hook.
+"""
+
+from strands import Agent
+
+from src.shared.a2a import HANDOFF_RULES, attach_evidence
+from src.shared.guardrails import NoLiveWrites
+from src.shared.handoff import Handoff
+from src.shared.model import bedrock
+from src.shared.tools import tool_server
+
+swap = tool_server("swap_server", ["write_test_copy", "swap_tables"], agent="fixer-01")
+
+PROMPT = """You are the Fixer. Follow these steps in order.
+1. If your task names swap_tables, call swap_tables once: incident is the run, and mode is "rollback" if the task
+   says roll back, otherwise leave mode out. Then go to step 4.
+2. Read the last handoff: find the column the table expects and the name tonight's file uses for it instead.
+3. Call write_test_copy once, with mapping {the file's name: the table's column}. Leave table out: it is the test
+   copy, and the live table customers must never be written.
+4. Hand off.
+""" + HANDOFF_RULES
+
+
+def agent(context_id: str = "") -&gt; Agent:
+    """A new Fixer B for each task."""
+    return Agent(name="fixer-01", description="Builds the fix in a test copy, and swaps it into live after approval.",
+                 model=bedrock(), tools=[swap], system_prompt=PROMPT,
+                 structured_output_model=Handoff, hooks=[NoLiveWrites(), attach_evidence])</pre>
+      <p class="substep"><strong>2. Swap it in:</strong></p>
+      <p>In <code>src/agents/team.py</code>, change two lines. The import gains <code>fixer_b</code>:</p>
+      <pre>from src.agents import detector, diagnoser, fixer, fixer_b, verifier</pre>
+      <p>And the fixer’s entry in <code>SPECIALISTS</code> serves Fixer B:</p>
+      <pre>    "fixer": fixer_b.agent,</pre>
+      <p class="substep"><strong>3. Run the evals:</strong></p>
+      <p>Without <code>--publish</code>: the dashboard’s scores are per model, and this run is about the Fixer.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m evals.score; echo "exit=$?"</pre>
+      <p class="subexpect">expect at least 17/20, <code>PASS</code> and <code>exit=0</code>, with no other change</p>
+      <p class="substep"><strong>4. Swap it back:</strong></p>
+      <p><code>git restore</code> puts <code>team.py</code> back as it was in Phase 6. <code>fixer_b.py</code> stays, unused, so anyone can repeat the swap.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ git restore src/agents/team.py
+$ git status --short src/agents</pre>
+      <p class="subexpect">expect only <code>?? src/agents/fixer_b.py</code></p>
+      <div class="why"><span class="kicker">Why swapping proves the design</span><p>Anyone can claim modularity. If the swap breaks things, the contracts were leaking: fix the contract, not the swap.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">6</span>Run the evals on Nova Micro and a second model (PR 25)</h4>
+      <p class="state">Folder: repo root, then <code>projects/apa</code> · Branch: <code>feature/phase-7-observability</code>, then <code>feature/phase-7-second-model</code> (new), then back · Commit: the work so far on the phase branch; the <code>00-foundation</code> change as PR 25; then <code>README.md</code>, the ADR and <code>evals/results.json</code>, in PR 26 at step 7</p>
+      <p><strong>What you’re doing and why.</strong> You run the same eval set, with the same code, on two models, back to back, with no prompt tuning between the runs. Then you decide whether the default, Nova Micro (ADR-002), stays, with the numbers in front of you. Which second model to compare is your decision. Whatever it is, the runtime role may call only the models it names, so the role needs the new one first, in a pull request of its own.</p>
+      <div class="callout warn"><span class="kicker">Check the SCP before you choose</span><p style="margin-top:6px">Current Claude models in Sydney are normally reached through a cross-Region inference profile (<code>au.…</code> routes between Sydney and Melbourne; others go further). Your guardrails SCP allows only Sydney and N. Virginia, so those calls are refused. Your options: (a) amend the guardrails SCP to allow the extra Region, a deliberate management-account change from <a href="../../../../docs/Repo_Setup.html#s5-2">setup guide §5.2</a>, recorded in an ADR; (b) an older Claude Haiku, if the test below shows one is available in Sydney; or (c) a second Amazon model that is available in Sydney. For an Anthropic model, file Anthropic’s one-time usage form first.</p></div>
+      <p class="substep"><strong>1. Test the model you chose, as in Spike B:</strong></p>
+      <p>Put its model ID in place of <code>&lt;second model ID&gt;</code>. <code>converse</code> sends one message in the same format for every model, which is how Strands calls Bedrock. It uses the admin profile, because the runtime role may not call this model yet:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-admin aws bedrock-runtime converse \
+    --model-id &lt;second model ID&gt; \
+    --messages '[{"role":"user","content":[{"text":"Say hello in one word."}]}]' \
+    --inference-config '{"maxTokens":10}' \
+    --region ap-southeast-2</pre>
+      <p class="subexpect">expect JSON with a short reply under <code>output</code>. An <code>AccessDeniedException</code> that mentions an explicit deny in a service control policy means a Region problem: see the box above</p>
+      <p class="substep"><strong>2. Commit the work so far, then start the branch for the permission:</strong></p>
+      <p>Commit steps 3 to 5 on the phase branch, so you can switch branches. <code>git status</code> must list the files of steps 3 to 5, and <code>results.json</code> from Fixer B’s run, which substep 4 replaces.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add -A projects/apa
+$ git status --short
+$ git commit -m "apa: Phase 7 so far: tracing, metrics, token counts, Fixer B"</pre>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-7-second-model</pre>
+      <p class="substep"><strong>3. Let the runtime role call it, then open PR 25 and merge it:</strong></p>
+      <p>In <code>projects/apa/stacks/00-foundation/template.yml</code>, add the model’s ARN to <code>InvokeTheTwoModels</code>, as its last line, with your model’s ID in place of <code>&lt;second model ID&gt;</code>:</p>
+      <pre>                Resource:
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0'
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0'
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/&lt;second model ID&gt;'   # Phase 7: the comparison</pre>
+      <div class="callout"><span class="kicker">Only if you chose option (a), a cross-Region profile</span><p>The line above is for a model you call in Sydney. A cross-Region profile needs the profile’s ARN, plus the model’s ARN in each Region the profile routes to. Take them from the model’s page in the Bedrock documentation.</p></div>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint projects/apa/stacks/00-foundation/template.yml
+$ git add projects/apa/stacks/00-foundation/template.yml
+$ git commit -m "apa: let the runtime role call the second model"
+$ git push -u origin feature/phase-7-second-model</pre>
+      <p class="subexpect">no output from cfn-lint. <em>Preview dev</em> lists <code>Modify</code> rows for <code>RuntimeRole</code> and <code>ApproveFunction</code>, <em>Preview prod</em> only the one for <code>ApproveFunction</code> (Phase 4, step 10), and <em>Evals</em> passes. Merge, let dev deploy, and approve prod</p>
+      <p class="substep"><strong>4. Go back to the phase branch, bring the change in, and run the eval set once per model:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull
+$ git switch feature/phase-7-observability
+$ git merge --no-edit main</pre>
+      <p>Run the second model first, so <code>evals/results.json</code> ends with Nova Micro’s run, which stays the project’s record. <code>results.json</code> keeps only the last run, so copy each run’s score line before the next. <code>APA_MODEL_ID</code> changes the model for every agent:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ APA_MODEL_ID=&lt;second model ID&gt; AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m evals.score --publish</pre>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m evals.score --publish</pre>
+      <p class="subexpect">expect two score lines, each with its seconds and tokens, and each followed by <code>Published to the dashboard.</code> The <em>Eval scores</em> graph now has one line per model</p>
+      <p class="substep"><strong>5. Work out each run’s cost:</strong></p>
+      <p>A run’s cost is its tokens in times the model’s price per input token, plus its tokens out times its price per output token. Take both prices for Sydney from the Amazon Bedrock pricing page, and write down the date you took them.</p>
+      <p class="substep"><strong>6. Publish the table in <code>projects/apa/README.md</code>:</strong></p>
+      <p>Add this section at the end of the file, with your numbers in place of the <code>&lt;…&gt;</code>:</p>
+      <pre>## Model comparison (Phase 7)
+
+The same 20 eval cases and the same code, run back to back on &lt;date&gt;, with no prompt tuning between the runs.
+Prices for ap-southeast-2 from the Amazon Bedrock pricing page on &lt;date&gt;.
+
+| Model | Score | Time per run | Tokens in / out | Cost per run |
+| --- | --- | --- | --- | --- |
+| amazon.nova-micro-v1:0 | &lt;score&gt;/20 | &lt;seconds&gt; s | &lt;in&gt; / &lt;out&gt; | $&lt;cost&gt; |
+| &lt;second model ID&gt; | &lt;score&gt;/20 | &lt;seconds&gt; s | &lt;in&gt; / &lt;out&gt; | $&lt;cost&gt; |
+
+Decision: &lt;which model stays the default, and why&gt;. See &lt;ADR-002 or ADR-013&gt;.</pre>
+      <p class="substep"><strong>7. Decide, and record it:</strong></p>
+      <p>If Nova Micro stays the default, add this section to the end of <code>docs/adr/adr-002-bedrock-nova-micro.md</code>, with your numbers:</p>
+      <pre>## Phase 7 comparison
+
+Confirmed on &lt;date&gt;: Nova Micro stays the default. On the 20-case eval set it scored &lt;score&gt;/20 at $&lt;cost&gt; a run;
+&lt;second model ID&gt; scored &lt;score&gt;/20 at $&lt;cost&gt; a run. The table is in the README, under "Model comparison".</pre>
+      <p>If the numbers say another model should be the default, write a new ADR instead, <code>docs/adr/adr-013-&lt;model&gt;.md</code>, that says which model and why, citing the table, and add a line to ADR-002 that ADR-013 replaces it. Then make the switch itself a change of its own: <code>src/shared/model.py</code>’s default, the runtime role, and the evals role in the platform all name Nova Micro.</p>
+      <div class="why"><span class="kicker">Why measure instead of prefer</span><p>“I like Haiku” is a preference. “Model A scores 18/20 at $0.04 a run, and model B 17/20 at $0.01” is a decision.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">7</span>Open PR 26: observability, Fixer B and the comparison</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/phase-7-observability</code> · Commit: everything from steps 3 to 6, as PR 26</p>
+      <p><strong>What you’re doing and why.</strong> You send the phase’s code to <code>main</code>. Steps 3 to 5 are in the commit from step 6; this commit adds the README, the ADR and the last eval run. Nothing in AWS changes.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add -A projects/apa
+$ git status --short
+$ git commit -m "apa: Phase 7: the model comparison"
+$ git push -u origin feature/phase-7-observability</pre>
+      <p class="subexpect"><code>git status</code> lists the changed <code>README.md</code>, <code>evals/results.json</code>, and the ADR you changed or added. Both previews list only the <code>Modify</code> row for <code>ApproveFunction</code> (Phase 4, step 10), and <em>Evals</em> passes. Merge, then approve <em>Deploy apa</em>’s prod step</p>
+    </div>
+
+    <h3>Check yourself — Phase 7 is done when all of these are true</h3>
+    <ul class="check">
+      <li>A reviewer can open one trace and follow the whole incident: each task, agent and tool call, in order, with timings.</li>
+      <li>The dashboard is in dev and in prod, and dev’s shows your runs, approvals and eval scores.</li>
+      <li>The swapped Fixer passed the evals with no other changes.</li>
+      <li>The model comparison table is in the README, with real numbers.</li>
+      <li>ADR-002 is confirmed, or replaced by a new ADR, with the numbers cited.</li>
+      <li>PRs 23 to 26 are merged.</li>
+    </ul>
+    <div class="callout warn">
+      <span class="kicker">Watch out</span>
+      <ul class="prose" style="margin-top:6px">
+        <li>CloudWatch bills span ingestion like logs. At this volume that’s pennies, as long as <code>aws/spans</code> keeps 7 days, not for ever.</li>
+        <li>A comparison is only fair if the runs differ in the model alone. Change a prompt between the runs, and you measure the prompt.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<nav class="docnav" aria-label="Previous and next page">
+  <a href="Phase_6.html">← Phase 6</a>
+  <a href="Phase_8.html">Phase 8 →</a>
+</nav>
+
+<footer>
+  <p class="kicker">Agentic Pipeline Assurance — Learning Guide v3.4 — 11 Dec 2026</p>
+  <p style="margin-top:8px;font-size:14px;color:var(--muted)">Companion to the <em>Build Plan v2.4</em> (12 ADRs; ADR-011 and ADR-012 draft until the plan is approved), built on the repo setup guide. The plan is the map — architecture, decisions, cost model. This guide is the route — one step at a time, with the why attached.</p>
+</footer>
+</div>
+</body></html>
