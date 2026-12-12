@@ -61,8 +61,8 @@ Every gap like that is written down in [accepted risks](docs/accepted-risks.md),
 
 Two guides, in this order. Nothing in them builds itself: every step says what to do, why, and how to know it worked, and you type every command.
 
-1. **[The setup guide](docs/Agentic_AI_Pipeline/0_Repo_Setup.html) builds the platform.** Three accounts, single sign-on, guardrails, the budget brake, and your first pull request deploying to prod. Do sections 2 to 8 in order. It costs close to nothing: Organizations, Identity Center, SCPs and CloudFormation are free, and the buckets and audit logs cost cents a month.
-2. **[The learning guide](docs/Agentic_AI_Pipeline/3_Guide_Agentic_AI_Pipeline.html) builds APA on top**, one phase at a time. Allow about 20 weeks at 2 to 3 hours a week, and about $1 to $3 a month while you build, mostly in Bedrock tokens. The [build plan](docs/Agentic_AI_Pipeline/2_Plan_Agentic_AI_Pipeline.html) beside it explains every decision.
+1. **[The setup guide](docs/Repo_Setup.html) builds the platform.** Three accounts, single sign-on, guardrails, the budget brake, and your first pull request deploying to prod. Do sections 2 to 8 in order. It costs close to nothing: Organizations, Identity Center, SCPs and CloudFormation are free, and the buckets and audit logs cost cents a month.
+2. **[The learning guide](projects/apa/docs/3_Guide_Agentic_AI_Pipeline.html) builds APA on top**, one phase at a time. Allow about 20 weeks at 2 to 3 hours a week, and about $1 to $3 a month while you build, mostly in Bedrock tokens. The [build plan](projects/apa/docs/2_Plan_Agentic_AI_Pipeline.html) beside it explains every decision.
 
 - **What you need:** a Mac (the setup guide also works in WSL2 on Windows), a GitHub account, a password manager and an email inbox for the AWS accounts.
 - **How to open them:** GitHub shows `.html` files as code, so clone the repo and open the guides in your browser. The setup guide remembers which steps you've ticked off, and once you type in your own account IDs, every command on the page uses them.
@@ -183,7 +183,7 @@ You get one email with the evidence. Nothing changes in live until you approve i
 
 #### What you'll learn
 
-You build APA one agent at a time, and each phase teaches what that agent needs. Every one of the 20 agentic AI concepts in the [build plan](docs/Agentic_AI_Pipeline/2_Plan_Agentic_AI_Pipeline.html) gets code and a test that proves it works. A concept with no test doesn't count.
+You build APA one agent at a time, and each phase teaches what that agent needs. Every one of the 20 agentic AI concepts in the [build plan](projects/apa/docs/2_Plan_Agentic_AI_Pipeline.html) gets code and a test that proves it works. A concept with no test doesn't count.
 
 | Phase | What you build | What you learn | Weeks |
 |:--:|:--|:--|:--:|
@@ -201,7 +201,7 @@ Each phase ends with a gate, a short checklist that has to pass before the next 
 
 **Where it runs.** While you build (phases 1 to 7), the agents and the database run on your Mac and use real AWS services: Step Functions, Bedrock, S3 and DynamoDB. Phase 8 deploys the same code as Lambda functions for a one-day cloud demo, then switches it all off again. The whole build stays inside the platform's $5 monthly budget.
 
-**Where it's at.** Phase 0 is under way. The [architecture](docs/Agentic_AI_Pipeline/1_Architecture_Agentic_AI_Pipeline.html), [build plan](docs/Agentic_AI_Pipeline/2_Plan_Agentic_AI_Pipeline.html) and [learning guide](docs/Agentic_AI_Pipeline/3_Guide_Agentic_AI_Pipeline.html) are written, and the code lands one gated phase at a time.
+**Where it's at.** Phase 0 is under way. The [architecture](projects/apa/docs/1_Architecture_Agentic_AI_Pipeline.html), [build plan](projects/apa/docs/2_Plan_Agentic_AI_Pipeline.html) and [learning guide](projects/apa/docs/3_Guide_Agentic_AI_Pipeline.html) are written, and the code lands one gated phase at a time.
 
 ## Where things live
 
@@ -230,10 +230,10 @@ Stacks deploy in folder order, so `00-foundation` goes before `01-pipeline`. Eve
 
 | Document | Read it when |
 |:--|:--|
-| [Setup guide](docs/Agentic_AI_Pipeline/0_Repo_Setup.html) | You want to build the platform yourself, from scratch |
-| [APA learning guide](docs/Agentic_AI_Pipeline/3_Guide_Agentic_AI_Pipeline.html) | You're building the agents, one phase at a time |
-| [APA build plan](docs/Agentic_AI_Pipeline/2_Plan_Agentic_AI_Pipeline.html) | You want APA's decisions, costs and risks, and the map of all 20 concepts |
-| [APA architecture](docs/Agentic_AI_Pipeline/1_Architecture_Agentic_AI_Pipeline.html) | You want the whole agent system on one page |
+| [Setup guide](docs/Repo_Setup.html) | You want to build the platform yourself, from scratch |
+| [APA learning guide](projects/apa/docs/3_Guide_Agentic_AI_Pipeline.html) | You're building the agents, one phase at a time |
+| [APA build plan](projects/apa/docs/2_Plan_Agentic_AI_Pipeline.html) | You want APA's decisions, costs and risks, and the map of all 20 concepts |
+| [APA architecture](projects/apa/docs/1_Architecture_Agentic_AI_Pipeline.html) | You want the whole agent system on one page |
 | [Decisions](docs/decisions.md) | You're wondering why the platform is built this way, or whether a choice is due a rethink |
 | [Accepted risks](docs/accepted-risks.md) | You're about to add a collaborator, real data, or more spend |
 | [Runbooks](docs/runbooks.md) | You're about to change something or add a project, a deploy fails, the brake fires, or it's time for the regular chores |
