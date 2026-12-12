@@ -222,6 +222,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
   </nav>
   <nav class="docnav" aria-label="Learning guide pages">
     <a href="Overview.html">Overview</a>
+    <a href="permissions-widening.html">Permissions widening</a>
     <a href="Phase_0.html">Phase 0</a>
     <a href="Phase_1.html">Phase 1</a>
     <a href="Phase_2.html">Phase 2</a>
@@ -258,7 +259,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       <p style="margin-top:8px">Merge each pull request before you start the next. Steps 3 to 5 work on one branch, <code>feature/phase-8-ship</code>, which step 5 sends as PR 29. Steps 7 and 8 work on <code>feature/phase-8-docs</code>.</p>
     </div>
 
-    <div class="step"><h4><span class="n">1</span>Let the pipeline create a database, its password and a network (PR 27, a platform change)</h4>
+    <div class="step" id="p8-s1"><h4><span class="n">1</span>Let the pipeline create a database, its password and a network (PR 27, a platform change)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/platform-rds-vpc</code> (new) · Commit: yes, as PR 27</p>
       <p><strong>What you’re doing and why.</strong> Step 5’s stack creates an RDS database, the secret RDS keeps its password in, and a network for the functions: a VPC, subnets, a NAT gateway and security groups. The service role may create none of those yet. Lambda functions in a VPC have no public IP, so to reach Bedrock, Secrets Manager and CloudWatch they need a way out: a NAT gateway, at about $0.059 an hour in Sydney, roughly $42 a month if forgotten. The demo uses one and removes it the same day (ADR-004, Plan §10). A default VPC doesn’t help: its subnets are public, and a function there still has no public IP. The functions’ own role needs no platform change: stacks may already create roles that carry the boundary, and attach AWS’s managed policies to them.</p>
       <p class="substep"><strong>1. Start a branch and add the statements to the service role:</strong></p>
@@ -390,11 +391,11 @@ $ git commit -m "platform: let the pipeline create the APA demo's database and n
 $ git push -u origin feature/platform-rds-vpc</pre>
       <p>Open the pull request and merge it. Merging deploys nothing.</p>
       <p class="substep"><strong>3. Deploy it by hand in dev and prod:</strong></p>
-      <p>Follow step 4 of the widening procedure near the top of this guide.</p>
+      <p>Follow <a href="permissions-widening.html#widen-s4">step 4 of the widening procedure</a>.</p>
       <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>
     </div>
 
-    <div class="step"><h4><span class="n">2</span>Build the functions’ code in the pipeline (PR 28, a platform change)</h4>
+    <div class="step" id="p8-s2"><h4><span class="n">2</span>Build the functions’ code in the pipeline (PR 28, a platform change)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/platform-build-step</code> (new) · Commit: <code>projects/apa/build.sh</code> and the two workflows, as PR 28</p>
       <p><strong>What you’re doing and why.</strong> Until now every Lambda function was plain Python, with nothing to install. Phase 8’s functions import Strands, FastMCP, psycopg and pydantic, which the Lambda runtime doesn’t have, and the pipeline’s packaging only zips what is already in a folder. So the pipeline gets one more step: before it packages anything, it runs the project’s own <code>build.sh</code>, which fills a folder with the code and its dependencies. The rules for it: wheels only, from the reviewed lockfile, and before any AWS credentials exist.</p>
       <p class="substep"><strong>1. Start a branch:</strong></p>
@@ -469,11 +470,11 @@ $ git add .github/workflows/deploy-project.yml .github/workflows/pr-validate.yml
 $ git status --short
 $ git commit -m "platform: build project code before deploying it"
 $ git push -u origin feature/platform-build-step</pre>
-      <p class="subexpect">the pull request changes <code>.github/</code>, so it previews every project, and <em>Evals</em> runs. Each preview’s log shows <code>build.sh</code>’s output in the new step, and both previews list only the <code>Modify</code> row for <code>ApproveFunction</code> (Phase 4, step 10). Merge it. Merging runs <em>Deploy apa</em> and <em>Deploy sample</em> once each: approve their prod steps</p>
+      <p class="subexpect">the pull request changes <code>.github/</code>, so it previews every project, and <em>Evals</em> runs. Each preview’s log shows <code>build.sh</code>’s output in the new step, and both previews list only the <code>Modify</code> row for <code>ApproveFunction</code> (<a href="Phase_4.html#p4-s10">Phase 4, step 10</a>). Merge it. Merging runs <em>Deploy apa</em> and <em>Deploy sample</em> once each: approve their prod steps</p>
       <div class="why"><span class="kicker">Why build before the sign-in</span><p>The build downloads code written by strangers. Wheels only, each checked against its hash in your lockfile, means none of that code runs while it installs. Building before the sign-in means no AWS credentials exist yet while it runs. You need both, because the job itself is allowed to sign in to AWS.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">3</span>Let the code tell where it runs</h4>
+    <div class="step" id="p8-s3"><h4><span class="n">3</span>Let the code tell where it runs</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-8-ship</code> (new) · Commit: the six changed files and <code>scripts/rds.sql</code>, in PR 29 at step 5</p>
       <p><strong>What you’re doing and why.</strong> In Lambda, four things differ from your Mac, and the code must notice each one. The disk is read-only. Each job is its own function, and CloudWatch Logs keeps what it prints. The database is RDS, which the tools login signs in to with IAM, not a password. And the four specialists run in the incident function, beside the Orchestrator, where nothing serves A2A. Lambda sets <code>AWS_LAMBDA_FUNCTION_NAME</code> in every function, and your Mac never does, so one flag, <code>IN_LAMBDA</code>, tells the code where it is.</p>
       <p class="substep"><strong>1. Start the phase’s branch:</strong></p>
@@ -927,7 +928,7 @@ def approval_email(run: str, diagnosis: str, copy: dict, checks: dict) -&gt; str
             f"{os.environ['APA_APPROVE_URL']}?incident={run}&amp;hash={copy['hash']}&amp;token=")</pre>
     </div>
 
-    <div class="step"><h4><span class="n">4</span>Give the worker and Lambda one way to run a task</h4>
+    <div class="step" id="p8-s4"><h4><span class="n">4</span>Give the worker and Lambda one way to run a task</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-8-ship</code> · Commit: <code>src/worker/task.py</code>, <code>src/worker/cloud.py</code>, the worker’s, the seeder’s and the evals’ changes, and <code>tests/test_cloud.py</code>, in PR 29 at step 5</p>
       <p><strong>What you’re doing and why.</strong> On demo day, Lambda takes the worker’s place: Step Functions invokes a function instead of queueing an Activity task, and the function returns the result the worker would have sent back. Both must run a task the same way: logged, traced, and with its error logged where the Detector looks for it. So that part moves out of the worker into <code>src/worker/task.py</code>, and both use it. Then you write the functions’ entry points, and give the seeder a way to load RDS.</p>
       <p class="substep"><strong>1. Write <code>src/worker/task.py</code>:</strong></p>
@@ -1427,7 +1428,7 @@ $ uv run --env-file .env pytest</pre>
       <div class="why"><span class="kicker">Why the same handlers</span><p>Job and timestamp in, result out: Phase 1’s contract is why Lambda can take the worker’s place with a change to who runs each task, not a rewrite. The only new code tells the old code where it runs.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">5</span>Build the cloud stack, switched off (PR 29)</h4>
+    <div class="step" id="p8-s5"><h4><span class="n">5</span>Build the cloud stack, switched off (PR 29)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/phase-8-ship</code> · Commit: the three <code>08-ship</code> files, the <code>01-pipeline</code> and <code>00-foundation</code> changes, and steps 3 and 4, as PR 29</p>
       <p><strong>What you’re doing and why.</strong> One new stack holds everything the demo needs: the network, the database, the functions and their role. Every one of its resources carries a condition on one switch, <code>EnableDemo</code>, which stays <code>false</code> in prod always, and in dev on every day but demo day. In <code>01-pipeline</code> the same switch decides who runs each task: an Activity for your Mac’s worker, or a Lambda function. The <code>00-foundation</code> change lets you start the bootstrap function. This pull request ships it all switched off, so it creates nothing that costs money, and demo day only changes a value.</p>
       <p class="substep"><strong>1. Write the stack, one piece at a time:</strong></p>
@@ -2945,11 +2946,11 @@ $ git push -u origin feature/phase-8-ship</pre>
       <p class="subexpect">no output from cfn-lint, then <code>kazi-dev-apa-ship</code>. <em>Preview dev</em> lists the new stack <code>kazi-dev-apa-ship</code> with one <code>Add</code> row, for <code>Placeholder</code>, and <code>Modify</code> rows in the pipeline and foundation stacks, and for <code>ApproveFunction</code>. Nothing for the network, the database or the functions: <code>EnableDemo</code> is <code>false</code>. <em>Preview prod</em> lists the same, without the runtime role, which prod doesn’t have. <em>Evals</em> passes. Merge, let dev deploy, and approve prod</p>
     </div>
 
-    <div class="step"><h4><span class="n">6</span>Demo day: switch it on, run the incident in the cloud, switch it off (PR 30 and PR 31)</h4>
+    <div class="step" id="p8-s6"><h4><span class="n">6</span>Demo day: switch it on, run the incident in the cloud, switch it off (PR 30 and PR 31)</h4>
       <p class="state">Folder: repo root, then <code>projects/apa</code> · Branch: <code>feature/demo-on</code> (new), then <code>feature/demo-off</code> (new) · Commit: the two <code>dev.json</code> files, as PR 30, then again as PR 31</p>
       <p><strong>What you’re doing and why.</strong> You switch the demo on in dev, run the seeded incident once in AWS, with no worker on your Mac, and record it. Then you switch it off, the same day. Both switches are pull requests, so removing the demo is as reviewed and repeatable as creating it. Keep a few hours free: switching on and off can take most of an hour each, mostly for the database and the network.</p>
       <p class="substep"><strong>1. Check the month’s spend first:</strong></p>
-      <p>Run the Cost Explorer command from Appendix B, with this month’s dates. The demo adds about $2, and the budget brake freezes dev and prod at $5 of actual spend. If the month is already above $2.50, wait for the next month, or raise the budget for this month only, set it back afterwards, and write it in the retrospective. The budget is in the management account’s console: <em>Billing and Cost Management</em>, then <em>Budgets</em>, then <code>kazi-monthly</code>, then <em>Edit</em>.</p>
+      <p>Run the Cost Explorer command from <a href="Appendix.html#cheat-h">Appendix B</a>, with this month’s dates. The demo adds about $2, and the budget brake freezes dev and prod at $5 of actual spend. If the month is already above $2.50, wait for the next month, or raise the budget for this month only, set it back afterwards, and write it in the retrospective. The budget is in the management account’s console: <em>Billing and Cost Management</em>, then <em>Budgets</em>, then <code>kazi-monthly</code>, then <em>Edit</em>.</p>
       <p class="substep"><strong>2. Switch the demo on (PR 30):</strong></p>
       <pre>$ cd ~/dev/aws-workbench
 $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/demo-on</pre>
@@ -3008,7 +3009,7 @@ $ aws ec2 describe-vpcs --filters Name=tag:Name,Values=kazi-dev-apa --query "Vpc
       <div class="why"><span class="kicker">Why one day, and why a switch</span><p>The demo proves the system runs against a managed database, which is what a reviewer expects. Removing it the same day proves you understand the cost model, and doing it through a reviewed pull request makes the removal as repeatable as the creation. Because the stack already existed, switched off, a failed switch-on rolls back to the placeholder, and nothing is left half made.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">7</span>Write the README a stranger can follow</h4>
+    <div class="step" id="p8-s7"><h4><span class="n">7</span>Write the README a stranger can follow</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-8-docs</code> (new) · Commit: <code>README.md</code> and <code>docs/img/</code>, in PR 32 at step 8</p>
       <p><strong>What you’re doing and why.</strong> The README is for someone who knows nothing about the project and has ten minutes. You rewrite it from the top: what it is, how it works, how to run it on their own machine, the eval results and the model comparison, what it looked like in the cloud, and what it cost.</p>
       <p class="substep"><strong>1. Start the branch:</strong></p>
@@ -3017,7 +3018,7 @@ $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-8-d
       <p class="substep"><strong>2. Get the video and the pictures ready:</strong></p>
       <ul class="prose">
         <li>Cut step 6’s recording to 3 to 5 minutes: the failed load, the agents working, the approval email, the swap, and the page turning fresh. Put it where anyone can play it, and keep its link.</li>
-        <li>Take a screenshot of one incident’s trace and save it as <code>projects/apa/docs/img/trace.png</code>. It comes from a run on your Mac: in the cloud, X-Ray shows each function’s run but not the agents’ spans, which only the worker sends. Transaction Search keeps spans for 7 days, so if Phase 7’s trace is older, do Phase 7 step 3’s traced run again first.</li>
+        <li>Take a screenshot of one incident’s trace and save it as <code>projects/apa/docs/img/trace.png</code>. It comes from a run on your Mac: in the cloud, X-Ray shows each function’s run but not the agents’ spans, which only the worker sends. Transaction Search keeps spans for 7 days, so if Phase 7’s trace is older, do <a href="Phase_7.html#p7-s3">Phase 7 step 3</a>’s traced run again first.</li>
         <li>Take a screenshot of the dashboard <code>kazi-dev-apa</code> and save it as <code>projects/apa/docs/img/dashboard.png</code>.</li>
         <li>Take a screenshot of the month’s spend in Cost Explorer, in the management account, and save it as <code>projects/apa/docs/img/cost.png</code>.</li>
       </ul>
@@ -3140,7 +3141,7 @@ A budget stops dev and prod at $5 of actual spend in a month.
       <p>Ask someone, or pretend, rigorously, to follow it cold, on a machine that has never run the project. Every place they get stuck is a README bug: fix it in the README, not in a message to them.</p>
     </div>
 
-    <div class="step"><h4><span class="n">8</span>Write the retrospective, and open PR 32</h4>
+    <div class="step" id="p8-s8"><h4><span class="n">8</span>Write the retrospective, and open PR 32</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/phase-8-docs</code> · Commit: <code>README.md</code>, <code>docs/img/</code>, <code>docs/retrospective.md</code> and any ADR you changed, as PR 32</p>
       <p><strong>What you’re doing and why.</strong> The retrospective is one page: what broke, what you re-decided, and what you’d do differently. It is the most believable part of any portfolio. You also make sure the ADRs say what you built, and that the repo is clean, before the final pull request.</p>
       <p class="substep"><strong>1. Write <code>projects/apa/docs/retrospective.md</code>:</strong></p>
@@ -3192,7 +3193,7 @@ $ git push -u origin feature/phase-8-docs</pre>
       <p class="subexpect"><code>git status</code> lists <code>README.md</code>, the three pictures, <code>docs/retrospective.md</code> and any ADR you changed. The pictures count as a change to this project, so both previews list only the <code>Modify</code> row for <code>ApproveFunction</code>, and <em>Evals</em> runs. Every changed file is Markdown or under <code>docs/</code>, so merging deploys nothing</p>
     </div>
 
-    <div class="step"><h4><span class="n">9</span>Tag the result, and decide what stays</h4>
+    <div class="step" id="p8-s9"><h4><span class="n">9</span>Tag the result, and decide what stays</h4>
       <p class="state">Folder: repo root · Branch: <code>main</code> · Commit: none (a tag)</p>
       <p><strong>What you’re doing and why.</strong> After demo day nothing recurring costs money: idle functions, on-demand DynamoDB and a few MB in S3 are free or pennies, the schedule is off, <code>EnableDemo</code> is <code>false</code> everywhere, and the database’s snapshot costs a few cents a month until you delete it. That is the normal end state: the project stays deployed and idle, and the repo stays complete. You tag it, so anyone can find this exact version.</p>
       <p class="substep"><strong>1. Tag the merged commit:</strong></p>

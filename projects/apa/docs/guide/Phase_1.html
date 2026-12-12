@@ -222,6 +222,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
   </nav>
   <nav class="docnav" aria-label="Learning guide pages">
     <a href="Overview.html">Overview</a>
+    <a href="permissions-widening.html">Permissions widening</a>
     <a href="Phase_0.html">Phase 0</a>
     <a href="Phase_1.html" aria-current="page">Phase 1</a>
     <a href="Phase_2.html">Phase 2</a>
@@ -264,9 +265,9 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       <p style="margin-top:8px">Merge each pull request before you start the next. Steps 3 to 7 work on one branch, <code>feature/phase-1-pipeline</code>, which step 8 sends as one pull request.</p>
     </div>
 
-    <div class="step"><h4><span class="n">1</span>Let the pipeline create the schedule (PR 5, a platform change)</h4>
+    <div class="step" id="p1-s1"><h4><span class="n">1</span>Let the pipeline create the schedule (PR 5, a platform change)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/platform-scheduler</code> (new) · Commit: yes, as PR 5</p>
-      <p><strong>What you’re doing and why.</strong> Step 2 creates a schedule with <strong>EventBridge Scheduler</strong>, the AWS service that starts something at a set time: here, the pipeline at 02:00 each night. The pipeline’s service role may not create schedules yet, so you add that permission in a pull request of its own and deploy it yourself, as you did for Lambda, logs and Step Functions in Phase 0 step 9.</p>
+      <p><strong>What you’re doing and why.</strong> Step 2 creates a schedule with <strong>EventBridge Scheduler</strong>, the AWS service that starts something at a set time: here, the pipeline at 02:00 each night. The pipeline’s service role may not create schedules yet, so you add that permission in a pull request of its own and deploy it yourself, as you did for Lambda, logs and Step Functions in <a href="Phase_0.html#p0-s9">Phase 0 step 9</a>.</p>
       <ul class="prose">
         <li>Everything else step 2 creates is already allowed: S3 buckets from the start, and Step Functions since Phase 0.</li>
         <li>The schedule starts the state machine through a role of its own. That needs nothing new: the platform already lets stacks create roles named <code>kazi-&lt;env&gt;-…</code> that carry the permissions boundary.</li>
@@ -291,11 +292,11 @@ $ git commit -m "platform: let the pipeline create EventBridge schedules"
 $ git push -u origin feature/platform-scheduler</pre>
       <p>Open the pull request and merge it. It changes <code>bootstrap/</code>, so its previews check every project, and merging deploys nothing.</p>
       <p class="substep"><strong>3. Deploy it by hand in dev and prod:</strong></p>
-      <p>Follow step 4 of the widening procedure near the top of this guide. It updates <code>main</code>, signs you in and deploys the platform stack <code>kazi-pipeline-identity</code> with your admin profiles, dev first.</p>
+      <p>Follow <a href="permissions-widening.html#widen-s4">step 4 of the widening procedure</a>. It updates <code>main</code>, signs you in and deploys the platform stack <code>kazi-pipeline-identity</code> with your admin profiles, dev first.</p>
       <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>
     </div>
 
-    <div class="step"><h4><span class="n">2</span>Build the pipeline stack: raw bucket, Activities, state machine, schedule (PR 6)</h4>
+    <div class="step" id="p1-s2"><h4><span class="n">2</span>Build the pipeline stack: raw bucket, Activities, state machine, schedule (PR 6)</h4>
       <p class="state">Folder: repo root, then <code>projects/apa</code> for <code>.env</code> · Branch: <code>feature/phase-1-stack</code> (new) · Commit: the stack files, as PR 6 (never <code>.env</code>)</p>
       <p><strong>What you’re doing and why.</strong> You create the pipeline’s AWS side as a new stack, <code>01-pipeline</code>, in a pull request of its own. It goes first, so the code you write in steps 3 to 7 has something real in AWS to talk to. Like <code>00-foundation</code>, the stack is a folder, <code>projects/apa/stacks/01-pipeline/</code>, with three files: <code>template.yml</code> for the resources, and <code>dev.json</code> and <code>prod.json</code> for the values in each account. It holds:</p>
       <ul class="prose">
@@ -851,7 +852,7 @@ $ git push -u origin feature/phase-1-stack</pre>
       <p>First print the new stack’s outputs in dev, with your read-only profile:</p>
       <pre>$ aws cloudformation describe-stacks --stack-name kazi-dev-apa-pipeline --query "Stacks[0].Outputs" --output table --region ap-southeast-2 --profile kazi-dev-readonly</pre>
       <p class="subexpect">expect a table with four outputs: <code>RawBucketName</code>, <code>LoadActivityArn</code>, <code>PublishActivityArn</code> and <code>StateMachineArn</code></p>
-      <p>Then write the file. <code>DATABASE_URL</code> is your local Postgres from Phase 0 step 3, with the user, password and database from <code>docker-compose.yml</code>. The other three lines are outputs from the table, and yours must match them:</p>
+      <p>Then write the file. <code>DATABASE_URL</code> is your local Postgres from <a href="Phase_0.html#p0-s3">Phase 0 step 3</a>, with the user, password and database from <code>docker-compose.yml</code>. The other three lines are outputs from the table, and yours must match them:</p>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
 $ cat &gt; .env &lt;&lt;'ENV'
 DATABASE_URL=postgresql://apa:apa-dev-only@localhost:5432/assurance
@@ -866,7 +867,7 @@ $ git check-ignore -v .env</pre>
       <div class="why"><span class="kicker">Why a cloud state machine for code on a laptop</span><p>Term 1, the first of the project’s 20 terms, is proven by “an execution you can open in the console”. A state machine makes the pipeline visible: you see which step failed, with its input and output. And the worker only dials out, so no inbound port to your Mac is ever opened.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">3</span>Write the seeder: 1.2M synthetic customers</h4>
+    <div class="step" id="p1-s3"><h4><span class="n">3</span>Write the seeder: 1.2M synthetic customers</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-1-pipeline</code> (new) · Commit: <code>schema.sql</code>, <code>seed_incident.py</code> and the faker change, in PR 7 at step 8</p>
       <p><strong>What you’re doing and why.</strong> You write the seeder, the script that makes the data the pipeline works on. It fills your local Postgres <code>customers</code> table with about 1.2 million made-up customers over 3 years, and writes tonight’s delta file to the raw bucket. A delta file holds only the rows that are new since the last load, as a real source system would send. Every row is synthetic: real customer data never enters a learning project.</p>
       <p class="substep"><strong>1. Start the phase’s branch and add faker:</strong></p>
@@ -1150,7 +1151,7 @@ $ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*), min
       <div class="why"><span class="kicker">Why 1.2M rows</span><p>Big enough that slow approaches hurt, which is how you learn to care about batching. 100 rows would teach nothing about scale.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">4</span>Write the load handler: ingest, then transform</h4>
+    <div class="step" id="p1-s4"><h4><span class="n">4</span>Write the load handler: ingest, then transform</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-1-pipeline</code> · Commit: <code>joblog.py</code> and the three files in <code>src/pipeline/</code>, in PR 7 at step 8</p>
       <p><strong>What you’re doing and why.</strong> You write the code that does the nightly load, in two parts. <strong>Ingest</strong> copies tonight’s file into a staging table, a holding table where rows wait before they reach the real one. <strong>Transform</strong> moves them from staging into <code>customers</code>, through the current column mapping. A handler, the one function the worker calls to run a job, does both. In Phase 8 Lambda runs the same handler, so it knows nothing about the worker or your Mac.</p>
       <p class="substep"><strong>1. Write the job log, <code>src/shared/joblog.py</code>:</strong></p>
@@ -1411,7 +1412,7 @@ $ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM
       <div class="why"><span class="kicker">Why fail loudly</span><p>A transform that silently skips bad rows produces a table that <em>looks</em> fine and is wrong. Failing loudly, with exact column names, is what makes the system diagnosable.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">5</span>Write the publisher: the tiny dashboard</h4>
+    <div class="step" id="p1-s5"><h4><span class="n">5</span>Write the publisher: the tiny dashboard</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-1-pipeline</code> · Commit: <code>publish_dashboard.py</code> and one line in <code>.gitignore</code>, in PR 7 at step 8</p>
       <p><strong>What you’re doing and why.</strong> You write the publisher, which builds the dashboard: a static web page that says whether the data is fresh or stale. A static page can’t query Postgres, so the publisher does the reading and writes the numbers into the page. The worker runs it as the Publish task after every load, good or failed, so you write it before the worker.</p>
       <p class="substep"><strong>1. Write <code>src/pipeline/publish_dashboard.py</code>:</strong></p>
@@ -1503,7 +1504,7 @@ $ open dashboard/index.html</pre>
       <p class="subexpect">expect “Customers data is fresh”, with step 4’s load time. Steps 6 and 7 show both outcomes from real runs</p>
     </div>
 
-    <div class="step"><h4><span class="n">6</span>Write the worker, and drive the load from the cloud</h4>
+    <div class="step" id="p1-s6"><h4><span class="n">6</span>Write the worker, and drive the load from the cloud</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-1-pipeline</code> · Commit: <code>src/worker/main.py</code>, in PR 7 at step 8</p>
       <p><strong>What you’re doing and why.</strong> You write the pipeline’s worker, then let the cloud state machine drive a real load through it. The worker grows out of your Spike C script, <code>scripts/spike_worker.py</code>: the same long-poll loop, now serving both Activities and running the real handler for each task. Like the script, it only makes outgoing calls to AWS. Its contract with the state machine:</p>
       <ul class="prose">
@@ -1682,7 +1683,7 @@ $ open dashboard/index.html</pre>
       <div class="why"><span class="kicker">Why the contract matters</span><p>Job + timestamp in, result out. Keep that shape, and in Phase 8 Lambda takes the worker’s place by changing who runs each task, not by a rewrite.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">7</span>Break it on purpose: the column rename</h4>
+    <div class="step" id="p1-s7"><h4><span class="n">7</span>Break it on purpose: the column rename</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-1-pipeline</code> · Commit: nothing new (the seeder already has <code>--rename-column</code>)</p>
       <p><strong>What you’re doing and why.</strong> You cause the walkthrough’s incident on demand: tonight’s file arrives with <code>cust_status</code> renamed to <code>customer_status</code>, and the load fails. Every agent you build from Phase 2 on is tested against exactly this failure, so it must be one command away. Live is never touched: the rename is in the <em>file</em>, so nothing in <code>customers</code> drifts.</p>
       <p class="substep"><strong>1. Note the row count before:</strong></p>
@@ -1710,7 +1711,7 @@ $ open dashboard/index.html</pre>
       <div class="why"><span class="kicker">Why break it on demand</span><p>Every agent you build is tested against this failure. If it is hard to reproduce, testing is hard, and untested agents are just demos.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">8</span>Open PR 7: the pipeline’s code</h4>
+    <div class="step" id="p1-s8"><h4><span class="n">8</span>Open PR 7: the pipeline’s code</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/phase-1-pipeline</code> · Commit: everything from steps 3 to 7, as PR 7</p>
       <p><strong>What you’re doing and why.</strong> You send the pipeline’s code to <code>main</code> as one pull request. The stacks already went out in PR 6, so this one changes nothing in AWS.</p>
       <p class="substep"><strong>1. Stage the changes and check the list:</strong></p>
@@ -1725,7 +1726,7 @@ $ git push -u origin feature/phase-1-pipeline</pre>
       <p class="subexpect">expect <em>Lint and policy scan</em> to pass, and both previews to say <code>no changes</code> for the two apa stacks. Merging starts <em>Deploy apa</em>, which changes nothing: approve its prod step as usual</p>
     </div>
 
-    <div class="step"><h4><span class="n">9</span>Let the schedule start one night’s run (PR 8 and PR 9)</h4>
+    <div class="step" id="p1-s9"><h4><span class="n">9</span>Let the schedule start one night’s run (PR 8 and PR 9)</h4>
       <p class="state">Folder: repo root, and <code>projects/apa</code> for the seeder and the worker · Branch: <code>feature/phase-1-schedule-on</code> (new), then <code>feature/phase-1-schedule-off</code> (new) · Commit: one line in <code>dev.json</code> each time, as PR 8 and PR 9</p>
       <p><strong>What you’re doing and why.</strong> You switch the 02:00 schedule on in dev for one night, to see it start the pipeline by itself, then switch it off again. Both changes go through a pull request to <code>dev.json</code>, never the console, so the stack always says what is deployed. Prod’s schedule stays disabled throughout.</p>
       <p class="substep"><strong>1. Switch the schedule on in dev (PR 8):</strong></p>

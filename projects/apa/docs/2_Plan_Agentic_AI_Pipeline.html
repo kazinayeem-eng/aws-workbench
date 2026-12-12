@@ -894,7 +894,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
     ├── evals/                      # the 20-case set + scoring script
     ├── dashboard/                  # static page the publisher writes (local file)
     ├── scripts/                    # seed_incident.py (inject the rename), demo_record.sh
-    └── docs/                       # this Architecture and Build Plan, the Learning Guide (guide/: Overview, Phase_0 … Phase_8, Appendix); ADR-001 … ADR-012, the runbook and data contract, retrospective</pre>
+    └── docs/                       # this Architecture and Build Plan, the Learning Guide (guide/: Overview, permissions-widening, Phase_0 … Phase_8, Appendix); ADR-001 … ADR-012, the runbook and data contract, retrospective</pre>
 </section>
 
 
@@ -903,7 +903,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
     <h2 id="decide-h">Approve, challenge, or change — before any code</h2>
   </div>
   <div class="prose">
-    <p><strong>1. Approve this plan as written?</strong> ADR-011 and ADR-012 are the two draft records. If yes, Phase 0 is the next step — the learning guide walks through it. If no, tell me which ADR or phase you disagree with — the ADRs are written to be argued with.</p>
+    <p><strong>1. Approve this plan as written?</strong> ADR-011 and ADR-012 are the two draft records. If yes, Phase 0 is the next step — the <a href="guide/Overview.html">learning guide</a> walks through it. If no, tell me which ADR or phase you disagree with — the ADRs are written to be argued with.</p>
     <p><strong>2. The 20-week timeline.</strong> Five months at 2–3 hours a week. If that feels too long, the honest options are: cut scope (say which terms become stretch), or add hours — not “go faster”.</p>
     <p><strong>3. The Mac-local topology (ADR-004).</strong> Phases 1–7 run on the Mac (Docker Postgres), RDS only for the one-day demo, deleted (with a snapshot) the same day. If you would rather have RDS from the start and accept ~$13–15/month (plus VPC costs), say so and I will re-price §10 and ADR-004 instead of pretending the budget still holds.</p>
     <p><strong>4. The Mac worker (ADR-012).</strong> It is the smallest way to keep Step Functions in the cloud from Phase 1 while the code runs on the Mac. The price is that scheduled runs need the Mac awake, so the 02:00 schedule stays disabled until Phase 8. The alternative is no cloud state machine until Phase 8, which loses the Step Functions learning in Phases 1–7. Say if you would rather take that.</p>

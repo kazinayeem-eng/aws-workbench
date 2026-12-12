@@ -222,6 +222,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
   </nav>
   <nav class="docnav" aria-label="Learning guide pages">
     <a href="Overview.html">Overview</a>
+    <a href="permissions-widening.html">Permissions widening</a>
     <a href="Phase_0.html" aria-current="page">Phase 0</a>
     <a href="Phase_1.html">Phase 1</a>
     <a href="Phase_2.html">Phase 2</a>
@@ -264,7 +265,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       <p style="margin-top:8px">Merge each pull request before you start the next. Every step begins with a grey line that says which folder to work in, which branch to be on, and what gets committed.</p>
     </div>
 
-    <div class="step"><h4><span class="n">1</span>Check your tools</h4>
+    <div class="step" id="p0-s1"><h4><span class="n">1</span>Check your tools</h4>
       <p class="state">Folder: any · Branch: any · Commit: nothing</p>
       <p><strong>What you’re doing and why.</strong> You check that every tool this project needs is installed. The repo setup guide (§3.2) installed git, uv (the tool that installs Python and its packages), Python 3.13 and the AWS CLI. This project adds one more: Docker Desktop, which runs the local database in step 3.</p>
       <pre>$ git --version
@@ -276,7 +277,7 @@ $ docker --version</pre>
       <div class="why"><span class="kicker">Why uv, not pip + venv</span><p>pip installs whatever is newest today, so “it worked on my machine” breaks on someone else’s. uv writes <code>uv.lock</code>, which pins every package to an exact version. You commit that file, so anyone who clones the repo gets the identical environment.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">2</span>Start a branch and create the project skeleton</h4>
+    <div class="step" id="p0-s2"><h4><span class="n">2</span>Start a branch and create the project skeleton</h4>
       <p class="state">Folder: repo root, then <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> (new) · Commit: yes, in PR 1 at step 8</p>
       <p><strong>What you’re doing and why.</strong> You create the project’s folder, <code>projects/apa/</code>, with its Python settings and libraries, on a new branch. Every later phase adds files to these folders, so you set them up once now: moving files around mid-project breaks imports.</p>
       <p>The folder sits next to the <code>sample</code> project from the setup guide. <code>apa</code> is short for Agentic Pipeline Assurance. Project names are limited to 20 lowercase characters, and the short name also starts every AWS resource name, such as <code>kazi-dev-apa-memory</code>.</p>
@@ -345,7 +346,7 @@ $ source .venv/bin/activate</pre></div>
       <div class="expect"><span class="kicker">You should see</span><p>From <code>projects/apa</code>, <code>uv run python -c "import boto3, strands; print('ok')"</code> prints <code>ok</code>.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">3</span>Start Postgres locally with Docker</h4>
+    <div class="step" id="p0-s3"><h4><span class="n">3</span>Start Postgres locally with Docker</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> · Commit: <code>docker-compose.yml</code>, in PR 1 at step 8</p>
       <p><strong>What you’re doing and why.</strong> You start a PostgreSQL 16 database on your Mac, inside Docker. In Phases 1 to 7 the pipeline keeps its data there instead of in a paid cloud database (ADR-004). You also switch on pgvector, a Postgres extension that stores and searches embeddings (lists of numbers that capture what a piece of text means). Phase 3 needs it, and switching it on now means the database never changes shape later.</p>
       <p class="substep"><strong>1. Create the compose file:</strong></p>
@@ -400,7 +401,7 @@ $ docker compose exec postgres psql -P pager=off -U apa -d assurance -c "SELECT 
       <div class="expect"><span class="kicker">You should see</span><p>The version prints. If Docker says it isn’t running, open Docker Desktop. If it fails with a port error, something else is using port 5432: stop it, or change the host port.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">4</span>Check your SSO profiles</h4>
+    <div class="step" id="p0-s4"><h4><span class="n">4</span>Check your SSO profiles</h4>
       <p class="state">Folder: any · Branch: any · Commit: nothing</p>
       <p><strong>What you’re doing and why.</strong> You check that you can sign in to AWS and that your commands reach the right account. You sign in with SSO (single sign-on), which gives you short-lived credentials instead of stored keys. A <em>profile</em> is a named entry in <code>~/.aws/config</code> that says which account and role a command uses. You set these up in the setup guide, so do <strong>not</strong> run <code>aws configure sso</code> again: it would overwrite your profiles.</p>
       <p class="substep"><strong>1. List your profiles:</strong></p>
@@ -416,7 +417,7 @@ $ docker compose exec postgres psql -P pager=off -U apa -d assurance -c "SELECT 
       <div class="expect"><span class="kicker">You should see</span><p>Account <code>456015013426</code>. If it shows <code>989250983762</code> (mgmt) or <code>668281913396</code> (prod), you used the wrong profile.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">5</span>Copy the ADRs into the project</h4>
+    <div class="step" id="p0-s5"><h4><span class="n">5</span>Copy the ADRs into the project</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> · Commit: the twelve ADR files, in PR 1 at step 8</p>
       <p><strong>What you’re doing and why.</strong> You copy the project’s twelve ADRs into the repo. An ADR (architecture decision record) is a short file that records one design decision: its context, the decision, the alternatives and the consequences. Do this before the spikes, so each spike’s answer has a file to go into.</p>
       <p>Copy each ADR from §8 of the Build Plan into <code>projects/apa/docs/adr/</code> as a small Markdown file, named like this:</p>
@@ -433,7 +434,7 @@ $ docker compose exec postgres psql -P pager=off -U apa -d assurance -c "SELECT 
       <div class="why"><span class="kicker">Why ADRs live in the repo</span><p>A reviewer should be able to answer “why did they choose this?” without asking you. ADRs are that answer, written when the decision was made.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">6</span>Spike A — is there any free credit left?</h4>
+    <div class="step" id="p0-s6"><h4><span class="n">6</span>Spike A — is there any free credit left?</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> · Commit: one line in ADR-004, in PR 1 at step 8</p>
       <p><strong>What you’re doing and why.</strong> A spike is a small, time-boxed test that answers one question before you build on it. Spike A asks whether this account has AWS credits that would make a cloud database (RDS) free, which would change ADR-004’s choice of a local database. The cost plan rests on this answer, and ten minutes of checking beats guessing.</p>
       <p>AWS changed its free tier for accounts created from 15 July 2025: it is now a credit balance, not “750 RDS hours for 12 months”. So you look for credits, not hours.</p>
@@ -444,7 +445,7 @@ $ docker compose exec postgres psql -P pager=off -U apa -d assurance -c "SELECT 
       <p class="subexpect">expect no credit balance: a normal paid account</p>
     </div>
 
-    <div class="step"><h4><span class="n">7</span>Spike B — find the model IDs that work in Sydney</h4>
+    <div class="step" id="p0-s7"><h4><span class="n">7</span>Spike B — find the model IDs that work in Sydney</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/apa-skeleton</code> · Commit: the working IDs in ADR-002, in PR 1 at step 8</p>
       <p><strong>What you’re doing and why.</strong> Bedrock is AWS’s service for calling AI models. This project uses two: Nova Micro, the language model behind the agents (from Phase 2), and Titan Text Embeddings v2, which turns text into embeddings (from Phase 3). Spike B finds the exact model IDs that work in Sydney. If an ID is wrong, you want to find out now, when the fix is a string, not in Phase 2, when you can’t tell whether the model, the code or the access is broken.</p>
       <p>Bedrock now grants serverless models by default, so there is no access request. (Anthropic models, such as Claude Haiku for Phase 7, still need a one-time usage form.) The only unknown is the <strong>model ID</strong>. Try the plain ID <code>amazon.nova-micro-v1:0</code> first. These calls use your admin profile, because this is a one-off check and the limited runtime profile only arrives in step 11.</p>
@@ -475,7 +476,7 @@ $ cat /tmp/bedrock-test.json</pre>
       <div class="expect"><span class="kicker">You should see</span><p>A short Nova reply and <code>1024</code>. An <code>AccessDeniedException</code> that mentions an explicit deny in a service control policy means a region problem (see the box above), not a missing permission.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">8</span>Open PR 1: skeleton, ADRs, spike answers</h4>
+    <div class="step" id="p0-s8"><h4><span class="n">8</span>Open PR 1: skeleton, ADRs, spike answers</h4>
       <p class="state">Folder: any folder in the repo · Branch: <code>feature/apa-skeleton</code> · Commit: everything from steps 2 to 7, as PR 1</p>
       <p><strong>What you’re doing and why.</strong> You send steps 2 to 7 to <code>main</code> as one pull request. It changes nothing in AWS, because the project has no stacks yet.</p>
       <p class="substep"><strong>1. Commit on your branch and push it:</strong></p>
@@ -489,7 +490,7 @@ $ git push -u origin feature/apa-skeleton</pre>
       <p class="subexpect">expect three green checks, with both previews saying <em>No project changes to preview</em>, because <code>projects/apa/</code> has no stacks yet. Merging starts no deploy, because the project has no deploy workflow until step 10</p>
     </div>
 
-    <div class="step"><h4><span class="n">9</span>Let the pipeline create Lambda, logs and Step Functions (PR 2, a platform change)</h4>
+    <div class="step" id="p0-s9"><h4><span class="n">9</span>Let the pipeline create Lambda, logs and Step Functions (PR 2, a platform change)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/platform-lambda-logs-states</code> (new) · Commit: yes, as PR 2</p>
       <p><strong>What you’re doing and why.</strong> Step 10 creates three kinds of AWS resource that the pipeline isn’t yet allowed to create: a <strong>Lambda</strong> function (the hello function), its <strong>CloudWatch Logs</strong> log group, and the <strong>Step Functions</strong> resources for Spike C. In this step you give the pipeline those permissions, in a pull request of their own, and then deploy that change yourself.</p>
       <ul class="prose">
@@ -555,12 +556,12 @@ $ git commit -m "platform: let the pipeline create Lambda, log groups and Step F
 $ git push -u origin feature/platform-lambda-logs-states</pre>
       <p>Open the pull request and merge it. It changes <code>bootstrap/</code>, so its previews check every project, and merging deploys nothing.</p>
       <p class="substep"><strong>3. Deploy it by hand in dev and prod:</strong></p>
-      <p>Follow step 4 of the widening procedure near the top of this guide. It updates <code>main</code>, signs you in and deploys the platform stack <code>kazi-pipeline-identity</code> with your admin profiles, dev first.</p>
+      <p>Follow <a href="permissions-widening.html#widen-s4">step 4 of the widening procedure</a>. It updates <code>main</code>, signs you in and deploys the platform stack <code>kazi-pipeline-identity</code> with your admin profiles, dev first.</p>
       <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>
       <div class="why"><span class="kicker">Why the platform is changed by hand</span><p>A pipeline job can’t grant itself new permissions: if it could, any pull request could. The one human step is deploying the identity stack. It is still a CloudFormation deployment with a reviewed pull request behind it, not a console click that leaves no record.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">10</span>The foundation, a hello Lambda and the Spike C resources (PR 3)</h4>
+    <div class="step" id="p0-s10"><h4><span class="n">10</span>The foundation, a hello Lambda and the Spike C resources (PR 3)</h4>
       <p class="state">Folder: repo root, and <code>projects/apa</code> for the hello function · Branch: <code>feature/apa-foundation</code> (new) · Commit: yes, as PR 3</p>
       <p><strong>What you’re doing and why.</strong> You give the project its first CloudFormation stack and its own deploy workflow. CloudFormation is AWS’s service that creates resources from a template file. A hello Lambda proves the whole path from your code to a running function in AWS: GitHub runs the workflow, signs in to AWS with OIDC (no stored keys), and CloudFormation creates the function. The same stack creates the AWS side of Spike C, which step 12 runs.</p>
       <p>The stack, <code>00-foundation</code>, holds four things:</p>
@@ -948,7 +949,7 @@ $ git push -u origin feature/apa-foundation</pre>
       <div class="why"><span class="kicker">Why a scoped runtime role, not your admin profile</span><p>With admin credentials on the Mac, “an agent cannot approve itself” would be a promise, not a fact: admin can write any table. The Phase 4 test that a write to the approvals table returns <code>AccessDenied</code> only means something if the Mac runs as a role that really lacks it.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">11</span>Switch the Mac to the scoped runtime profile</h4>
+    <div class="step" id="p0-s11"><h4><span class="n">11</span>Switch the Mac to the scoped runtime profile</h4>
       <p class="state">Folder: any · Branch: any · Commit: nothing (this changes <code>~/.aws/config</code> on your Mac, not the repo)</p>
       <p><strong>What you’re doing and why.</strong> From now on, everything the system does on your Mac runs as the limited runtime role from step 10, not as your administrator. You add a profile, <code>kazi-dev-apa</code>, that switches to that role. Do this after PR 3 has deployed to dev, because the role must exist first.</p>
       <p><code>~/.aws/config</code> is the AWS CLI’s settings file in your home folder. Finder hides it, because its folder name starts with a dot. The new profile has three settings. <code>role_arn</code> is the runtime role from step 10. <code>source_profile = kazi-dev-admin</code> means the CLI signs in through your admin SSO session, then switches to that role. <code>region</code> makes Sydney the default. Add this block to the end of the file, in an editor (for example <code>nano ~/.aws/config</code>) or with the command after it:</p>
@@ -972,7 +973,7 @@ CFG</pre>
       <p>Don’t create a prod runtime profile: nothing runs in prod. If the budget brake (the platform’s guard that freezes dev and prod when the month’s spend reaches $5) is ever attached, it freezes this role too, so a runaway agent stops spending.</p>
     </div>
 
-    <div class="step"><h4><span class="n">12</span>Spike C: prove Step Functions can hand work to your Mac</h4>
+    <div class="step" id="p0-s12"><h4><span class="n">12</span>Spike C: prove Step Functions can hand work to your Mac</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: none needed · Commit: nothing yet (step 13 commits the worker script)</p>
       <p><strong>What you’re doing and why.</strong> In Phases 1 to 7, the pipeline’s code runs on your Mac, while a Step Functions workflow in the cloud decides when each part runs (ADR-012). This step tests that link once, with a tiny example, so a problem shows up now and not in Phase 1. It is the third spike, Spike C.</p>
       <ul class="prose">
@@ -1064,7 +1065,7 @@ $ AWS_PROFILE=kazi-dev-apa uv run python -m scripts.spike_worker</pre>
       <p class="subexpect">expect <code>"TIMED_OUT"</code>: the whole execution ran out of time because no worker took the task. Note both results, because step 13 writes them into ADR-012</p>
     </div>
 
-    <div class="step"><h4><span class="n">13</span>Remove the hello Lambda and the Spike C resources, keep the foundation (PR 4)</h4>
+    <div class="step" id="p0-s13"><h4><span class="n">13</span>Remove the hello Lambda and the Spike C resources, keep the foundation (PR 4)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/apa-foundation-cleanup</code> (new) · Commit: yes, as PR 4</p>
       <p><strong>What you’re doing and why.</strong> You remove what only Phase 0 needed: the hello Lambda and the Spike C resources in AWS. You keep the foundation stack, which holds the runtime role, and you commit the Spike C worker script, because Phase 1 builds the real worker from it. Deleting a resource from a template deletes it from AWS, and the pipeline does that for you. That is the other half of the proof: you can turn things off.</p>
       <p class="substep"><strong>1. Start a branch and delete the hello function’s code:</strong></p>
@@ -1198,7 +1199,7 @@ $ git push -u origin feature/apa-foundation-cleanup</pre>
   </div>
 </section>
 <nav class="docnav" aria-label="Previous and next page">
-  <a href="Overview.html">← Overview</a>
+  <a href="permissions-widening.html">← Permissions widening</a>
   <a href="Phase_1.html">Phase 1 →</a>
 </nav>
 

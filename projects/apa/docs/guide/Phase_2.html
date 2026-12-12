@@ -222,6 +222,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
   </nav>
   <nav class="docnav" aria-label="Learning guide pages">
     <a href="Overview.html">Overview</a>
+    <a href="permissions-widening.html">Permissions widening</a>
     <a href="Phase_0.html">Phase 0</a>
     <a href="Phase_1.html">Phase 1</a>
     <a href="Phase_2.html" aria-current="page">Phase 2</a>
@@ -262,7 +263,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       <p style="margin-top:8px">Steps 1 to 4 and step 6 work on one branch, <code>feature/phase-2-detector</code>. Step 5 commits the work so far, sends the stack change from a branch of its own, then brings it back into the phase branch.</p>
     </div>
 
-    <div class="step"><h4><span class="n">1</span>Understand the loop before you code it</h4>
+    <div class="step" id="p2-s1"><h4><span class="n">1</span>Understand the loop before you code it</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-2-detector</code> (new) · Commit: <code>docs/loop-note.md</code>, in PR 11 at step 7</p>
       <p><strong>What you’re doing and why.</strong> You read the loop at the heart of Strands, the agent framework this project uses (ADR-001), and explain it in your own words. Every agent you build runs on this loop, so you learn it before you code one.</p>
       <p class="substep"><strong>1. Start the phase’s branch:</strong></p>
@@ -278,7 +279,7 @@ $ uv run python -c "import strands.event_loop.event_loop as loop; print(loop.__f
       <div class="why"><span class="kicker">Why read the framework</span><p>Reading the loop once turns “the agent decided” into “the model returned a tool call, the loop executed it, the result went back in”. Every strange behaviour then has a place to look.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">2</span>Build the FastMCP tool server with two tools</h4>
+    <div class="step" id="p2-s2"><h4><span class="n">2</span>Build the FastMCP tool server with two tools</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-2-detector</code> · Commit: <code>src/tools/logs_server.py</code>, in PR 11 at step 7</p>
       <p><strong>What you’re doing and why.</strong> You build the Detector’s two tools, served by an MCP server. MCP (Model Context Protocol) is the standard way to give a model tools, and FastMCP is the Python library that turns plain functions into MCP tools. Tools are the agent’s senses: a good tool returns exactly what the agent needs, already filtered. <code>read_job_logs</code> returns the error lines, not 40,000 raw ones.</p>
       <p class="substep"><strong>1. Write <code>src/tools/logs_server.py</code>:</strong></p>
@@ -379,7 +380,7 @@ $ uv run --env-file .env python -c "from src.tools.logs_server import get_table_
       <div class="why"><span class="kicker">Why MCP, and why two tools</span><p>MCP is a standard: the server describes each tool, and any MCP-compatible agent can use it. Two tools is a deliberate constraint. With two you can prove the agent chooses correctly; with twenty you can’t tell choosing from guessing.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">3</span>Create the Detector with a 2-tool allow-list</h4>
+    <div class="step" id="p2-s3"><h4><span class="n">3</span>Create the Detector with a 2-tool allow-list</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-2-detector</code> · Commit: <code>src/shared/model.py</code> and <code>src/agents/detector.py</code>, in PR 11 at step 7</p>
       <p><strong>What you’re doing and why.</strong> You create the Detector: a Strands agent that may call only the two tools from step 2. In Strands, an agent is a model, plus tools, plus a system prompt. The allow-list means the Detector physically cannot call any other tool. That is a design decision, not a request in the prompt.</p>
       <p class="substep"><strong>1. Write the model setting, <code>src/shared/model.py</code>:</strong></p>
@@ -482,7 +483,7 @@ def main():
 if __name__ == "__main__":
     main()</pre>
       <p class="substep"><strong>3. Make a fresh failure for it to look at:</strong></p>
-      <p>The Detector looks at the last 24 hours, so cause the walkthrough’s failure once more, as in Phase 1 step 7. Start the worker in its own window:</p>
+      <p>The Detector looks at the last 24 hours, so cause the walkthrough’s failure once more, as in <a href="Phase_1.html#p1-s7">Phase 1 step 7</a>. Start the worker in its own window:</p>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
 $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main</pre>
       <p>In a second window, write tonight’s file with the renamed column, then start an execution:</p>
@@ -498,7 +499,7 @@ $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.agents.detector<
       <p class="subexpect">expect the Detector to call <code>read_job_logs</code>, then <code>get_table_schema</code>, and to report that the load failed because <code>cust_status</code> is missing and the file now has <code>customer_status</code>, citing both tool results. Strands prints each tool call and the answer as they happen, and <code>main</code> prints the answer once more at the end</p>
     </div>
 
-    <div class="step"><h4><span class="n">4</span>Build the context builder: the brief, not the log file</h4>
+    <div class="step" id="p2-s4"><h4><span class="n">4</span>Build the context builder: the brief, not the log file</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-2-detector</code> · Commit: <code>src/shared/context.py</code> and <code>tests/test_context.py</code>, in PR 11 at step 7</p>
       <p><strong>What you’re doing and why.</strong> You write the context builder, which prepares the Detector’s brief. Choosing what goes into the model’s prompt is called context engineering, and the brief is where this project does it: the Detector receives the brief, never the raw logs.</p>
       <p class="substep"><strong>1. Write <code>src/shared/context.py</code>:</strong></p>
@@ -611,7 +612,7 @@ $ uv run pytest tests/test_context.py</pre>
       <div class="why"><span class="kicker">Why the brief is the lesson of Phase 2</span><p>Models have limited attention, and every token costs money. Dumping 40,000 log lines in is slow, expensive and makes the model worse. When agents misbehave later, the first question is always: “what was in the prompt?”</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">5</span>Add the incident task to the pipeline stack (PR 10)</h4>
+    <div class="step" id="p2-s5"><h4><span class="n">5</span>Add the incident task to the pipeline stack (PR 10)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/phase-2-detector</code>, then <code>feature/phase-2-stack</code> (new), then back · Commit: the work so far on the phase branch; <code>template.yml</code> as PR 10</p>
       <p><strong>What you’re doing and why.</strong> You give the pipeline a third Activity, <code>incident</code>, and a new state on the failure branch, <code>Run incident</code>, between the failed load and Publish-stale. Step 6 connects the Detector to it. The state must exist in AWS before step 6 can try it, so this change goes first, in a pull request of its own. No platform change is needed: Step Functions has been allowed since Phase 0.</p>
       <p class="substep"><strong>1. Commit the work so far, then start the stack branch:</strong></p>
@@ -640,7 +641,7 @@ $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-2-s
         LoadActivityArn: !Ref LoadActivity
         PublishActivityArn: !Ref PublishActivity
         IncidentActivityArn: !Ref IncidentActivity</pre>
-      <p><strong>The comment and the time limit.</strong> The longest path is now three 15-minute tasks, Run load, Run incident and Publish-stale, so the execution-wide limit rises from 1800 to 2700 seconds, as Phase 1 step 2 said a new state would:</p>
+      <p><strong>The comment and the time limit.</strong> The longest path is now three 15-minute tasks, Run load, Run incident and Publish-stale, so the execution-wide limit rises from 1800 to 2700 seconds, as <a href="Phase_1.html#p1-s2">Phase 1 step 2</a> said a new state would:</p>
       <pre>        Comment: The nightly load. A failed load runs the incident task, publishes the last good data as stale, then fails.
         TimeoutSeconds: 2700   # every task's 900 on the longest path added up; counts from the start, so it ends a run no worker picks up</pre>
       <p><strong>The states.</strong> Run load’s <code>Catch</code> now goes to <code>Run incident</code> instead of <code>Publish-stale</code>. Add <code>Run incident</code> after <code>Run load</code>:</p>
@@ -914,7 +915,7 @@ APA_INCIDENT_ACTIVITY_ARN=arn:aws:states:ap-southeast-2:456015013426:activity:ka
 ENV</pre>
     </div>
 
-    <div class="step"><h4><span class="n">6</span>Hang the Detector off the failure branch</h4>
+    <div class="step" id="p2-s6"><h4><span class="n">6</span>Hang the Detector off the failure branch</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-2-detector</code> · Commit: <code>src/agents/runner.py</code> and <code>src/worker/main.py</code>, in PR 11 at step 7</p>
       <p><strong>What you’re doing and why.</strong> You connect the Detector to the pipeline, so a failed load starts it without you. Until Phase 6, the incident task calls a temporary <strong>linear runner</strong>: a plain function that calls the agents in order. For now that is only the Detector. The Orchestrator replaces the runner in Phase 6, and the task’s contract (job + timestamp in, result out) doesn’t change.</p>
       <p class="substep"><strong>1. Write the runner, <code>src/agents/runner.py</code>:</strong></p>
@@ -1034,7 +1035,7 @@ $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main</pre
       <p class="subexpect">expect <code>"FAILED"</code> with the load’s error, as in Phase 1. In the console, the execution’s graph shows Run load → Run incident → Publish-stale → Fail, and Run incident’s output holds <code>incident.finding</code>: the Detector’s report</p>
     </div>
 
-    <div class="step"><h4><span class="n">7</span>Open PR 11: the Detector</h4>
+    <div class="step" id="p2-s7"><h4><span class="n">7</span>Open PR 11: the Detector</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/phase-2-detector</code> · Commit: the rest of steps 1 to 6, as PR 11</p>
       <p><strong>What you’re doing and why.</strong> You send the Detector to <code>main</code>. The stack change already went out in PR 10, so this pull request changes nothing in AWS.</p>
       <pre>$ cd ~/dev/aws-workbench

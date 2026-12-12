@@ -222,6 +222,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
   </nav>
   <nav class="docnav" aria-label="Learning guide pages">
     <a href="Overview.html">Overview</a>
+    <a href="permissions-widening.html">Permissions widening</a>
     <a href="Phase_0.html">Phase 0</a>
     <a href="Phase_1.html">Phase 1</a>
     <a href="Phase_2.html">Phase 2</a>
@@ -257,9 +258,9 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       <p style="margin-top:8px">Merge each pull request before you start the next. Steps 3 to 6 work on one branch, <code>feature/phase-7-observability</code>, which step 7 sends as one pull request. Step 6 commits the work so far, sends PR 25 from a branch of its own, then brings it back into the phase branch.</p>
     </div>
 
-    <div class="step"><h4><span class="n">1</span>Let the pipeline create CloudWatch dashboards (PR 23, a platform change)</h4>
+    <div class="step" id="p7-s1"><h4><span class="n">1</span>Let the pipeline create CloudWatch dashboards (PR 23, a platform change)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/platform-dashboards</code> (new) · Commit: yes, as PR 23</p>
-      <p><strong>What you’re doing and why.</strong> Step 2 creates a CloudWatch dashboard, and the pipeline’s service role may not create dashboards yet. You add that permission in a pull request of its own and deploy it yourself, as in Phase 4 step 1. Nothing else in this phase needs a platform change: the runtime role’s new permissions are in the project’s own stack, and Phase 8’s Lambda roles can attach <code>AWSXRayDaemonWriteAccess</code> without one, because the platform lets stacks attach managed policies to roles that carry the boundary.</p>
+      <p><strong>What you’re doing and why.</strong> Step 2 creates a CloudWatch dashboard, and the pipeline’s service role may not create dashboards yet. You add that permission in a pull request of its own and deploy it yourself, as in <a href="Phase_4.html#p4-s1">Phase 4 step 1</a>. Nothing else in this phase needs a platform change: the runtime role’s new permissions are in the project’s own stack, and Phase 8’s Lambda roles can attach <code>AWSXRayDaemonWriteAccess</code> without one, because the platform lets stacks attach managed policies to roles that carry the boundary.</p>
       <p class="substep"><strong>1. Start a branch and add the statement to the service role:</strong></p>
       <pre>$ cd ~/dev/aws-workbench
 $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/platform-dashboards</pre>
@@ -278,11 +279,11 @@ $ git commit -m "platform: let the pipeline create CloudWatch dashboards"
 $ git push -u origin feature/platform-dashboards</pre>
       <p>Open the pull request and merge it. Merging deploys nothing.</p>
       <p class="substep"><strong>3. Deploy it by hand in dev and prod:</strong></p>
-      <p>Follow step 4 of the widening procedure near the top of this guide.</p>
+      <p>Follow <a href="permissions-widening.html#widen-s4">step 4 of the widening procedure</a>.</p>
       <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>
     </div>
 
-    <div class="step"><h4><span class="n">2</span>Build the dashboard, and let the runtime role send traces and metrics (PR 24)</h4>
+    <div class="step" id="p7-s2"><h4><span class="n">2</span>Build the dashboard, and let the runtime role send traces and metrics (PR 24)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/phase-7-stack</code> (new) · Commit: the three <code>07-observability</code> files, the <code>00-foundation</code> change and <code>src/approve/app.py</code>, as PR 24</p>
       <p><strong>What you’re doing and why.</strong> A dashboard shows whether things are getting better or worse over weeks: runs, failed tasks, approvals, guardrail blocks and eval scores, one point a day. AWS already keeps most of those numbers: Step Functions counts executions and failed tasks, and SNS counts the approval emails. Three are the project’s own, in a namespace of its own, <code>APA</code>: the approve endpoint’s answers, the guardrails’ blocks and the eval scores. In this step you build the dashboard, give the runtime role the two permissions the rest of the phase needs, and make the approve endpoint count its answers. Step 3’s traced run needs the role’s new permission in AWS, so all of this goes first, in a pull request of its own.</p>
       <p class="substep"><strong>1. Start a branch:</strong></p>
@@ -753,7 +754,7 @@ $ git push -u origin feature/phase-7-stack</pre>
       <div class="why"><span class="kicker">Why a dashboard, not just alarms</span><p>Alarms say something is wrong now. A dashboard says whether things are getting better or worse over weeks, and shows you think about operating a system, not only building one.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">3</span>Turn on tracing: one trace per incident</h4>
+    <div class="step" id="p7-s3"><h4><span class="n">3</span>Turn on tracing: one trace per incident</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-7-observability</code> (new) · Commit: <code>src/shared/tracing.py</code>, the worker’s change, <code>tests/test_tracing.py</code>, <code>pyproject.toml</code> and <code>uv.lock</code>, in PR 26 at step 7 (never <code>.env</code>)</p>
       <p><strong>What you’re doing and why.</strong> A trace is the story of one incident: every task, agent, model call and tool call, in order, with timings. A span is one step of that story. Your agents run on your Mac, so the worker sends its spans to AWS itself, to X-Ray’s OTLP endpoint, which stores them in CloudWatch. Strands already makes a span for each agent, each turn of its loop, each model call and each tool call. OpenTelemetry’s instrumentation adds the calls between agents, and the MCP libraries add the tool servers’ side. Your code adds one thing: a span for each task, in its incident’s trace.</p>
       <p class="substep"><strong>1. Turn on Transaction Search, once, in dev:</strong></p>
@@ -880,7 +881,7 @@ $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env opentelemetry-instrument pytho
       <div class="why"><span class="kicker">Why traces, not more logs</span><p>Logs are a pile of lines; a trace is a story with a shape. When something fails at 2am you want one trace, not a grep, and span timings show exactly where the minutes went.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">4</span>Count what only the code knows</h4>
+    <div class="step" id="p7-s4"><h4><span class="n">4</span>Count what only the code knows</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-7-observability</code> · Commit: <code>src/shared/metrics.py</code>, the counts in <code>guardrails.py</code> and <code>swap_server.py</code>, the worker’s and the model’s changes, <code>evals/score.py</code> and <code>tests/test_metrics.py</code>, in PR 26 at step 7</p>
       <p><strong>What you’re doing and why.</strong> Two graphs are still empty: guardrail blocks and eval scores. Only the code knows those numbers, so it sends them to CloudWatch itself, in the namespace <code>APA</code>. Two rules: a block must never wait for a metric or fail because of one, so sending is best effort; and only the worker counts blocks, because the tests and the evals set off blocks on purpose and must not change a graph. The evals also start recording what a run cost, its time and the model’s tokens, which step 6 compares.</p>
       <p class="substep"><strong>1. Write <code>src/shared/metrics.py</code>:</strong></p>
@@ -1415,7 +1416,7 @@ $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m evals.score --publis
       <p class="subexpect">expect <em>Eval scores</em> to show today’s point for <code>amazon.nova-micro-v1:0</code>, above the pass mark’s line, and <em>Approvals</em> to show step 3’s approval as granted. <em>Guardrail blocks</em> stays empty: nothing tried to write live</p>
     </div>
 
-    <div class="step"><h4><span class="n">5</span>Swap the Fixer and change nothing else</h4>
+    <div class="step" id="p7-s5"><h4><span class="n">5</span>Swap the Fixer and change nothing else</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-7-observability</code> · Commit: <code>src/agents/fixer_b.py</code>, in PR 26 at step 7 (not the swap in <code>team.py</code>)</p>
       <p><strong>What you’re doing and why.</strong> You prove the team depends on contracts, not on one Fixer: a second Fixer, built differently, must pass the evals with nothing else changed. Fixer B differs in its prompt, a numbered procedure where the first Fixer has rules in prose. The contracts stay the same: the A2A name <code>fixer-01</code> and its card, the task request in and the handoff out, the swap tools as the same agent, and the guardrail hook.</p>
       <p class="substep"><strong>1. Write <code>src/agents/fixer_b.py</code>:</strong></p>
@@ -1471,7 +1472,7 @@ $ git status --short src/agents</pre>
       <div class="why"><span class="kicker">Why swapping proves the design</span><p>Anyone can claim modularity. If the swap breaks things, the contracts were leaking: fix the contract, not the swap.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">6</span>Run the evals on Nova Micro and a second model (PR 25)</h4>
+    <div class="step" id="p7-s6"><h4><span class="n">6</span>Run the evals on Nova Micro and a second model (PR 25)</h4>
       <p class="state">Folder: repo root, then <code>projects/apa</code> · Branch: <code>feature/phase-7-observability</code>, then <code>feature/phase-7-second-model</code> (new), then back · Commit: the work so far on the phase branch; the <code>00-foundation</code> change as PR 25; then <code>README.md</code>, the ADR and <code>evals/results.json</code>, in PR 26 at step 7</p>
       <p><strong>What you’re doing and why.</strong> You run the same eval set, with the same code, on two models, back to back, with no prompt tuning between the runs. Then you decide whether the default, Nova Micro (ADR-002), stays, with the numbers in front of you. Which second model to compare is your decision. Whatever it is, the runtime role may call only the models it names, so the role needs the new one first, in a pull request of its own.</p>
       <div class="callout warn"><span class="kicker">Check the SCP before you choose</span><p style="margin-top:6px">Current Claude models in Sydney are normally reached through a cross-Region inference profile (<code>au.…</code> routes between Sydney and Melbourne; others go further). Your guardrails SCP allows only Sydney and N. Virginia, so those calls are refused. Your options: (a) amend the guardrails SCP to allow the extra Region, a deliberate management-account change from <a href="../../../../docs/Repo_Setup.html#s5-2">setup guide §5.2</a>, recorded in an ADR; (b) an older Claude Haiku, if the test below shows one is available in Sydney; or (c) a second Amazon model that is available in Sydney. For an Anthropic model, file Anthropic’s one-time usage form first.</p></div>
@@ -1503,7 +1504,7 @@ $ uv run cfn-lint projects/apa/stacks/00-foundation/template.yml
 $ git add projects/apa/stacks/00-foundation/template.yml
 $ git commit -m "apa: let the runtime role call the second model"
 $ git push -u origin feature/phase-7-second-model</pre>
-      <p class="subexpect">no output from cfn-lint. <em>Preview dev</em> lists <code>Modify</code> rows for <code>RuntimeRole</code> and <code>ApproveFunction</code>, <em>Preview prod</em> only the one for <code>ApproveFunction</code> (Phase 4, step 10), and <em>Evals</em> passes. Merge, let dev deploy, and approve prod</p>
+      <p class="subexpect">no output from cfn-lint. <em>Preview dev</em> lists <code>Modify</code> rows for <code>RuntimeRole</code> and <code>ApproveFunction</code>, <em>Preview prod</em> only the one for <code>ApproveFunction</code> (<a href="Phase_4.html#p4-s10">Phase 4, step 10</a>), and <em>Evals</em> passes. Merge, let dev deploy, and approve prod</p>
       <p class="substep"><strong>4. Go back to the phase branch, bring the change in, and run the eval set once per model:</strong></p>
       <pre>$ cd ~/dev/aws-workbench
 $ git switch main &amp;&amp; git pull
@@ -1540,7 +1541,7 @@ Confirmed on &lt;date&gt;: Nova Micro stays the default. On the 20-case eval set
       <div class="why"><span class="kicker">Why measure instead of prefer</span><p>“I like Haiku” is a preference. “Model A scores 18/20 at $0.04 a run, and model B 17/20 at $0.01” is a decision.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">7</span>Open PR 26: observability, Fixer B and the comparison</h4>
+    <div class="step" id="p7-s7"><h4><span class="n">7</span>Open PR 26: observability, Fixer B and the comparison</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/phase-7-observability</code> · Commit: everything from steps 3 to 6, as PR 26</p>
       <p><strong>What you’re doing and why.</strong> You send the phase’s code to <code>main</code>. Steps 3 to 5 are in the commit from step 6; this commit adds the README, the ADR and the last eval run. Nothing in AWS changes.</p>
       <pre>$ cd ~/dev/aws-workbench
@@ -1548,7 +1549,7 @@ $ git add -A projects/apa
 $ git status --short
 $ git commit -m "apa: Phase 7: the model comparison"
 $ git push -u origin feature/phase-7-observability</pre>
-      <p class="subexpect"><code>git status</code> lists the changed <code>README.md</code>, <code>evals/results.json</code>, and the ADR you changed or added. Both previews list only the <code>Modify</code> row for <code>ApproveFunction</code> (Phase 4, step 10), and <em>Evals</em> passes. Merge, then approve <em>Deploy apa</em>’s prod step</p>
+      <p class="subexpect"><code>git status</code> lists the changed <code>README.md</code>, <code>evals/results.json</code>, and the ADR you changed or added. Both previews list only the <code>Modify</code> row for <code>ApproveFunction</code> (<a href="Phase_4.html#p4-s10">Phase 4, step 10</a>), and <em>Evals</em> passes. Merge, then approve <em>Deploy apa</em>’s prod step</p>
     </div>
 
     <h3>Check yourself — Phase 7 is done when all of these are true</h3>

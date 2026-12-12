@@ -222,6 +222,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
   </nav>
   <nav class="docnav" aria-label="Learning guide pages">
     <a href="Overview.html">Overview</a>
+    <a href="permissions-widening.html">Permissions widening</a>
     <a href="Phase_0.html">Phase 0</a>
     <a href="Phase_1.html">Phase 1</a>
     <a href="Phase_2.html">Phase 2</a>
@@ -254,7 +255,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       <p style="margin-top:8px">Steps 1 to 6 work on one branch, <code>feature/phase-6-orchestrator</code>, which step 7 sends as one pull request. Nothing in AWS changes: the state machine still calls the same incident task, which the Orchestrator now runs.</p>
     </div>
 
-    <div class="step"><h4><span class="n">1</span>Define the handoff schema first, in code</h4>
+    <div class="step" id="p6-s1"><h4><span class="n">1</span>Define the handoff schema first, in code</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-6-orchestrator</code> (new) · Commit: <code>src/shared/handoff.py</code>, in PR 22 at step 7</p>
       <p><strong>What you’re doing and why.</strong> From now on, every specialist hands its work back to the Orchestrator as a handoff, and the Orchestrator passes the last handoff on to the next specialist. The handoff’s shape is the interface between agents, so you write it first. It has the Plan’s five fields, all required:</p>
       <ul class="prose">
@@ -288,7 +289,7 @@ class Handoff(BaseModel):
       <div class="why"><span class="kicker">Why a schema, not free text</span><p>With free text, a claim quietly loses its source, and nobody notices until the fix is wrong. A schema makes the loss loud.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">2</span>Write the validator, and break it on purpose</h4>
+    <div class="step" id="p6-s2"><h4><span class="n">2</span>Write the validator, and break it on purpose</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-6-orchestrator</code> · Commit: the rest of <code>handoff.py</code>, and <code>tests/test_handoff.py</code>, in PR 22 at step 7</p>
       <p><strong>What you’re doing and why.</strong> The Orchestrator validates every handoff before it acts on it. The validator turns a bad handoff into one clear error that names each bad field, so a run stops with an error, not a guess.</p>
       <p class="substep"><strong>1. Add <code>validate_handoff</code> to <code>src/shared/handoff.py</code>:</strong></p>
@@ -364,7 +365,7 @@ $ uv run pytest tests/test_handoff.py</pre>
       <p class="subexpect">expect <code>4 passed</code></p>
     </div>
 
-    <div class="step"><h4><span class="n">3</span>Add the A2A layer</h4>
+    <div class="step" id="p6-s3"><h4><span class="n">3</span>Add the A2A layer</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-6-orchestrator</code> · Commit: <code>src/shared/a2a.py</code>, <code>pyproject.toml</code> and <code>uv.lock</code>, in PR 22 at step 7</p>
       <p><strong>What you’re doing and why.</strong> A2A (Agent-to-Agent) is a protocol for agents talking to each other. Each agent publishes a card that says who it is and what it can do, and takes tasks as JSON-RPC requests. Each specialist will run as its own Strands agent behind Strands’ <code>A2AServer</code>, on its own port on your Mac, and the Orchestrator will call it with an A2A client. So the protocol is real and testable, and it costs nothing: everything stays on <code>127.0.0.1</code>.</p>
       <p class="substep"><strong>1. Add Strands’ A2A extra:</strong></p>
@@ -552,7 +553,7 @@ def ask(name: str, request: TaskRequest) -&gt; Handoff:
     return validate_handoff(str(specialist(request.model_dump_json(indent=2))))</pre>
     </div>
 
-    <div class="step"><h4><span class="n">4</span>Put each specialist behind its own A2A endpoint</h4>
+    <div class="step" id="p6-s4"><h4><span class="n">4</span>Put each specialist behind its own A2A endpoint</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-6-orchestrator</code> · Commit: the four agents, <code>tools.py</code>, <code>team.py</code> and <code>tests/test_a2a.py</code>, in PR 22 at step 7</p>
       <p><strong>What you’re doing and why.</strong> Each specialist’s file now makes an agent for its A2A server, instead of running the agent itself. The server calls <code>agent()</code> once for each task, so no conversation leaks from one task into the next. <code>structured_output_model=Handoff</code> makes Strands check the agent’s handoff against the schema, and the server sends that handoff back as JSON. Each agent’s tool servers start with its first task and stay up.</p>
       <p class="substep"><strong>1. The Detector, <code>src/agents/detector.py</code>:</strong></p>
@@ -810,7 +811,7 @@ $ uv run --env-file .env pytest tests/test_a2a.py</pre>
       <div class="why"><span class="kicker">Why use the protocol shape now</span><p>If the Orchestrator calls agents with ad hoc arguments, they are welded to it. With A2A, any agent that speaks A2A can take the job, which you prove in Phase 7. In Phase 8 the specialists share one Lambda runtime, and the same messages travel inside it: only the transport changes.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">5</span>Build the Orchestrator</h4>
+    <div class="step" id="p6-s5"><h4><span class="n">5</span>Build the Orchestrator</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-6-orchestrator</code> · Commit: <code>orchestrator.py</code>, <code>tests/test_orchestrator.py</code>, the worker’s and the evals’ changes, and the runner’s removal, in PR 22 at step 7</p>
       <p><strong>What you’re doing and why.</strong> The Orchestrator replaces Phase 2’s runner. For an incident it is an agent: it gives out the four tasks in order, reads each handoff, and decides when a human is needed. Its only tool sends a task to a specialist, so it can’t do the work itself. Every handoff comes back to it, and is validated before the next specialist is briefed. After the approval, the steps are fixed and they touch live, so code gives them out, over the same A2A calls. The task’s input and output stay the same, so the state machine doesn’t change.</p>
       <p class="substep"><strong>1. Write <code>src/agents/orchestrator.py</code>:</strong></p>
@@ -1394,7 +1395,7 @@ $ uv run --env-file .env pytest</pre>
       <div class="why"><span class="kicker">Why it doesn’t do the work</span><p>One agent that does everything can’t be tested or replaced. The specialists are narrow, and only the Orchestrator knows the goal. That is what makes Phase 7’s agent swap possible.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">6</span>Run the incident end to end, then take one agent away</h4>
+    <div class="step" id="p6-s6"><h4><span class="n">6</span>Run the incident end to end, then take one agent away</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-6-orchestrator</code> · Commit: <code>evals/results.json</code>, in PR 22 at step 7</p>
       <p><strong>What you’re doing and why.</strong> You run the seeded incident through Step Functions, with the Orchestrator leading the team. The only human step is the approval. Then you take one specialist away and run the evals: each agent must be load-bearing, so the score must drop.</p>
       <p class="substep"><strong>1. Open the incident again:</strong></p>
@@ -1430,7 +1431,7 @@ $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m evals.score; echo "e
       <div class="why"><span class="kicker">Why take one away</span><p>If removing an agent breaks nothing, it wasn’t doing anything. Each specialist must be load-bearing, and the evals are what notice.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">7</span>Open PR 22: the Orchestrator</h4>
+    <div class="step" id="p6-s7"><h4><span class="n">7</span>Open PR 22: the Orchestrator</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/phase-6-orchestrator</code> · Commit: everything from steps 1 to 6, as PR 22</p>
       <p><strong>What you’re doing and why.</strong> You send the team to <code>main</code>. Nothing in AWS changes, and <em>Evals</em> runs on this pull request, because it changes <code>projects/apa/</code>.</p>
       <pre>$ cd ~/dev/aws-workbench
@@ -1438,7 +1439,7 @@ $ git add -A projects/apa
 $ git status --short
 $ git commit -m "apa: Phase 6: the Orchestrator, with validated handoffs over A2A"
 $ git push -u origin feature/phase-6-orchestrator</pre>
-      <p class="subexpect"><code>git status</code> lists the new <code>handoff.py</code>, <code>a2a.py</code>, <code>team.py</code>, <code>orchestrator.py</code>, <code>test_handoff.py</code>, <code>test_a2a.py</code> and <code>test_orchestrator.py</code>; the changed <code>detector.py</code>, <code>diagnoser.py</code>, <code>fixer.py</code>, <code>verifier.py</code>, <code>tools.py</code>, <code>main.py</code>, <code>conftest.py</code>, <code>test_diagnosis.py</code>, <code>test_e2e.py</code>, <code>results.json</code>, <code>pyproject.toml</code> and <code>uv.lock</code>; and <code>runner.py</code> deleted. Both previews list only the <code>Modify</code> row for <code>ApproveFunction</code> (Phase 4, step 10), and <em>Evals</em> passes. Merge, then approve <em>Deploy apa</em>’s prod step</p>
+      <p class="subexpect"><code>git status</code> lists the new <code>handoff.py</code>, <code>a2a.py</code>, <code>team.py</code>, <code>orchestrator.py</code>, <code>test_handoff.py</code>, <code>test_a2a.py</code> and <code>test_orchestrator.py</code>; the changed <code>detector.py</code>, <code>diagnoser.py</code>, <code>fixer.py</code>, <code>verifier.py</code>, <code>tools.py</code>, <code>main.py</code>, <code>conftest.py</code>, <code>test_diagnosis.py</code>, <code>test_e2e.py</code>, <code>results.json</code>, <code>pyproject.toml</code> and <code>uv.lock</code>; and <code>runner.py</code> deleted. Both previews list only the <code>Modify</code> row for <code>ApproveFunction</code> (<a href="Phase_4.html#p4-s10">Phase 4, step 10</a>), and <em>Evals</em> passes. Merge, then approve <em>Deploy apa</em>’s prod step</p>
     </div>
 
     <h3>Check yourself — Phase 6 is done when all of these are true</h3>
