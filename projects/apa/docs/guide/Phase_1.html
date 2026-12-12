@@ -265,6 +265,307 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       <p style="margin-top:8px">Merge each pull request before you start the next. Steps 3 to 7 work on one branch, <code>feature/phase-1-pipeline</code>, which step 8 sends as one pull request.</p>
     </div>
 
+    <div id="p1-map">
+      <style>
+        /* Phase 1 at a glance: local to this figure */
+        #p1-map{margin-top:22px}
+        #p1-map .fig{width:min(1500px,calc(100vw - 32px));margin-left:calc((100% - min(1500px,100vw - 32px))/2);margin-top:12px;padding:10px 6px 6px}
+        #p1-map .fig svg{min-width:1100px;max-height:calc(100vh - 24px)}
+        #p1-map .seg{margin-top:12px}
+        #p1-map svg text{fill:var(--ink);font-size:15.5px}
+        #p1-map .zone{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:5 6}
+        #p1-map .z{font-size:23px;font-weight:700}
+        #p1-map .t{font-weight:700;font-size:17px}
+        #p1-map svg .m{fill:var(--muted)}
+        #p1-map svg .bd{fill:var(--bad);font-weight:600}
+        #p1-map svg .ok{fill:var(--ok);font-weight:700}
+        #p1-map .bx{fill:var(--board);stroke:var(--ink);stroke-width:1.5}
+        #p1-map .act .bx,#p1-map .in .bx{stroke:var(--agent);stroke-width:1.8}
+        #p1-map .rr .bx{stroke-dasharray:6 4}
+        #p1-map .role rect{fill:var(--sys);stroke:var(--ink);stroke-width:1.2}
+        #p1-map svg .role text{font:500 13px var(--font-mono)}
+        #p1-map .halo{fill:none;stroke:var(--board);stroke-width:10}
+        #p1-map .ar{fill:none;stroke-width:2.8}
+        #p1-map .ar.run{stroke:var(--ok);color:var(--ok)}
+        #p1-map .ar.bad{stroke:var(--bad);color:var(--bad)}
+        #p1-map .ar.dep{stroke:var(--muted);stroke-width:2;stroke-dasharray:7 5;color:var(--muted)}
+        #p1-map .ar.once{stroke:var(--ink);stroke-width:2;color:var(--ink)}
+        #p1-map svg .al{font-size:14.5px;font-weight:600}
+        #p1-map svg .al.run{fill:var(--ok)}#p1-map svg .al.bad{fill:var(--bad)}#p1-map svg .al.dep{fill:var(--muted)}#p1-map svg .al.once{fill:var(--ink)}
+        #p1-map .num circle{fill:var(--ok)}#p1-map .num.bad circle{fill:var(--bad)}
+        #p1-map svg .num text{fill:var(--board);font:700 14px var(--font-mono)}
+        #p1-map .st rect{fill:var(--board);stroke:var(--ink);stroke-width:1.6}#p1-map svg .st text{font-weight:600}
+        #p1-map .okst rect{stroke:var(--ok);stroke-width:2.6}#p1-map .badst rect{stroke:var(--bad);stroke-width:2.6}
+        #p1-map .g,#p1-map .b{transition:opacity .25s}
+        #p1-map.good svg .b,#p1-map.bad svg .g{opacity:.07}
+        #p1-map.good svg text.b,#p1-map.bad svg text.g,#p1-map.good svg .num.b,#p1-map.bad svg .num.g,#p1-map.good .xb,#p1-map.bad .xg{display:none}
+        #p1-map .fig a.plink:hover .halo{stroke-width:10}
+        #p1-map .key{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:10px;font-size:14px;color:var(--muted)}
+        #p1-map .key span{display:inline-flex;align-items:center;gap:8px}
+        #p1-map .key i{display:inline-block;width:28px;border-top:3px solid var(--ok)}
+        #p1-map .key i.b{border-color:var(--bad)}#p1-map .key i.d{border-top:2px dashed var(--muted)}#p1-map .key i.o{border-top:2px solid var(--ink)}
+        @media (prefers-reduced-motion: reduce){#p1-map .g,#p1-map .b{transition:none}}
+      </style>
+      <h3>Phase 1 at a glance</h3>
+      <p style="margin-top:8px;max-width:68ch">Everything this phase builds, the role each part runs as, and how one nightly run flows through it. Pick a night, then follow the numbers. Every box and arrow links to the step that builds it.</p>
+      <div class="seg" role="group" aria-label="Which night to show">Night <span class="sw-wrap"><button type="button" data-night="good" aria-pressed="true">Clean night</button><button type="button" data-night="bad" aria-pressed="false">Renamed-column night</button></span></div>
+      <div class="key"><span><i></i>clean night</span><span><i class="b"></i>renamed-column night</span><span><i class="d"></i>credentials and roles</span><span><i class="o"></i>set-up, once</span></div>
+      <div class="fig">
+        <svg viewBox="0 0 1600 950" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,sans-serif" role="img" aria-label="Phase 1 at a glance. In the AWS dev account, an EventBridge schedule starts the state machine, which queues tasks in two Activities. The worker on the Mac, signed in as the runtime role, collects each task, reads tonight's file from the S3 raw bucket, loads it into Postgres and writes the dashboard. On the renamed-column night the transform fails and rolls back, and the Catch sends the run through Publish-stale to Fail.">
+<defs><marker id="p1m-run" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ok)"/></marker><marker id="p1m-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--bad)"/></marker><marker id="p1m-dep" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="p1m-once" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>
+<rect class="zone" x="20" y="10" width="700" height="935" rx="18"/><text class="z" x="40" y="44">AWS · ap-southeast-2 · dev</text><text class="m" x="40" y="68">stacks kazi-dev-apa-pipeline and kazi-dev-apa-foundation</text>
+<rect class="zone" x="880" y="10" width="700" height="935" rx="18"/><text class="z" x="900" y="44">Your Mac</text><text class="m" x="900" y="68">Docker Postgres · code run with uv run</text>
+<a class="plink" href="#p1-s2" aria-label="Step 2 builds the schedule, disabled; step 9 turns it on for one night"><title>Step 2 builds the schedule, disabled; step 9 turns it on for one night</title>
+<g class=""><rect class="bx" x="40" y="90" width="300" height="210" rx="9"/>
+<text class="t" x="56" y="117">EventBridge schedule</text>
+<text class="m" x="56" y="140">kazi-dev-apa-nightly</text>
+<text class="m" x="56" y="160">02:00 Sydney time, every night</text>
+<text class="m" x="56" y="180">disabled; on for one night (step 9)</text>
+<text class="m" x="56" y="240">testing: you start runs by hand</text>
+<text class="m" x="56" y="260">with start-execution</text>
+</g>
+<g class="role"><rect x="56" y="190" width="216" height="24" rx="12"/><text x="68" y="207">role …-pipeline-schedule</text></g>
+</a>
+<a class="plink" href="#p1-s2" aria-label="Step 2: the stack outputs you copy into .env"><title>Step 2: the stack outputs you copy into .env</title>
+<g class=""><rect class="bx" x="390" y="90" width="310" height="80" rx="9"/>
+<text class="t" x="406" y="117">Stack outputs</text>
+<text class="m" x="406" y="140">raw bucket name, both Activity ARNs,</text>
+<text class="m" x="406" y="160">and the state machine ARN</text>
+</g>
+</a>
+<a class="plink" href="#p1-s2" aria-label="Step 2: the runtime role, from the foundation stack, may now use the raw bucket"><title>Step 2: the runtime role, from the foundation stack, may now use the raw bucket</title>
+<g class="rr"><rect class="bx" x="390" y="185" width="310" height="110" rx="9"/>
+<text class="t" x="406" y="212">IAM runtime role</text>
+<text class="m" x="406" y="235">kazi-dev-apa-runtime</text>
+<text class="m" x="406" y="255">collect and answer Activity tasks,</text>
+<text class="m" x="406" y="275">start runs, read/write the raw bucket</text>
+</g>
+</a>
+<a class="plink" href="#p1-s2" aria-label="Step 2 builds the raw bucket"><title>Step 2 builds the raw bucket</title>
+<g class=""><rect class="bx" x="390" y="305" width="310" height="105" rx="9"/>
+<text class="t" x="406" y="332">S3 raw bucket</text>
+<text class="m" x="406" y="355">kazi-dev-apa-raw-&lt;account&gt;-&lt;region&gt;</text>
+<text class="m" x="406" y="375">raw/dt=YYYY-MM-DD/customers.csv</text>
+<text class="m" x="406" y="395">HTTPS only · deleted after 7 days</text>
+</g>
+</a>
+<a class="plink" href="#p1-s2" aria-label="Step 2 builds the state machine"><title>Step 2 builds the state machine</title>
+<rect class="bx" x="40" y="320" width="300" height="610" rx="10"/><text class="t" x="56" y="347">State machine</text><text class="m" x="56" y="369">kazi-dev-apa-pipeline</text>
+<g class="role"><rect x="56" y="380" width="176" height="24" rx="12"/><text x="68" y="397">role …-pipeline-sfn</text></g>
+<text class="m" x="56" y="430">run times out after 1800 s;</text><text class="m" x="56" y="450">each task after 900 s</text>
+<g class="st "><rect x="90" y="645" width="220" height="38" rx="19"/><text x="200" y="670" text-anchor="middle">Run load</text></g>
+<g class="st okst g"><rect x="50" y="790" width="130" height="38" rx="19"/><text x="115" y="815" text-anchor="middle">Publish</text></g>
+<g class="st badst b"><rect x="200" y="790" width="130" height="38" rx="19"/><text x="265" y="815" text-anchor="middle">Publish-stale</text></g>
+<g class="st okst g"><rect x="50" y="880" width="130" height="38" rx="19"/><text x="115" y="905" text-anchor="middle">Success</text></g>
+<g class="st badst b"><rect x="200" y="880" width="130" height="38" rx="19"/><text x="265" y="905" text-anchor="middle">Fail</text></g>
+<g class="g"><path class="halo" d="M160 683 L122 788"/><path class="ar run" d="M160 683 L122 788" marker-end="url(#p1m-run)"/></g>
+<text class="al run g" x="130" y="742" text-anchor="end">ok</text>
+<g class="b"><path class="halo" d="M240 683 L262 788"/><path class="ar bad" d="M240 683 L262 788" marker-end="url(#p1m-bad)"/></g>
+<text class="al bad b" x="240" y="718" text-anchor="end">Catch: any error</text>
+<g class="g"><path class="halo" d="M115 828 L115 878"/><path class="ar run" d="M115 828 L115 878" marker-end="url(#p1m-run)"/></g>
+<g class="b"><path class="halo" d="M265 828 L265 878"/><path class="ar bad" d="M265 828 L265 878" marker-end="url(#p1m-bad)"/></g>
+</a>
+<a class="plink" href="#p1-s2" aria-label="Step 2 builds the load Activity"><title>Step 2 builds the load Activity</title>
+<g class="act"><rect class="bx" x="390" y="630" width="310" height="100" rx="9"/>
+<text class="t" x="406" y="657">Activity: load</text>
+<text class="m" x="406" y="680">kazi-dev-apa-load</text>
+<text class="m" x="406" y="700">waits for a worker to collect it</text>
+</g>
+</a>
+<a class="plink" href="#p1-s2" aria-label="Step 2 builds the publish Activity"><title>Step 2 builds the publish Activity</title>
+<g class="act"><rect class="bx" x="390" y="790" width="310" height="100" rx="9"/>
+<text class="t" x="406" y="817">Activity: publish</text>
+<text class="m" x="406" y="840">kazi-dev-apa-publish</text>
+<text class="m" x="406" y="860">waits for a worker to collect it</text>
+</g>
+</a>
+<a class="plink" href="#p1-s9" aria-label="Step 9: the schedule starts a run at 02:00 (steps 6 and 7 start runs by hand)"><title>Step 9: the schedule starts a run at 02:00 (steps 6 and 7 start runs by hand)</title>
+<g class=""><path class="halo" d="M290 300 L290 643"/><path class="ar run" d="M290 300 L290 643" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="290" cy="480" r="12"/><text x="290" y="485" text-anchor="middle">2</text></g>
+<text class="al run " x="278" y="520" text-anchor="end">starts a run</text>
+<text class="al run " x="278" y="537" text-anchor="end">at 02:00</text>
+</a>
+<a class="plink" href="#p1-s2" aria-label="Step 2: Run load hands its task to the load Activity"><title>Step 2: Run load hands its task to the load Activity</title>
+<g class=""><path class="halo" d="M310 665 L388 665"/><path class="ar run" d="M310 665 L388 665" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="349" cy="665" r="12"/><text x="349" y="670" text-anchor="middle">3</text></g>
+<text class="al run " x="349" y="622" text-anchor="middle">queues a</text>
+<text class="al run " x="349" y="639" text-anchor="middle">load task</text>
+</a>
+<a class="plink" href="#p1-s2" aria-label="Step 2: Publish, or Publish-stale after a failed load, hands its task to the publish Activity"><title>Step 2: Publish, or Publish-stale after a failed load, hands its task to the publish Activity</title>
+<g class="g"><path class="halo" d="M150 790 L150 766 L362 766 L362 810 L388 810"/><path class="ar run" d="M150 790 L150 766 L362 766 L362 810 L388 810" marker-end="url(#p1m-run)"/></g>
+<g class="b"><path class="halo" d="M265 790 L265 766 L362 766 L362 810 L388 810"/><path class="ar bad" d="M265 790 L265 766 L362 766 L362 810 L388 810" marker-end="url(#p1m-bad)"/></g>
+<text class="al run g" x="160" y="742" text-anchor="start">queues a</text>
+<text class="al run g" x="160" y="759" text-anchor="start">publish task</text>
+<text class="al bad b" x="275" y="742" text-anchor="start">queues the</text>
+<text class="al bad b" x="275" y="759" text-anchor="start">publish task</text>
+<g class="num run g"><circle cx="362" cy="790" r="12"/><text x="362" y="795" text-anchor="middle">8</text></g>
+<g class="num bad b"><circle cx="362" cy="790" r="12"/><text x="362" y="795" text-anchor="middle">8</text></g>
+</a>
+<a class="plink" href="#p1-s2" aria-label="Step 2 writes projects/apa/.env; the profile comes from Phase 0"><title>Step 2 writes projects/apa/.env; the profile comes from Phase 0</title>
+<g class=""><rect class="bx" x="930" y="90" width="590" height="130" rx="9"/>
+<text class="t" x="946" y="117">Credentials and settings</text>
+<text class="m" x="946" y="140">AWS SSO sign-in → profile kazi-dev-apa (the runtime role)</text>
+<text class="m" x="946" y="160">projects/apa/.env, never committed:</text>
+<text class="m" x="946" y="180">DATABASE_URL · APA_RAW_BUCKET</text>
+<text class="m" x="946" y="200">APA_LOAD_ACTIVITY_ARN · APA_PUBLISH_ACTIVITY_ARN</text>
+</g>
+</a>
+<a class="plink" href="#p1-s3" aria-label="Step 3 writes the seeder; step 7 uses --rename-column"><title>Step 3 writes the seeder; step 7 uses --rename-column</title>
+<g class=""><rect class="bx" x="930" y="260" width="590" height="100" rx="9"/>
+<text class="t" x="946" y="287">Seeder  scripts/seed_incident.py</text>
+<text class="m" x="946" y="310">makes synthetic customers; --rename-column causes the incident</text>
+<text class="m" x="946" y="330">--reset drops the tables and starts again</text>
+</g>
+</a>
+<a class="plink" href="#p1-s3" aria-label="Step 3: the tables, from scripts/schema.sql"><title>Step 3: the tables, from scripts/schema.sql</title>
+<g class=""><rect class="bx" x="930" y="395" width="320" height="150" rx="9"/>
+<text class="t" x="946" y="422">Postgres (Docker)</text>
+<text class="m" x="946" y="445">customers  the live table</text>
+<text class="m" x="946" y="464">staging_customers  the file, as it came</text>
+<text class="m" x="946" y="483">mappings  v1: cust_status → cust_status</text>
+<text class="m" x="946" y="502">load_log  one row per good load</text>
+<text class="bd b" x="946" y="521">ValueError → rolled back, live unchanged</text>
+</g>
+</a>
+<a class="plink" href="#p1-s5" aria-label="Step 5 writes the publisher and its page"><title>Step 5 writes the publisher and its page</title>
+<g class=""><rect class="bx" x="1270" y="395" width="250" height="150" rx="9"/>
+<text class="t" x="1286" y="422">Dashboard</text>
+<text class="m" x="1286" y="445">dashboard/index.html</text>
+</g>
+<text class="ok g" x="1286" y="490" style="font-size:28px">FRESH</text><text class="bd b" x="1286" y="490" style="font-size:28px;font-weight:700">STALE</text><text class="m b" x="1286" y="516">last good numbers kept</text><text class="m g" x="1286" y="516">loaded during this run</text>
+</a>
+<a class="plink" href="#p1-s6" aria-label="Step 6 writes the worker"><title>Step 6 writes the worker</title>
+<rect class="bx" x="930" y="585" width="590" height="350" rx="10"/><text class="t" x="946" y="884">Worker  src/worker/main.py</text><text class="m" x="946" y="905">one thread per Activity · only calls out, nothing calls in</text><text class="m" x="946" y="925">every event → logs/apa.jsonl (src/shared/joblog.py, step 4)</text>
+</a>
+<a class="plink" href="#p1-s4" aria-label="Step 4 writes the load handler: ingest, then transform"><title>Step 4 writes the load handler: ingest, then transform</title>
+<g class="in"><rect class="bx" x="946" y="610" width="290" height="200" rx="9"/>
+<text class="t" x="962" y="637">Load handler</text>
+<text class="m" x="962" y="660">src/pipeline/load.py</text>
+<text class="m" x="962" y="680">ingest: file → staging</text>
+<text class="m" x="962" y="700">transform: staging → customers</text>
+<text class="m" x="962" y="720">through the newest mapping</text>
+<text class="bd b" x="962" y="760">fails here: no cust_status</text>
+</g>
+</a>
+<a class="plink" href="#p1-s5" aria-label="Step 5 writes the publisher"><title>Step 5 writes the publisher</title>
+<g class="in"><rect class="bx" x="1252" y="610" width="252" height="200" rx="9"/>
+<text class="t" x="1268" y="637">Publisher</text>
+<text class="m" x="1268" y="660">publish_dashboard.py</text>
+<text class="m" x="1268" y="680">fresh if a load landed</text>
+<text class="m" x="1268" y="700">during this run, else stale</text>
+</g>
+</a>
+<a class="plink" href="#p1-s2" aria-label="Step 2: copy the stack outputs into .env"><title>Step 2: copy the stack outputs into .env</title>
+<g class=""><path class="halo" d="M702 125 L928 125"/><path class="ar dep" d="M702 125 L928 125" marker-end="url(#p1m-dep)"/></g>
+<text class="al dep " x="712" y="117" text-anchor="start">copied into .env</text>
+</a>
+<a class="plink" href="#p1-s2" aria-label="Your kazi-dev-apa profile assumes the runtime role; step 2 lets it use the bucket"><title>Your kazi-dev-apa profile assumes the runtime role; step 2 lets it use the bucket</title>
+<g class=""><path class="halo" d="M930 205 L702 205"/><path class="ar dep" d="M930 205 L702 205" marker-end="url(#p1m-dep)"/></g>
+<text class="al dep " x="752" y="197" text-anchor="start">assumes the role</text>
+</a>
+<a class="plink" href="#p1-s3" aria-label="Step 3: the seeder writes tonight&#x27;s file (step 7: with the column renamed)"><title>Step 3: the seeder writes tonight&#x27;s file (step 7: with the column renamed)</title>
+<g class=""><path class="halo" d="M930 330 L702 330"/><path class="ar run" d="M930 330 L702 330" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="730" cy="330" r="12"/><text x="730" y="335" text-anchor="middle">1</text></g>
+<text class="al run " x="752" y="322" text-anchor="start">writes tonight&#x27;s file</text>
+</a>
+<a class="plink" href="#p1-s4" aria-label="Step 4: ingest reads tonight&#x27;s file into staging"><title>Step 4: ingest reads tonight&#x27;s file into staging</title>
+<g class=""><path class="halo" d="M700 395 L800 395 L800 632 L944 632"/><path class="ar run" d="M700 395 L800 395 L800 632 L944 632" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="800" cy="500" r="12"/><text x="800" y="505" text-anchor="middle">5</text></g>
+<text class="al run " x="816" y="496" text-anchor="start">reads</text>
+<text class="al run " x="816" y="513" text-anchor="start">tonight&#x27;s file</text>
+</a>
+<a class="plink" href="#p1-s6" aria-label="Step 6: the worker collects the load task with GetActivityTask"><title>Step 6: the worker collects the load task with GetActivityTask</title>
+<g class=""><path class="halo" d="M702 665 L944 665"/><path class="ar run" d="M702 665 L944 665" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="730" cy="665" r="12"/><text x="730" y="670" text-anchor="middle">4</text></g>
+<text class="al run " x="752" y="657" text-anchor="start">collects the load task</text>
+</a>
+<a class="plink" href="#p1-s6" aria-label="Step 6: the worker reports back with SendTaskSuccess or SendTaskFailure"><title>Step 6: the worker reports back with SendTaskSuccess or SendTaskFailure</title>
+<g class=""><path class="halo" d="M944 712 L702 712"/><path class="ar run" d="M944 712 L702 712" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="730" cy="712" r="12"/><text x="730" y="717" text-anchor="middle">7</text></g>
+<text class="al run g" x="752" y="704" text-anchor="start">reports success</text>
+<text class="al bad b" x="752" y="704" text-anchor="start">reports the failure</text>
+</a>
+<a class="plink" href="#p1-s6" aria-label="Step 6: the worker&#x27;s publish thread collects the publish task"><title>Step 6: the worker&#x27;s publish thread collects the publish task</title>
+<g class=""><path class="halo" d="M702 850 L1300 850 L1300 812"/><path class="ar run" d="M702 850 L1300 850 L1300 812" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="730" cy="850" r="12"/><text x="730" y="855" text-anchor="middle">8</text></g>
+<text class="al run " x="752" y="842" text-anchor="start">collects publish task</text>
+</a>
+<a class="plink" href="#p1-s3" aria-label="Step 3 runs the seeder with uv run --env-file .env as kazi-dev-apa"><title>Step 3 runs the seeder with uv run --env-file .env as kazi-dev-apa</title>
+<g class=""><path class="halo" d="M1450 220 L1450 258"/><path class="ar dep" d="M1450 220 L1450 258" marker-end="url(#p1m-dep)"/></g>
+<text class="al dep " x="1438" y="244" text-anchor="end">runs as / reads .env</text>
+</a>
+<a class="plink" href="#p1-s6" aria-label="Step 6 runs the worker with uv run --env-file .env as kazi-dev-apa"><title>Step 6 runs the worker with uv run --env-file .env as kazi-dev-apa</title>
+<g class=""><path class="halo" d="M1520 150 L1552 150 L1552 700 L1522 700"/><path class="ar dep" d="M1520 150 L1552 150 L1552 700 L1522 700" marker-end="url(#p1m-dep)"/></g>
+<text class="al dep " x="1567" y="430" text-anchor="middle" transform="rotate(90 1567 430)">runs as / reads .env</text>
+</a>
+<a class="plink" href="#p1-s3" aria-label="Step 3: the seeder loads the history once"><title>Step 3: the seeder loads the history once</title>
+<g class=""><path class="halo" d="M1000 360 L1000 393"/><path class="ar once" d="M1000 360 L1000 393" marker-end="url(#p1m-once)"/></g>
+<text class="al once " x="1012" y="383" text-anchor="start">loads 1.2M customers of history, once</text>
+</a>
+<a class="plink" href="#p1-s4" aria-label="Step 4: transform writes customers and load_log in one transaction (step 7: rolled back)"><title>Step 4: transform writes customers and load_log in one transaction (step 7: rolled back)</title>
+<g class=""><path class="halo" d="M1080 608 L1080 547"/><path class="ar run" d="M1080 608 L1080 547" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="1080" cy="577" r="12"/><text x="1080" y="582" text-anchor="middle">6</text></g>
+<text class="al run g" x="1066" y="582" text-anchor="end">writes customers + load_log</text>
+<text class="al bad b" x="1066" y="582" text-anchor="end">rolled back</text>
+</a>
+<a class="plink" href="#p1-s5" aria-label="Step 5: the publisher reads load_log"><title>Step 5: the publisher reads load_log</title>
+<g class=""><path class="halo" d="M1238 547 L1262 608"/><path class="ar run" d="M1238 547 L1262 608" marker-end="url(#p1m-run)"/></g>
+<text class="al run " x="1274" y="582" text-anchor="start">reads load_log</text>
+</a>
+<a class="plink" href="#p1-s5" aria-label="Step 5: the publisher writes dashboard/index.html"><title>Step 5: the publisher writes dashboard/index.html</title>
+<g class=""><path class="halo" d="M1470 608 L1470 547"/><path class="ar run" d="M1470 608 L1470 547" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="1470" cy="577" r="12"/><text x="1470" y="582" text-anchor="middle">9</text></g>
+<text class="al run " x="1486" y="570" text-anchor="start">writes</text>
+<text class="al run " x="1486" y="587" text-anchor="start">the page</text>
+</a>
+        </svg>
+        <p class="figcap"><b>The cloud decides what runs; your Mac does the work.</b> The worker only calls out to AWS, so nothing on the Mac is ever reachable from outside. Select a box or an arrow to jump to the step that builds it.</p>
+      </div>
+      <div class="tablewrap xg" style="margin-top:14px"><table class="rows">
+        <tr><th>#</th><th>On a clean night</th><th>Step</th></tr>
+        <tr><td>1</td><td>The seeder writes tonight’s file to the raw bucket: 4,331 new customers, header <code>cust_status</code>.</td><td><a href="#p1-s3">3</a></td></tr>
+        <tr><td>2</td><td>The schedule starts a run at 02:00 Sydney time. While you test, you start runs by hand with <code>start-execution</code>.</td><td><a href="#p1-s6">6</a>, <a href="#p1-s9">9</a></td></tr>
+        <tr><td>3</td><td><strong>Run load</strong> puts a task in the load Activity, with the job’s name and the run’s start time, and waits for a worker.</td><td><a href="#p1-s2">2</a></td></tr>
+        <tr><td>4</td><td>The worker’s load thread long-polls with <code>GetActivityTask</code> and collects the task.</td><td><a href="#p1-s6">6</a></td></tr>
+        <tr><td>5</td><td>Ingest reads the newest file and rebuilds <code>staging_customers</code> with the file’s own columns.</td><td><a href="#p1-s4">4</a></td></tr>
+        <tr><td>6</td><td>Transform moves staging into <code>customers</code> through mapping v1 and writes a <code>load_log</code> row, in one transaction.</td><td><a href="#p1-s4">4</a></td></tr>
+        <tr><td>7</td><td>The worker reports back with <code>SendTaskSuccess</code> and the handler’s result.</td><td><a href="#p1-s6">6</a></td></tr>
+        <tr><td>8</td><td>The state machine moves to <strong>Publish</strong>, which puts a task in the publish Activity. The worker’s publish thread collects it.</td><td><a href="#p1-s2">2</a>, <a href="#p1-s6">6</a></td></tr>
+        <tr><td>9</td><td>The publisher reads <code>load_log</code>: the newest row is from this run, so the dashboard says fresh. The run ends at Success.</td><td><a href="#p1-s5">5</a></td></tr>
+      </table></div>
+      <div class="tablewrap xb" style="margin-top:14px"><table class="rows">
+        <tr><th>#</th><th>On the renamed-column night</th><th>Step</th></tr>
+        <tr><td>1</td><td>The seeder, run with <code>--rename-column</code>, writes tonight’s file with the header <code>customer_status</code> instead of <code>cust_status</code>.</td><td><a href="#p1-s7">7</a></td></tr>
+        <tr><td>2</td><td>A run starts: by hand with <code>start-execution</code>, or by the 02:00 schedule.</td><td><a href="#p1-s7">7</a></td></tr>
+        <tr><td>3</td><td><strong>Run load</strong> puts a task in the load Activity and waits for a worker.</td><td><a href="#p1-s2">2</a></td></tr>
+        <tr><td>4</td><td>The worker’s load thread collects the task with <code>GetActivityTask</code>.</td><td><a href="#p1-s6">6</a></td></tr>
+        <tr><td>5</td><td>Ingest copies the file into <code>staging_customers</code> exactly as it came, renamed column and all. Nothing fails yet.</td><td><a href="#p1-s4">4</a></td></tr>
+        <tr><td>6</td><td>Transform looks for <code>cust_status</code> in staging and raises <code>ValueError: column cust_status not found in staging; found: customer_status</code>. The transaction rolls back, so <code>customers</code> keeps its row count and no <code>load_log</code> row is written.</td><td><a href="#p1-s4">4</a>, <a href="#p1-s7">7</a></td></tr>
+        <tr><td>7</td><td>The worker reports <code>SendTaskFailure</code>, with <code>ValueError</code> as the error and the message as the cause, and logs it with <code>"level": "ERROR"</code>.</td><td><a href="#p1-s6">6</a></td></tr>
+        <tr><td>8</td><td>The Catch sends the run to <strong>Publish-stale</strong>, which puts the same publish task in the publish Activity. The worker’s publish thread collects it.</td><td><a href="#p1-s2">2</a>, <a href="#p1-s7">7</a></td></tr>
+        <tr><td>9</td><td>The publisher reads <code>load_log</code>: the newest row is older than this run, so the dashboard says stale and keeps the last good numbers. The run ends at <strong>Fail</strong>, with the load’s error as its cause.</td><td><a href="#p1-s5">5</a>, <a href="#p1-s7">7</a></td></tr>
+      </table></div>
+      <div class="tablewrap" style="margin-top:14px"><table class="rows">
+        <tr><th>Role</th><th>Used by</th><th>May do</th></tr>
+        <tr><td class="mono">kazi-dev-apa-runtime</td><td>The seeder and the worker, through the profile <code>kazi-dev-apa</code></td><td>Collect and answer Activity tasks, start and describe runs, read and write the raw bucket</td></tr>
+        <tr><td class="mono">kazi-dev-apa-pipeline-schedule</td><td>EventBridge Scheduler</td><td>Start this state machine, nothing else</td></tr>
+        <tr><td class="mono">kazi-dev-apa-pipeline-sfn</td><td>The state machine</td><td>Nothing: handing tasks to Activities needs no permissions</td></tr>
+        <tr><td class="mono">kazi-dev-readonly</td><td>You, checking</td><td>Look only: stack outputs, executions</td></tr>
+      </table></div>
+      <script>
+      (function(){
+        var map = document.getElementById('p1-map');
+        var btns = map.querySelectorAll('[data-night]');
+        function show(night){
+          map.className = night;
+          Array.prototype.forEach.call(btns, function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-night') === night)); });
+        }
+        Array.prototype.forEach.call(btns, function(b){ b.addEventListener('click', function(){ show(b.getAttribute('data-night')); }); });
+        show('good');
+      })();
+      </script>
+    </div>
+
     <div class="step" id="p1-s1"><h4><span class="n">1</span>Let the pipeline create the schedule (PR 5, a platform change)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/platform-scheduler</code> (new) · Commit: yes, as PR 5</p>
       <p><strong>What you’re doing and why.</strong> Step 2 creates a schedule with <strong>EventBridge Scheduler</strong>, the AWS service that starts something at a set time: here, the pipeline at 02:00 each night. The pipeline’s service role may not create schedules yet, so you add that permission in a pull request of its own and deploy it yourself, as you did for Lambda, logs and Step Functions in <a href="Phase_0.html#p0-s9">Phase 0 step 9</a>.</p>
