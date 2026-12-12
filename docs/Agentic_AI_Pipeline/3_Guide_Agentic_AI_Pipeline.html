@@ -11408,36 +11408,196 @@ $ git push -u origin feature/phase-7-observability</pre>
   </div>
   <div class="phase">
     <h3>The idea</h3>
-    <p class="prose" style="margin-top:8px">The last phase is about the stranger who opens your repo and decides in ten minutes whether you know what you're doing. So you prove the one thing you haven't — that the <em>same code</em> runs in the cloud against real RDS — record it, package everything a stranger needs, and turn the cloud off. A finished project with the lights off beats an unfinished one still running.</p>
+    <p class="prose" style="margin-top:8px">The last phase is about the stranger who opens your repo and decides in ten minutes whether you know what you’re doing. So you prove the one thing you haven’t yet: that the <em>same code</em> runs in the cloud, against a managed database. You record it, package everything a stranger needs, and turn the cloud off. A finished project with the lights off beats an unfinished one still running.</p>
     <div class="chips"><span class="chip learn">You will learn</span><span class="chip">Lambda in a VPC</span><span class="chip">RDS in practice</span><span class="chip">Demo &amp; documentation</span><span class="chip">Retrospectives</span></div>
+    <div class="callout" style="margin-top:14px">
+      <span class="kicker">Phase 8 is six pull requests</span>
+      <ul class="prose" style="margin-top:6px">
+        <li><strong>PR 27</strong> (step 1): a platform change, so the pipeline may create a database, the secret that holds its password, and a network.</li>
+        <li><strong>PR 28</strong> (step 2): a platform change, so the pipeline installs the Python packages the Lambda functions need before it deploys them.</li>
+        <li><strong>PR 29</strong> (step 5): the code that runs in Lambda, and the cloud stack, <code>08-ship</code>, with the demo switched off.</li>
+        <li><strong>PR 30</strong> and <strong>PR 31</strong> (step 6): demo day. One switches the demo on in dev, the other switches it off, the same day.</li>
+        <li><strong>PR 32</strong> (step 8): the README and the retrospective.</li>
+      </ul>
+      <p style="margin-top:8px">Merge each pull request before you start the next. Steps 3 to 5 work on one branch, <code>feature/phase-8-ship</code>, which step 5 sends as PR 29. Steps 7 and 8 work on <code>feature/phase-8-docs</code>.</p>
+    </div>
 
-    <div class="step"><h4><span class="n">1</span>Let the pipeline create RDS, networking and the database secret</h4>
-      <p>The cloud demo needs a database and a network: Lambdas in a VPC cannot reach Bedrock, SNS or Step Functions without a path out. That is a <strong>NAT gateway</strong> (about $0.059/hour in Sydney, roughly $42 a month if forgotten) or interface endpoints. This demo day uses a NAT gateway and deletes it the same day (ADR-004, plan §10). A default VPC does not help: its subnets are public, and a Lambda has no public IP.</p>
-      <p class="substep"><strong>1. On <code>feature/platform-rds-vpc</code>, add the Phase 8 statements:</strong></p>
-      <p>RDS actions on <code>kazi-&lt;env&gt;-*</code> instances, subnet groups and snapshots; <code>iam:CreateServiceLinkedRole</code>, limited by an <code>iam:AWSServiceName</code> condition to <code>rds.amazonaws.com</code> (the first RDS instance in an account creates a service-linked role); Secrets Manager actions on <code>secret:rds!*</code>, because RDS creates and names the managed master password itself, so no password ever sits in a parameter file; and the EC2 networking set, with create calls scoped by a request-tag condition (EC2 cannot be scoped by name) plus the <code>Describe*</code> reads on <code>*</code>. Read each resource type’s permissions with <code>describe-type</code> (<a href="0_Repo_Setup.html#s9-5">setup guide §9.5.1</a>). Lambda functions in a VPC need <code>AWSLambdaVPCAccessExecutionRole</code> on their roles; the platform already allows that.</p>
-      <p class="substep"><strong>2. Lint, PR, merge, then deploy by hand in dev and prod:</strong></p>
+    <div class="step"><h4><span class="n">1</span>Let the pipeline create a database, its password and a network (PR 27, a platform change)</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/platform-rds-vpc</code> (new) · Commit: yes, as PR 27</p>
+      <p><strong>What you’re doing and why.</strong> Step 5’s stack creates an RDS database, the secret RDS keeps its password in, and a network for the functions: a VPC, subnets, a NAT gateway and security groups. The service role may create none of those yet. Lambda functions in a VPC have no public IP, so to reach Bedrock, Secrets Manager and CloudWatch they need a way out: a NAT gateway, at about $0.059 an hour in Sydney, roughly $42 a month if forgotten. The demo uses one and removes it the same day (ADR-004, Plan §10). A default VPC doesn’t help: its subnets are public, and a function there still has no public IP. The functions’ own role needs no platform change: stacks may already create roles that carry the boundary, and attach AWS’s managed policies to them.</p>
+      <p class="substep"><strong>1. Start a branch and add the statements to the service role:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/platform-rds-vpc</pre>
+      <p>In <code>bootstrap/workload/pipeline-identity.yml</code>, add the statements below to the service role’s <code>stack-resources</code> policy, after <code>DashboardsForThisEnvironment</code>. Add the pieces in order.</p>
+      <p><strong>RDS.</strong> The database, its subnet group and its snapshots are named <code>kazi-&lt;env&gt;-…</code>. A new instance also uses RDS’s default parameter and option groups, unless you name others. The first time RDS is used in an account, it creates a service-linked role to work through, and the condition limits that permission to RDS. RDS’s <code>Describe</code> calls only work on <code>*</code>.</p>
+      <pre>              # Phase 8 (APA demo day): RDS, the password RDS keeps for it in Secrets Manager, and a VPC.
+              - Sid: DatabasesForThisEnvironment
+                Effect: Allow
+                Action: 'rds:*'
+                Resource:
+                  - !Sub 'arn:aws:rds:${AWS::Region}:${AWS::AccountId}:db:${OrgPrefix}-${Environment}-*'
+                  - !Sub 'arn:aws:rds:${AWS::Region}:${AWS::AccountId}:subgrp:${OrgPrefix}-${Environment}-*'
+                  - !Sub 'arn:aws:rds:${AWS::Region}:${AWS::AccountId}:snapshot:${OrgPrefix}-${Environment}-*'
+              - Sid: DatabasesUseTheDefaultGroups
+                Effect: Allow
+                Action:
+                  - 'rds:CreateDBInstance'
+                  - 'rds:ModifyDBInstance'
+                Resource:
+                  - !Sub 'arn:aws:rds:${AWS::Region}:${AWS::AccountId}:pg:default.*'
+                  - !Sub 'arn:aws:rds:${AWS::Region}:${AWS::AccountId}:og:default:*'
+              - Sid: DescribeDatabasesOnlyWorksOnStar
+                Effect: Allow
+                Action: 'rds:Describe*'
+                Resource: '*'
+              - Sid: RdsCreatesItsServiceRoleOnce
+                Effect: Allow
+                Action: 'iam:CreateServiceLinkedRole'
+                Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS'
+                Condition:
+                  StringEquals:
+                    'iam:AWSServiceName': rds.amazonaws.com</pre>
+      <p><strong>The password.</strong> RDS creates the master password itself and keeps it in Secrets Manager, in a secret it names <code>rds!…</code>. No password ever sits in a file, and the statement covers only secrets named that way:</p>
+      <pre>              - Sid: PasswordsThatRdsManages
+                Effect: Allow
+                Action: 'secretsmanager:*'
+                Resource: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:rds!*'</pre>
+      <p><strong>The network, as it’s created.</strong> EC2 resources can’t be scoped by name, so these statements use the <code>Environment</code> tag instead. The pipeline puts it on every stack, and CloudFormation copies it onto each resource it creates. A create call must carry this environment’s tag, and EC2 may tag something only while creating it:</p>
+      <pre>              # EC2 cannot be scoped by name, so by the Environment tag the pipeline puts on every stack:
+              # new network pieces must carry it, and only pieces that carry it can be changed or deleted.
+              - Sid: CreateNetworkOnlyWithTheEnvironmentTag
+                Effect: Allow
+                Action:
+                  - 'ec2:CreateVpc'
+                  - 'ec2:CreateSubnet'
+                  - 'ec2:CreateInternetGateway'
+                  - 'ec2:CreateRouteTable'
+                  - 'ec2:CreateSecurityGroup'
+                  - 'ec2:AllocateAddress'
+                  - 'ec2:CreateNatGateway'
+                  - 'ec2:CreateVpcEndpoint'
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    'aws:RequestTag/Environment': !Ref Environment
+              - Sid: TagNetworkAsItIsCreated
+                Effect: Allow
+                Action: 'ec2:CreateTags'
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    'ec2:CreateAction':
+                      - CreateVpc
+                      - CreateSubnet
+                      - CreateInternetGateway
+                      - CreateRouteTable
+                      - CreateSecurityGroup
+                      - AllocateAddress
+                      - CreateNatGateway
+                      - CreateVpcEndpoint
+                      - AuthorizeSecurityGroupIngress
+                      - AuthorizeSecurityGroupEgress</pre>
+      <p><strong>The network, once it exists.</strong> A piece may be changed or deleted only if it carries this environment’s tag. A create call inside a piece that exists, such as a subnet in the VPC, is checked against both statements: the new piece’s tag and the VPC’s. A security group rule has no tags of its own, so rules are allowed by their ARN; the group they belong to is still checked. EC2’s <code>Describe</code> calls only work on <code>*</code>.</p>
+      <pre>              - Sid: ChangeOnlyThisEnvironmentsNetwork
+                Effect: Allow
+                Action:
+                  - 'ec2:CreateSubnet'
+                  - 'ec2:CreateRouteTable'
+                  - 'ec2:CreateSecurityGroup'
+                  - 'ec2:CreateNatGateway'
+                  - 'ec2:CreateVpcEndpoint'
+                  - 'ec2:ModifyVpcAttribute'
+                  - 'ec2:ModifySubnetAttribute'
+                  - 'ec2:AttachInternetGateway'
+                  - 'ec2:DetachInternetGateway'
+                  - 'ec2:CreateRoute'
+                  - 'ec2:ReplaceRoute'
+                  - 'ec2:DeleteRoute'
+                  - 'ec2:AssociateRouteTable'
+                  - 'ec2:DisassociateRouteTable'
+                  - 'ec2:AuthorizeSecurityGroupIngress'
+                  - 'ec2:AuthorizeSecurityGroupEgress'
+                  - 'ec2:RevokeSecurityGroupIngress'
+                  - 'ec2:RevokeSecurityGroupEgress'
+                  - 'ec2:ModifyVpcEndpoint'
+                  - 'ec2:CreateTags'
+                  - 'ec2:DeleteTags'
+                  - 'ec2:DeleteVpcEndpoints'
+                  - 'ec2:DeleteSecurityGroup'
+                  - 'ec2:DeleteNatGateway'
+                  - 'ec2:ReleaseAddress'
+                  - 'ec2:DeleteRouteTable'
+                  - 'ec2:DeleteInternetGateway'
+                  - 'ec2:DeleteSubnet'
+                  - 'ec2:DeleteVpc'
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    'aws:ResourceTag/Environment': !Ref Environment
+              - Sid: RulesInsideThisEnvironmentsSecurityGroups   # a rule is untagged; its group is checked above
+                Effect: Allow
+                Action:
+                  - 'ec2:AuthorizeSecurityGroupIngress'
+                  - 'ec2:AuthorizeSecurityGroupEgress'
+                Resource: !Sub 'arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group-rule/*'
+              - Sid: DescribeNetworkOnlyWorksOnStar
+                Effect: Allow
+                Action: 'ec2:Describe*'
+                Resource: '*'</pre>
+      <p class="substep"><strong>2. Check it, then commit it on its own:</strong></p>
+      <p>No output from cfn-lint means it passed. <code>git status</code> must list only <code>pipeline-identity.yml</code>.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint bootstrap/workload/pipeline-identity.yml
+$ git add bootstrap/workload/pipeline-identity.yml
+$ git status --short
+$ git commit -m "platform: let the pipeline create the APA demo's database and network"
+$ git push -u origin feature/platform-rds-vpc</pre>
+      <p>Open the pull request and merge it. Merging deploys nothing.</p>
+      <p class="substep"><strong>3. Deploy it by hand in dev and prod:</strong></p>
+      <p>Follow step 4 of the widening procedure near the top of this guide.</p>
       <p class="subexpect">expect <code>Successfully created/updated stack - kazi-pipeline-identity</code> twice</p>
     </div>
 
-    <div class="step"><h4><span class="n">2</span>Teach the pipeline to install Python dependencies (a platform change)</h4>
-      <p>Until now every Lambda was plain Python. The Phase 8 functions import Strands, FastMCP, psycopg and pydantic, which the Lambda runtime does not have, and the pipeline’s packaging step only zips what is already in a folder. So the pipeline needs one more step: run the project’s own <code>build.sh</code> before it packages anything. The rule for it: install <strong>before any AWS credentials exist</strong>, <strong>wheels only</strong>, from the reviewed lockfile.</p>
-      <p class="substep"><strong>1. Write <code>projects/apa/build.sh</code>:</strong></p>
+    <div class="step"><h4><span class="n">2</span>Build the functions’ code in the pipeline (PR 28, a platform change)</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/platform-build-step</code> (new) · Commit: <code>projects/apa/build.sh</code> and the two workflows, as PR 28</p>
+      <p><strong>What you’re doing and why.</strong> Until now every Lambda function was plain Python, with nothing to install. Phase 8’s functions import Strands, FastMCP, psycopg and pydantic, which the Lambda runtime doesn’t have, and the pipeline’s packaging only zips what is already in a folder. So the pipeline gets one more step: before it packages anything, it runs the project’s own <code>build.sh</code>, which fills a folder with the code and its dependencies. The rules for it: wheels only, from the reviewed lockfile, and before any AWS credentials exist.</p>
+      <p class="substep"><strong>1. Start a branch:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/platform-build-step</pre>
+      <p class="substep"><strong>2. Write <code>projects/apa/build.sh</code>:</strong></p>
+      <ul class="prose">
+        <li><code>uv export</code> writes the locked dependencies, each with its hash, to <code>build/requirements.txt</code>: the exact versions in <code>uv.lock</code>, without the dev tools.</li>
+        <li><code>uv pip install --target</code> installs them into <code>build/lambda</code>, for Lambda rather than your Mac: Python 3.13 on Linux x86_64. <code>manylinux_2_34</code> takes wheels built for Linux with glibc 2.34 or older, which is what Amazon Linux 2023, under Lambda’s <code>python3.13</code>, has. The older <code>manylinux2014</code> you may see elsewhere rules out packages that publish wheels only for newer Linux, such as <code>greenlet</code>.</li>
+        <li><code>--only-binary :all:</code> takes wheels only, so no package’s own code runs during the install, and <code>--require-hashes</code> refuses any file whose hash isn’t the lockfile’s.</li>
+        <li><code>--no-config</code> makes that one command ignore <code>pyproject.toml</code>’s settings. The export already follows them, and Phase 0’s <code>cryptography</code> limit is a range with no hash, which <code>--require-hashes</code> would refuse.</li>
+        <li>The code goes in last: <code>src</code>, <code>docs</code> (the runbook and the contract, which the bootstrap function indexes) and the SQL scripts, which the bootstrap function runs on RDS.</li>
+      </ul>
+      <p>Create the file in <code>projects/apa/</code>:</p>
       <pre>#!/usr/bin/env bash
 # Fill build/lambda/ with the locked dependencies and the code, for Lambda.
 # Runs in CI before any AWS credentials exist. Wheels only: no package code runs here.
 set -euo pipefail
 cd "$(dirname "$0")"
 rm -rf build/lambda
-mkdir -p build/lambda
+mkdir -p build/lambda/scripts
 uv export --frozen --no-dev --no-emit-project --format requirements-txt &gt; build/requirements.txt
-uv pip install --target build/lambda --python-version 3.13 --python-platform x86_64-manylinux2014 \
+# --no-config: the export already follows pyproject.toml, whose unpinned cryptography limit fails --require-hashes.
+# manylinux_2_34: Lambda's python3.13 runs on Amazon Linux 2023, whose glibc is 2.34.
+uv pip install --no-config --target build/lambda --python-version 3.13 --python-platform x86_64-manylinux_2_34 \
   --only-binary :all: --require-hashes -r build/requirements.txt
-cp -R src build/lambda/</pre>
-      <p>Point each Phase 8 function’s <code>Code</code> at <code>../../build/lambda</code>, with the same <code>W3002</code> note as the hello Lambda and handlers such as <code>src.pipeline.load.handler</code>. Try it on your Mac first: <code>bash build.sh &amp;&amp; ls build/lambda</code> should list the packages and <code>src</code>.</p>
-      <p class="substep"><strong>2. Run it in both workflows, before the credentials step:</strong></p>
-      <p>In <code>.github/workflows/deploy-project.yml</code>, add these two steps just before <em>Assume the deploy role</em>:</p>
+cp -R src docs build/lambda/
+cp scripts/*.sql build/lambda/scripts/   # the bootstrap Lambda runs them on RDS</pre>
+      <p class="substep"><strong>3. Try it on your Mac:</strong></p>
+      <p><code>build/</code> is in <code>.gitignore</code>, so git leaves the result alone.</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ bash build.sh
+$ ls build/lambda
+$ du -sh build/lambda</pre>
+      <p class="subexpect">expect <code>Installed … packages</code> from uv, then one <code>+</code> line per package. <code>ls</code> lists the packages, with <code>docs</code>, <code>scripts</code> and <code>src</code> among them. <code>du</code> shows about <code>189M</code>: Lambda allows 250 MB unzipped</p>
+      <p class="substep"><strong>4. Run it in both workflows, before the sign-in:</strong></p>
+      <p>The pinned SHA on the <code>uses:</code> line must match the <code>Set up uv</code> step in the <em>Evals</em> job of <code>pr-validate.yml</code>: if Dependabot has moved it since, copy that line. In <code>.github/workflows/deploy-project.yml</code>, add these two steps just before <em>Assume the deploy role</em>. The cache stays off, as in the <em>Evals</em> job: no shared cache in a job that later holds AWS credentials.</p>
       <pre>      - name: Set up uv
-        uses: astral-sh/setup-uv@&lt;same SHA as in pr-validate.yml&gt;
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false   # no shared cache in a job that later holds AWS credentials
 
@@ -11446,84 +11606,2796 @@ cp -R src build/lambda/</pre>
           PROJECT: ${{ inputs.project }}
         run: |
           if [ -f "projects/$PROJECT/build.sh" ]; then bash "projects/$PROJECT/build.sh"; fi</pre>
-      <p>In <code>.github/workflows/pr-validate.yml</code>, add the same <em>Set up uv</em> step and this build step to the <em>preview</em> job, just before <em>Assume the plan role</em>. It builds every project the pull request touches:</p>
-      <pre>      - name: Build project code (no AWS credentials yet)
+      <p>In <code>.github/workflows/pr-validate.yml</code>, add the same <em>Set up uv</em> step and this build step to the <em>preview</em> job, just before <em>Assume the plan role</em>. It builds every project the pull request changes, as the job previews them. A project without a <code>build.sh</code>, such as <code>sample</code>, skips it.</p>
+      <pre>      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false   # no shared cache in a job that later holds AWS credentials
+
+      - name: Build project code (no AWS credentials yet)
         env:
           BASE_REF: origin/${{ github.base_ref }}
         run: |
           for project in $(./scripts/changed-projects.sh "$BASE_REF"); do
             if [ -f "projects/$project/build.sh" ]; then bash "projects/$project/build.sh"; fi
           done</pre>
-      <p class="substep"><strong>3. Check the workflows, then ship this as its own pull request:</strong></p>
-      <pre>$ actionlint; echo "actionlint exit=$?"
-$ uv run zizmor --offline --min-severity medium .github/workflows/</pre>
-      <p class="subexpect">expect <code>actionlint exit=0</code> and <code>No findings to report</code>. The pull request changes <code>.github/</code>, so it previews every project; merging runs each project’s deploy once, which changes nothing</p>
-      <div class="why"><span class="kicker">Why build before credentials</span><p>The build downloads code written by strangers. Installing wheels only, checked against the hashes in your lockfile, means none of that code runs during the install; doing it before the credentials step means even a bad package has nothing to steal. A project without a <code>build.sh</code>, such as <code>sample</code>, skips the step.</p></div>
+      <p class="substep"><strong>5. Check the files:</strong></p>
+      <p>actionlint and zizmor check the workflows, and ShellCheck the script, as in the setup guide:</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ actionlint; echo "actionlint exit=$?"
+$ uv run zizmor --offline --min-severity medium .github/workflows/
+$ uvx --from shellcheck-py==0.9.0.6 shellcheck projects/apa/build.sh; echo "shellcheck exit=$?"</pre>
+      <p class="subexpect">expect <code>actionlint exit=0</code>, then <code>No findings to report. Good job!</code>, then <code>shellcheck exit=0</code></p>
+      <p class="substep"><strong>6. Commit, push and open the pull request:</strong></p>
+      <p><code>git status</code> must list the two workflows and <code>build.sh</code>.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add .github/workflows/deploy-project.yml .github/workflows/pr-validate.yml projects/apa/build.sh
+$ git status --short
+$ git commit -m "platform: build project code before deploying it"
+$ git push -u origin feature/platform-build-step</pre>
+      <p class="subexpect">the pull request changes <code>.github/</code>, so it previews every project, and <em>Evals</em> runs. Each preview’s log shows <code>build.sh</code>’s output in the new step, and both previews list only the <code>Modify</code> row for <code>ApproveFunction</code> (Phase 4, step 10). Merge it. Merging runs <em>Deploy apa</em> and <em>Deploy sample</em> once each: approve their prod steps</p>
+      <div class="why"><span class="kicker">Why build before the sign-in</span><p>The build downloads code written by strangers. Wheels only, each checked against its hash in your lockfile, means none of that code runs while it installs. Building before the sign-in means no AWS credentials exist yet while it runs. You need both, because the job itself is allowed to sign in to AWS.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">3</span>Build the cloud stack with a demo switch</h4>
-      <p class="substep"><strong>1. In <code>08-ship/template.yml</code> (split it if it nears 51,200 bytes):</strong></p>
-      <p>• A VPC path: a private subnet pair, a public subnet with a NAT gateway and Elastic IP, route tables; S3 and DynamoDB gateway endpoints (free).</p>
-      <p>• RDS Postgres 16, <code>db.t3.micro</code>, a DB subnet group, a security group allowing 5432 from the Lambda security group only, and an RDS-managed master password. Because RDS is stateful but you must be able to delete it, use <code>DeletionPolicy: Snapshot</code> and <code>UpdateReplacePolicy: Snapshot</code>: removing it keeps a final snapshot. That snapshot is the one thing left behind on purpose, as evidence of the demo; delete it by hand when you no longer need it.</p>
-      <p>• The agent Lambdas (VPC-attached, 60 s+ timeout, 7-day log retention, X-Ray on), the approve endpoint if not already deployed, the publisher Lambda, and a <strong>bootstrap Lambda</strong> that runs your schema and role SQL (<code>CREATE EXTENSION vector</code>, the per-agent roles, <code>applied_approvals</code>) and bulk-loads the seed CSV from S3 with <code>COPY</code>. RDS is not reachable from your Mac, so loading has to happen from inside the VPC. Every function’s <code>Code</code> is <code>../../build/lambda</code>, and every role is named <code>kazi-&lt;env&gt;-apa-…</code>, carries the boundary, and attaches <code>AWSLambdaVPCAccessExecutionRole</code> and <code>AWSXRayDaemonWriteAccess</code>.</p>
-      <p>• In <code>01-pipeline</code>, the four work states switch from Activity to Lambda invoke behind the same <code>EnableDemo</code> parameter (ADR-012), so prod, and every other day, keep the Activities and your Mac worker. Name the Lambdas by their fixed ARNs: <code>01-pipeline</code> deploys before <code>08-ship</code>. The payload contract and the handler code do not change.</p>
-      <p>• A parameter <code>EnableDemo</code> in <code>dev.json</code>/<code>prod.json</code>: <code>true</code> in dev for demo day, <code>false</code> in prod always. RDS and the NAT gateway carry a Condition on it. This keeps prod free of both, and lets you remove them by flipping one value instead of deleting stacks.</p>
-      <p class="subexpect">the Preview lists the VPC resources, the NAT gateway and RDS in dev only; none of them in prod</p>
+    <div class="step"><h4><span class="n">3</span>Let the code tell where it runs</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-8-ship</code> (new) · Commit: the six changed files and <code>scripts/rds.sql</code>, in PR 29 at step 5</p>
+      <p><strong>What you’re doing and why.</strong> In Lambda, four things differ from your Mac, and the code must notice each one. The disk is read-only. Each job is its own function, and CloudWatch Logs keeps what it prints. The database is RDS, which the tools login signs in to with IAM, not a password. And the four specialists run in the incident function, beside the Orchestrator, where nothing serves A2A. Lambda sets <code>AWS_LAMBDA_FUNCTION_NAME</code> in every function, and your Mac never does, so one flag, <code>IN_LAMBDA</code>, tells the code where it is.</p>
+      <p class="substep"><strong>1. Start the phase’s branch:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-8-ship</pre>
+      <p class="substep"><strong>2. Log to CloudWatch Logs in Lambda, <code>src/shared/joblog.py</code>:</strong></p>
+      <p><code>IN_LAMBDA</code> is worked out once, when the module loads. In Lambda the line is only printed: the disk is read-only there, and Lambda sends what a function prints to its log group. The file now reads:</p>
+      <pre>"""One JSON line per event, in logs/apa.jsonl and on the screen. The Detector reads these lines.
+
+In Lambda (Phase 8) the disk is read-only and CloudWatch Logs keeps what a function prints, so the line is only printed.
+"""
+
+import json
+import os
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+LOG_FILE = Path("logs/apa.jsonl")
+IN_LAMBDA = "AWS_LAMBDA_FUNCTION_NAME" in os.environ  # Lambda sets it in every function; the Mac never does
+
+
+def log(event: str, **fields) -&gt; None:
+    # Milliseconds, like Step Functions' start times: a load can fail in the same second it started.
+    now = datetime.now(UTC).isoformat(timespec="milliseconds")
+    line = json.dumps({"ts": now, "event": event, **fields}, default=str)
+    if not IN_LAMBDA:
+        LOG_FILE.parent.mkdir(exist_ok=True)
+        with LOG_FILE.open("a") as f:
+            f.write(line + "\n")
+    print(line, file=sys.stderr)  # on screen, but off stdout: from Phase 2 a tool server talks MCP there</pre>
+      <p class="substep"><strong>3. Read a job’s lines from CloudWatch Logs in Lambda, <code>src/tools/logs_server.py</code>:</strong></p>
+      <p>The docstring says where the lines are in each place, and the imports gain <code>os</code>, <code>time</code>, <code>boto3</code> and <code>IN_LAMBDA</code>:</p>
+      <pre>"""The logs tools: what a job logged, and the columns of a table. Both only read.
+
+On the Mac every job logs to logs/apa.jsonl. In Lambda (Phase 8) each job is its own function, and its lines are in
+the function's log group in CloudWatch Logs.
+"""
+
+import json
+import os
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+import boto3
+from fastmcp import FastMCP
+
+from src.shared.joblog import IN_LAMBDA</pre>
+      <p>Add <code>_lines</code> after <code>_when</code>. On the Mac it reads the file, as before. In Lambda each job is its own function, so the lines are in that function’s log group, whose name is <code>APA_LOG_GROUP_PREFIX</code> followed by the job. <code>FilterLogEvents</code> asks for the JSON lines whose level is <code>ERROR</code>, since the run started: Lambda’s own <code>START</code> and <code>END</code> lines are plain text. A line can take a few seconds to reach CloudWatch Logs, and the incident starts the moment the load fails, so it asks up to six times, 5 seconds apart:</p>
+      <pre>def _lines(job: str, since: datetime) -&gt; list[str]:
+    """The log's lines: the file on the Mac; in Lambda, the job's ERROR lines from its log group since `since`."""
+    if not IN_LAMBDA:
+        return LOG_FILE.read_text().splitlines() if LOG_FILE.exists() else []
+    logs = boto3.client("logs")
+    for _ in range(6):  # a new line can take a few seconds to reach CloudWatch Logs: wait up to 30 s for the first
+        pages = logs.get_paginator("filter_log_events").paginate(
+            logGroupName=os.environ["APA_LOG_GROUP_PREFIX"] + job, startTime=int(since.timestamp() * 1000),
+            filterPattern='{ $.level = "ERROR" }')  # JSON lines only: Lambda's own START and END lines are text
+        if lines := [event["message"] for page in pages for event in page["events"]]:
+            return lines
+        time.sleep(5)
+    return []</pre>
+      <p><code>read_job_logs</code> takes its lines from <code>_lines</code>, and strips each one, because a line from CloudWatch Logs ends with a newline:</p>
+      <pre>@mcp.tool
+def read_job_logs(job: str, since: str) -&gt; str:
+    """Return the error lines for a job since a timestamp, not the whole log."""
+    lines = _lines(job, _when(since))
+    errors = [line.strip() for line in lines
+              if (event := json.loads(line)).get("job") == job
+              and event.get("level") == "ERROR" and _when(event["ts"]) &gt;= _when(since)]
+    return "\n".join(errors)</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""The logs tools: what a job logged, and the columns of a table. Both only read.
+
+On the Mac every job logs to logs/apa.jsonl. In Lambda (Phase 8) each job is its own function, and its lines are in
+the function's log group in CloudWatch Logs.
+"""
+
+import json
+import os
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+import boto3
+from fastmcp import FastMCP
+
+from src.shared.joblog import IN_LAMBDA
+from src.tools.identity import connect
+
+mcp = FastMCP("logs")
+LOG_FILE = Path("logs/apa.jsonl")
+
+
+def _when(text: str) -&gt; datetime:
+    """An ISO date or timestamp; one without a time zone counts as UTC."""
+    moment = datetime.fromisoformat(text)
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+def _lines(job: str, since: datetime) -&gt; list[str]:
+    """The log's lines: the file on the Mac; in Lambda, the job's ERROR lines from its log group since `since`."""
+    if not IN_LAMBDA:
+        return LOG_FILE.read_text().splitlines() if LOG_FILE.exists() else []
+    logs = boto3.client("logs")
+    for _ in range(6):  # a new line can take a few seconds to reach CloudWatch Logs: wait up to 30 s for the first
+        pages = logs.get_paginator("filter_log_events").paginate(
+            logGroupName=os.environ["APA_LOG_GROUP_PREFIX"] + job, startTime=int(since.timestamp() * 1000),
+            filterPattern='{ $.level = "ERROR" }')  # JSON lines only: Lambda's own START and END lines are text
+        if lines := [event["message"] for page in pages for event in page["events"]]:
+            return lines
+        time.sleep(5)
+    return []
+
+
+@mcp.tool
+def read_job_logs(job: str, since: str) -&gt; str:
+    """Return the error lines for a job since a timestamp, not the whole log."""
+    lines = _lines(job, _when(since))
+    errors = [line.strip() for line in lines
+              if (event := json.loads(line)).get("job") == job
+              and event.get("level") == "ERROR" and _when(event["ts"]) &gt;= _when(since)]
+    return "\n".join(errors)
+
+
+@mcp.tool
+def get_table_schema(table: str) -&gt; dict:
+    """Return the current column names of a table."""
+    with connect() as conn:  # as the calling agent's read-only role
+        rows = conn.execute(
+            "SELECT column_name FROM information_schema.columns"
+            " WHERE table_schema = 'public' AND table_name = %s ORDER BY ordinal_position", (table,)
+        ).fetchall()
+    return {"table": table, "columns": [name for (name,) in rows]}
+
+
+if __name__ == "__main__":
+    mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
+      <p class="substep"><strong>4. Sign the tools login in with IAM on RDS, <code>src/tools/identity.py</code> and <code>scripts/rds.sql</code>:</strong></p>
+      <p>On RDS the tools login, <code>apa_tools</code>, has no password at all. It signs in with a token, good for 15 minutes, that <code>iam_token</code> signs with the function role’s keys, without a call to AWS. RDS checks the token with IAM. It accepts it because the stack turns on IAM database authentication, and <code>scripts/rds.sql</code> puts <code>apa_tools</code> in RDS’s <code>rds_iam</code> role. On the Mac nothing changes. The file now reads:</p>
+      <pre>"""Who is calling a tool server, and the Postgres role that caller gets.
+
+The agent's code sets APA_AGENT when it starts a tool server; the model cannot change it.
+The server logs in as apa_tools, which can do nothing on its own, and becomes the caller's role.
+On RDS (Phase 8) apa_tools has no password: it signs in with a 15-minute token, signed with the function role's keys.
+"""
+
+import os
+
+import boto3
+import psycopg
+from psycopg import sql
+from psycopg.conninfo import conninfo_to_dict
+
+from src.shared.joblog import IN_LAMBDA
+
+ROLES = {
+    "detector-01": "apa_detector",
+    "diagnoser-01": "apa_diagnoser",
+    "fixer-01": "apa_fixer",
+    "verifier-01": "apa_verifier",
+}
+
+
+def caller() -&gt; str:
+    return os.environ["APA_AGENT"]
+
+
+def connect(role: str | None = None) -&gt; psycopg.Connection:
+    """A connection that acts as the caller's role, or as the role given (only swap_tables passes one)."""
+    url = os.environ["APA_TOOLS_DATABASE_URL"]
+    conn = psycopg.connect(url, password=iam_token(url) if IN_LAMBDA else None)
+    conn.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(role or ROLES[caller()])))
+    return conn
+
+
+def iam_token(url: str) -&gt; str:
+    """RDS's sign-in token for the URL's user, host and port. It is made here, without a call to AWS."""
+    where = conninfo_to_dict(url)
+    return boto3.client("rds").generate_db_auth_token(DBHostname=where["host"], Port=int(where.get("port", 5432)),
+                                                      DBUsername=where["user"])</pre>
+      <p>Then create <code>scripts/rds.sql</code>. The bootstrap function runs it on RDS after <code>roles.sql</code>, which gives <code>apa_tools</code> its local password again each time, so this file takes it away again each time:</p>
+      <pre>-- RDS only (Phase 8): the bootstrap Lambda runs this after roles.sql. Running it again is safe.
+-- The tools login loses its local password and signs in with IAM instead, so no password for it exists anywhere.
+GRANT rds_iam TO apa_tools;
+ALTER ROLE apa_tools PASSWORD NULL;</pre>
+      <p class="substep"><strong>5. Publish the page to S3 in Lambda, <code>src/pipeline/publish_dashboard.py</code>:</strong></p>
+      <p>In Lambda there is no disk to keep the page on, so it goes to the raw bucket, at <code>dashboard/index.html</code>, as a web page. On the Mac it is written as before. The file now reads:</p>
+      <pre>"""The publisher: reads the load log and the row count, and writes dashboard/index.html.
+
+In Lambda (Phase 8) there is no disk to keep the page on, so it goes to the raw bucket, at dashboard/index.html.
+"""
+
+import os
+from datetime import datetime
+from html import escape
+from pathlib import Path
+
+import boto3
+import psycopg
+
+from src.shared.joblog import IN_LAMBDA
+
+PAGE = """&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;Customers: {status}&lt;/title&gt;&lt;/head&gt;
+&lt;body style="font-family: sans-serif; margin: 3rem"&gt;
+  &lt;h1&gt;Customers data is &lt;span style="color: {colour}"&gt;{status}&lt;/span&gt;&lt;/h1&gt;
+  &lt;p&gt;Last successful load: {last_load}&lt;/p&gt;
+  &lt;p&gt;Rows in customers: {rows:,}&lt;/p&gt;
+  &lt;p&gt;Published {published}&lt;/p&gt;
+&lt;/body&gt;&lt;/html&gt;
+"""
+
+
+def handler(event: dict, context=None) -&gt; dict:
+    """Fresh means the newest successful load happened during this run, after the timestamp it started."""
+    started = datetime.fromisoformat(event["timestamp"])
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        last = conn.execute("SELECT max(loaded_at) FROM load_log").fetchone()[0]
+        rows = conn.execute("SELECT count(*) FROM customers").fetchone()[0]
+
+    status = "fresh" if last is not None and last &gt;= started else "stale"
+    page = PAGE.format(status=status, colour="green" if status == "fresh" else "darkorange",
+                       last_load=escape(last.isoformat() if last else "never"), rows=rows,
+                       published=escape(datetime.now().astimezone().isoformat(timespec="seconds")))
+    if IN_LAMBDA:
+        boto3.client("s3").put_object(Bucket=os.environ["APA_RAW_BUCKET"], Key="dashboard/index.html",
+                                      Body=page.encode(), ContentType="text/html")
+    else:
+        Path("dashboard").mkdir(exist_ok=True)
+        Path("dashboard/index.html").write_text(page)
+    return {"job": "publish", "status": status, "last_load": last.isoformat() if last else None, "rows": rows}</pre>
+      <p class="substep"><strong>6. Ask the specialists in-process in Lambda, <code>src/agents/team.py</code> and <code>src/agents/orchestrator.py</code>:</strong></p>
+      <p><code>ask_here</code> sends the same task request to a specialist in the same process, and checks its handoff the same way <code>a2a.ask</code> does. The run is the same: only the way the message travels differs. <code>team.py</code> now reads:</p>
+      <pre>"""The team: the four specialists, each behind its own A2A endpoint on this Mac. The worker and the evals start it.
+
+In Lambda (Phase 8) the specialists share the incident function's runtime, so nothing is served: the Orchestrator
+calls them in-process instead, with the same task request and the same check on the handoff.
+"""
+
+from src.agents import detector, diagnoser, fixer, verifier
+from src.shared.a2a import TaskRequest, serve
+from src.shared.handoff import Handoff, validate_handoff
+
+SPECIALISTS = {
+    "detector": detector.agent,
+    "diagnoser": diagnoser.agent,
+    "fixer": fixer.agent,
+    "verifier": verifier.agent,
+}
+
+
+def start() -&gt; None:
+    """Serve each specialist in the background, on its own port."""
+    for name, agent in SPECIALISTS.items():
+        serve(name, agent)
+
+
+def ask_here(name: str, request: TaskRequest) -&gt; Handoff:
+    """Send one task request to a specialist in this process, and validate its handoff, as a2a.ask does over A2A."""
+    return validate_handoff(str(SPECIALISTS[name]()(request.model_dump_json(indent=2))))</pre>
+      <p>In <code>orchestrator.py</code>, the docstring gets one sentence:</p>
+      <pre>and output stay the same. In Lambda (Phase 8) the same calls go to the specialists in-process (team.ask_here).</pre>
+      <p>The imports gain <code>ask_here</code> and <code>IN_LAMBDA</code>:</p>
+      <pre>from src.agents.team import ask_here
+from src.agents.verifier import report
+from src.shared.a2a import TaskRequest, ask
+from src.shared.context import build_brief, gather_facts, run_id
+from src.shared.handoff import Handoff
+from src.shared.joblog import IN_LAMBDA, log</pre>
+      <p>And <code>delegate</code> picks the way to send, in its <code>try</code>:</p>
+      <pre>        try:
+            send = ask_here if IN_LAMBDA else ask  # Phase 8: in Lambda the specialists are in this process
+            handoff = send(specialist, TaskRequest(run=self.run, started=self.started, task=task, brief=self.brief,
+                                                   handoff=last))</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""The Orchestrator: the hub. Every task goes out from it over A2A, and every handoff comes back to it and is
+validated before the next specialist is briefed. Specialists never hand work to each other.
+
+For an incident it is an agent: it gives out the four tasks in order and decides when a human is needed, and its
+only tool sends a task to a specialist, so it cannot do the work itself. After the approval the steps are fixed and
+they touch live, so code gives them out, over the same A2A calls. It replaces Phase 2's runner: the task's input
+and output stay the same. In Lambda (Phase 8) the same calls go to the specialists in-process (team.ask_here).
+"""
+
+import json
+import os
+from typing import Literal
+
+from pydantic import BaseModel
+from strands import Agent, tool
+
+from src.agents.team import ask_here
+from src.agents.verifier import report
+from src.shared.a2a import TaskRequest, ask
+from src.shared.context import build_brief, gather_facts, run_id
+from src.shared.handoff import Handoff
+from src.shared.joblog import IN_LAMBDA, log
+from src.shared.model import bedrock
+
+PROMPT = """You are the Orchestrator. When the nightly load fails, you lead four specialists:
+- detector: finds what broke.
+- diagnoser: says why it broke and what the fix is.
+- fixer: builds the fix in the test copy customers_test.
+- verifier: runs the 4 checks on a table.
+You do none of their work yourself. Give out one task at a time with the delegate tool, in this order: detector,
+diagnoser, fixer, then verifier on customers_test. Each specialist gets the last handoff from you, so read each
+handoff before you give out the next task.
+Then decide whether a human is needed: a human must approve before the test copy can go live. Ask for approval
+only if the copy was built with 0 errors and passed all 4 checks. If delegate says the run stopped, stop."""
+
+
+class Decision(BaseModel):
+    """The Orchestrator's last word on an incident."""
+    approval_needed: bool
+    reason: str
+
+
+class Team:
+    """One run, as the hub sees it: every task it sent, and every handoff it accepted, in order."""
+
+    def __init__(self, run: str, started: str, brief: str):
+        self.run, self.started, self.brief = run, started, brief
+        self.handoffs: list[tuple[str, Handoff]] = []
+        self.stopped = ""  # why the run stopped, once a handoff has been rejected
+
+    def delegate(self, specialist: str, task: str) -&gt; Handoff:
+        """Send one task, with the last accepted handoff. After a rejected handoff the run stops: nobody else is
+        briefed, and every later call raises the same error."""
+        if self.stopped:
+            raise RuntimeError(f"Run {self.run} stopped: {self.stopped}")
+        last = self.handoffs[-1][1] if self.handoffs else None
+        log("task_sent", run=self.run, specialist=specialist, task=task)
+        try:
+            send = ask_here if IN_LAMBDA else ask  # Phase 8: in Lambda the specialists are in this process
+            handoff = send(specialist, TaskRequest(run=self.run, started=self.started, task=task, brief=self.brief,
+                                                   handoff=last))
+        except Exception as error:  # a handoff that failed validation, or a specialist that did not answer
+            self.stopped = f"the {specialist}'s handoff was not accepted. {error}"
+            log("run_stopped", run=self.run, specialist=specialist, level="ERROR", error=str(error))
+            raise RuntimeError(f"Run {self.run} stopped: {self.stopped}") from error
+        log("handoff_accepted", run=self.run, specialist=specialist, handoff=handoff.model_dump())
+        self.handoffs.append((specialist, handoff))
+        return handoff
+
+    def done_by(self, specialist: str) -&gt; str:
+        """What the specialist last said it did."""
+        return next((handoff.done for name, handoff in reversed(self.handoffs) if name == specialist), "")
+
+    def results(self, tool_name: str) -&gt; list[str]:
+        """What a tool returned, as the specialists handed it on, oldest first. Failed calls are not included."""
+        return [item.claim for _, handoff in self.handoffs for item in handoff.evidence if item.source == tool_name]
+
+    def checks(self, table: str) -&gt; dict:
+        """The last checks on `table`, from the tool's result, not the model's words. None run counts as a failure."""
+        found = [result for result in map(json.loads, self.results("run_checks")) if result["table"] == table]
+        return found[-1] if found else {"table": table, "passed": 0, "of": 1, "checks": [
+            {"name": "run checks", "passed": False, "detail": "the Verifier did not run the checks on this table"}]}
+
+
+def handler(event: dict, context=None) -&gt; dict:
+    """Task input {"job": "incident" or "resume", "timestamp": ...}: when the failed run started."""
+    run = run_id(event["timestamp"])
+    team = Team(run, event["timestamp"], build_brief(run, gather_facts()))
+    if event["job"] == "resume":  # the human approved: swap the test copy into live
+        return resume(team)
+
+    decision = orchestrate(team)
+    copies = [json.loads(text) for text in team.results("write_test_copy")]
+    copy = copies[-1] if copies else None
+    checks = team.checks("customers_test")
+    # The agent decides; code makes sure it never asks a human to approve a copy that failed.
+    ready = bool(decision and decision.approval_needed and copy and copy["errors"] == 0
+                 and checks["passed"] == checks["of"])
+    log("approval_decision", run=team.run, decision=decision.model_dump() if decision else None, approval_needed=ready)
+    diagnosis = team.done_by("diagnoser")
+    return {"job": "incident", "run": team.run, "finding": team.done_by("detector"), "diagnosis": diagnosis,
+            "fix": team.done_by("fixer"), "test_copy": copy, "checks": checks, "approval_needed": ready,
+            "email": approval_email(team.run, diagnosis, copy, checks) if ready else ""}
+
+
+def orchestrate(team: Team) -&gt; Decision | None:
+    """The Orchestrator agent runs the incident, through one tool: a task for one specialist."""
+
+    @tool
+    def delegate(specialist: Literal["detector", "diagnoser", "fixer", "verifier"], task: str) -&gt; str:
+        """Give one task to one specialist, and get back its validated handoff.
+
+        Args:
+            specialist: who does the task.
+            task: what to do, in a sentence or two.
+        """
+        try:
+            return team.delegate(specialist, task).model_dump_json(indent=2)
+        except RuntimeError as stopped:
+            return str(stopped)
+
+    orchestrator = Agent(name="orchestrator", model=bedrock(), tools=[delegate], system_prompt=PROMPT)
+    result = orchestrator(f"Run {team.run}: the nightly load failed. Get it fixed safely.",
+                          structured_output_model=Decision, limits={"turns": 12})
+    if team.stopped:
+        raise RuntimeError(f"Run {team.run} stopped: {team.stopped}")
+    return result.structured_output
+
+
+def resume(team: Team) -&gt; dict:
+    """Swap, then the Verifier checks live. On a failure the Fixer rolls back, and the Verifier checks again."""
+    swapped = swap(team, "A human approved the test copy. Swap it into live with swap_tables.")
+    live = check(team, "customers")
+    if live["passed"] == live["of"]:
+        return {"job": "resume", "run": team.run, "swap": swapped, "checks": live}
+    try:
+        rolled_back = swap(team, "Live failed the Verifier's checks after the swap. Roll it back: call swap_tables "
+                                 "with mode 'rollback'.")
+    except Exception as error:  # the Fixer refused, or its handoff was rejected
+        raise RuntimeError(f"Live failed the checks after the swap, and the rollback failed: {error}\n\n"
+                           f"{report(live)}") from error
+    again = check(team, "customers_test")  # the failed table is the test copy again
+    raise RuntimeError(f"Live failed the checks after the swap, so the Fixer rolled it back.\n\n{report(live)}\n\n"
+                       f"{rolled_back}\n\n{report(again)}")
+
+
+def swap(team: Team, task: str) -&gt; str:
+    """The Fixer calls swap_tables. Returns what the tool said; raises if the call did not succeed."""
+    calls = [item for item in team.delegate("fixer", task).evidence if item.source.startswith("swap_tables")]
+    if not calls or calls[-1].source != "swap_tables":
+        raise RuntimeError(f"swap_tables did not succeed: {calls[-1].claim if calls else 'it was never called'}")
+    return calls[-1].claim
+
+
+def check(team: Team, table: str) -&gt; dict:
+    """The Verifier runs the 4 checks on `table`."""
+    team.delegate("verifier", f"Check the table {table}.")
+    return team.checks(table)
+
+
+def approval_email(run: str, diagnosis: str, copy: dict, checks: dict) -&gt; str:
+    """The approval email's text. Step Functions adds the task token to the end of the link."""
+    return (f"Run {run}: the nightly load failed. A fix is built and tested, and waits for your approval.\n\n"
+            f"What broke:\n{diagnosis}\n\n"
+            f"What was tested: customers_test, a copy of the live table with tonight's file loaded through the "
+            f"new mapping. {copy['rows']:,} rows, {copy['loaded']:,} of them from tonight's file, "
+            f"{copy['errors']} errors.\n\n"
+            f"{report(checks)}\n\n"
+            "What changes if you approve: customers_test becomes the live table customers, the old table is "
+            "kept as customers_prev, and the new mapping is published for tomorrow's load.\n\n"
+            "If you do nothing: after 30 minutes the pipeline stops waiting. The live table stays as it is, "
+            "and the incident stays open.\n\n"
+            "Review it here. Opening the link changes nothing; only the button on that page approves:\n"
+            f"{os.environ['APA_APPROVE_URL']}?incident={run}&amp;hash={copy['hash']}&amp;token=")</pre>
     </div>
 
-    <div class="step"><h4><span class="n">4</span>Demo day: deploy in the morning, remove it the same day</h4>
+    <div class="step"><h4><span class="n">4</span>Give the worker and Lambda one way to run a task</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-8-ship</code> · Commit: <code>src/worker/task.py</code>, <code>src/worker/cloud.py</code>, the worker’s, the seeder’s and the evals’ changes, and <code>tests/test_cloud.py</code>, in PR 29 at step 5</p>
+      <p><strong>What you’re doing and why.</strong> On demo day, Lambda takes the worker’s place: Step Functions invokes a function instead of queueing an Activity task, and the function returns the result the worker would have sent back. Both must run a task the same way: logged, traced, and with its error logged where the Detector looks for it. So that part moves out of the worker into <code>src/worker/task.py</code>, and both use it. Then you write the functions’ entry points, and give the seeder a way to load RDS.</p>
+      <p class="substep"><strong>1. Write <code>src/worker/task.py</code>:</strong></p>
+      <p><code>run</code> takes over the lines that wrapped the handler in the worker’s <code>serve_one</code>: the <code>task_started</code> line, the task’s span, the <code>task_failed</code> line at level <code>ERROR</code> before the error goes back, and the <code>task_succeeded</code> line. Create the file in <code>projects/apa/src/worker/</code>:</p>
+      <pre>"""One task of the state machine, run the same way by the worker on the Mac and, from Phase 8, by Lambda.
+
+The task is logged and traced, and an error is logged before it goes back to Step Functions: that ERROR line is
+what the Detector finds when the load fails.
+"""
+
+from src.shared.joblog import log
+from src.shared.tracing import incident_context, tracer
+
+
+def run(handler, event: dict) -&gt; dict:
+    """Run one handler on a task's input {"job": ..., "timestamp": ...}, and return its result or raise its error."""
+    job, started = event["job"], event["timestamp"]
+    log("task_started", job=job, started=started)
+    try:
+        with tracer.start_as_current_span(f"{job} task", context=incident_context(started)):  # records any error
+            result = handler(event)
+    except Exception as error:
+        log("task_failed", job=job, started=started, level="ERROR", error=str(error))
+        raise
+    log("task_succeeded", job=job, started=started, result=result)
+    return result</pre>
+      <p class="substep"><strong>2. Let the worker use it, <code>src/worker/main.py</code>:</strong></p>
+      <p>The docstring gets one line:</p>
+      <pre>From Phase 8 Lambda can take its place: both run each task through src/worker/task.py.</pre>
+      <p>The import of the tracer gives way to <code>run</code>:</p>
+      <pre>from src.worker.task import run</pre>
+      <p><code>serve_one</code> now hands the task’s input to <code>run</code>, and only reports the outcome:</p>
+      <pre>def serve_one(sfn, activity_arn: str, handler) -&gt; None:
+    """Wait up to 60 s for one task; run it and report the outcome."""
+    task = sfn.get_activity_task(activityArn=activity_arn, workerName=socket.gethostname())
+    if not task.get("taskToken"):  # 60 s passed with no work
+        return
+    try:
+        result = run(handler, json.loads(task["input"]))  # Phase 8: the same as Lambda runs it
+    except Exception as error:
+        sfn.send_task_failure(taskToken=task["taskToken"], error=type(error).__name__, cause=str(error)[:32_000])
+    else:
+        sfn.send_task_success(taskToken=task["taskToken"], output=json.dumps(result, default=str))</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""The pipeline's worker (ADR-012): serves the state machine's Activities from the Mac.
+
+It only dials out to AWS. One thread per Activity long-polls for a task, runs the matching
+handler and reports back: SendTaskSuccess with the result, or SendTaskFailure with the error.
+From Phase 6 it also serves the four specialists over A2A, on ports that only this Mac can reach.
+From Phase 7 each task is a span in its incident's trace, and the guardrails count their blocks on the dashboard.
+From Phase 8 Lambda can take its place: both run each task through src/worker/task.py.
+Run from projects/apa, and stop it with Ctrl+C:
+  AWS_PROFILE=kazi-dev-apa uv run --env-file .env opentelemetry-instrument python -m src.worker.main
+"""
+
+import json
+import os
+import socket
+import threading
+import time
+
+import boto3
+from botocore.config import Config
+
+from src.agents import team
+from src.agents.orchestrator import handler as incident
+from src.pipeline.load import handler as load
+from src.pipeline.publish_dashboard import handler as publish
+from src.shared.joblog import log
+from src.worker.task import run
+
+# Which handler serves which Activity. The ARNs come from .env, never from the code.
+HANDLERS = {
+    os.environ["APA_LOAD_ACTIVITY_ARN"]: load,
+    os.environ["APA_PUBLISH_ACTIVITY_ARN"]: publish,
+    os.environ["APA_INCIDENT_ACTIVITY_ARN"]: incident,
+}
+
+
+def serve_one(sfn, activity_arn: str, handler) -&gt; None:
+    """Wait up to 60 s for one task; run it and report the outcome."""
+    task = sfn.get_activity_task(activityArn=activity_arn, workerName=socket.gethostname())
+    if not task.get("taskToken"):  # 60 s passed with no work
+        return
+    try:
+        result = run(handler, json.loads(task["input"]))  # Phase 8: the same as Lambda runs it
+    except Exception as error:
+        sfn.send_task_failure(taskToken=task["taskToken"], error=type(error).__name__, cause=str(error)[:32_000])
+    else:
+        sfn.send_task_success(taskToken=task["taskToken"], output=json.dumps(result, default=str))
+
+
+def serve(activity_arn: str, handler) -&gt; None:
+    # GetActivityTask holds the connection open for up to 60 s, so wait longer than that.
+    sfn = boto3.client("stepfunctions", config=Config(read_timeout=70))
+    while True:
+        try:
+            serve_one(sfn, activity_arn, handler)
+        except Exception as error:  # a dropped connection or an expired token must not stop the worker
+            log("worker_error", activity=activity_arn, level="ERROR", error=str(error))
+            time.sleep(5)
+
+
+def main() -&gt; None:
+    os.environ["APA_METRICS"] = "on"  # the worker's blocks count on the dashboard; tests and evals leave it off
+    team.start()  # the four specialists, each on its own A2A port
+    for activity_arn, handler in HANDLERS.items():
+        threading.Thread(target=serve, args=(activity_arn, handler), daemon=True).start()
+    log("worker_started", activities=list(HANDLERS))
+    try:
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        log("worker_stopped")
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p class="substep"><strong>3. Write the functions’ entry points, <code>src/worker/cloud.py</code>:</strong></p>
+      <p>Create the file in <code>projects/apa/src/worker/</code>, one piece at a time.</p>
+      <p><strong>The module.</strong> The paths in the code, such as <code>docs/</code> and <code>scripts/</code>, and the tool servers it starts, are relative to the project folder. In Lambda that is the bundle’s root, <code>LAMBDA_TASK_ROOT</code>, and the module makes sure it is the working folder before anything else runs:</p>
+      <pre>"""Phase 8: Lambda takes the worker's place. Step Functions invokes these functions instead of queueing Activities,
+and each one runs the same handler the worker ran on the Mac, through the same src/worker/task.py.
+
+At a cold start this module completes the settings that .env holds on the Mac: the database password comes from the
+secret RDS manages, and the approve endpoint's address from Lambda. The tools login needs no password: it signs in
+with IAM (src/tools/identity.py).
+"""
+
+import json
+import os
+from pathlib import Path
+
+import boto3
+import psycopg
+from psycopg.conninfo import make_conninfo
+
+from src.agents.orchestrator import handler as incident_handler
+from src.pipeline.load import handler as load_handler
+from src.pipeline.publish_dashboard import handler as publish_handler
+from src.tools import index_docs
+from src.worker.task import run
+
+# Relative paths, such as docs/, scripts/ and the tool servers' imports, start from the bundle's root.
+os.chdir(os.environ["LAMBDA_TASK_ROOT"])</pre>
+      <p><strong>The settings.</strong> At each cold start, <code>complete_settings</code> fills in what <code>.env</code> holds on your Mac. The password comes from the secret RDS keeps, because the template gives <code>DATABASE_URL</code> without one. In the incident function, the approve endpoint’s address comes from Lambda:</p>
+      <pre>def complete_settings() -&gt; None:
+    """Add the password to DATABASE_URL, and set APA_APPROVE_URL where the function writes approval emails."""
+    secret = boto3.client("secretsmanager").get_secret_value(SecretId=os.environ["APA_DB_SECRET_ARN"])
+    password = json.loads(secret["SecretString"])["password"]
+    os.environ["DATABASE_URL"] = make_conninfo(os.environ["DATABASE_URL"], password=password)
+    if "APA_APPROVE_FUNCTION" in os.environ:  # the incident function only
+        url = boto3.client("lambda").get_function_url_config(FunctionName=os.environ["APA_APPROVE_FUNCTION"])
+        os.environ["APA_APPROVE_URL"] = url["FunctionUrl"]
+
+
+complete_settings()</pre>
+      <p><strong>The entry points.</strong> One per function, each running the handler the worker ran, through <code>run</code>. Lambda calls an entry point with the event, here the task’s input, and a context it doesn’t need:</p>
+      <pre># Each function's Handler in 08-ship, such as src.worker.cloud.load.
+def load(event: dict, context) -&gt; dict:
+    return run(load_handler, event)
+
+
+def incident(event: dict, context) -&gt; dict:  # serves both incident and resume, as the incident Activity did
+    return run(incident_handler, event)
+
+
+def publish(event: dict, context) -&gt; dict:
+    return run(publish_handler, event)</pre>
+      <p><strong>The bootstrap.</strong> You run it once on demo day, because RDS can’t be reached from your Mac. It runs the schema, the roles and <code>rds.sql</code>. If <code>customers</code> is empty, it streams the history from S3 into it with <code>COPY</code>, 1 MB at a time. Then it indexes the documents. Running it again changes nothing:</p>
+      <pre>def bootstrap(event: dict, context) -&gt; dict:
+    """Demo day, once: the tables and roles, the history from S3, and the documents index. RDS cannot be reached from
+    the Mac, so this runs inside the VPC. Running it again changes nothing."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        for script in ("schema.sql", "roles.sql", "rds.sql"):
+            conn.execute(Path("scripts", script).read_text())
+        if conn.execute("SELECT NOT EXISTS (SELECT 1 FROM customers)").fetchone()[0]:
+            history = boto3.client("s3").get_object(Bucket=os.environ["APA_RAW_BUCKET"], Key="seed/customers.csv")
+            with conn.cursor() as cur, cur.copy("COPY customers FROM STDIN (FORMAT csv, HEADER true)") as copy:
+                for chunk in history["Body"].iter_chunks(1024 * 1024):
+                    copy.write(chunk)
+        rows = conn.execute("SELECT count(*) FROM customers").fetchone()[0]
+    index_docs.main()
+    return {"customers": rows}</pre>
+      <p>The whole file, to check yours against:</p>
+      <pre>"""Phase 8: Lambda takes the worker's place. Step Functions invokes these functions instead of queueing Activities,
+and each one runs the same handler the worker ran on the Mac, through the same src/worker/task.py.
+
+At a cold start this module completes the settings that .env holds on the Mac: the database password comes from the
+secret RDS manages, and the approve endpoint's address from Lambda. The tools login needs no password: it signs in
+with IAM (src/tools/identity.py).
+"""
+
+import json
+import os
+from pathlib import Path
+
+import boto3
+import psycopg
+from psycopg.conninfo import make_conninfo
+
+from src.agents.orchestrator import handler as incident_handler
+from src.pipeline.load import handler as load_handler
+from src.pipeline.publish_dashboard import handler as publish_handler
+from src.tools import index_docs
+from src.worker.task import run
+
+# Relative paths, such as docs/, scripts/ and the tool servers' imports, start from the bundle's root.
+os.chdir(os.environ["LAMBDA_TASK_ROOT"])
+
+
+def complete_settings() -&gt; None:
+    """Add the password to DATABASE_URL, and set APA_APPROVE_URL where the function writes approval emails."""
+    secret = boto3.client("secretsmanager").get_secret_value(SecretId=os.environ["APA_DB_SECRET_ARN"])
+    password = json.loads(secret["SecretString"])["password"]
+    os.environ["DATABASE_URL"] = make_conninfo(os.environ["DATABASE_URL"], password=password)
+    if "APA_APPROVE_FUNCTION" in os.environ:  # the incident function only
+        url = boto3.client("lambda").get_function_url_config(FunctionName=os.environ["APA_APPROVE_FUNCTION"])
+        os.environ["APA_APPROVE_URL"] = url["FunctionUrl"]
+
+
+complete_settings()
+
+
+# Each function's Handler in 08-ship, such as src.worker.cloud.load.
+def load(event: dict, context) -&gt; dict:
+    return run(load_handler, event)
+
+
+def incident(event: dict, context) -&gt; dict:  # serves both incident and resume, as the incident Activity did
+    return run(incident_handler, event)
+
+
+def publish(event: dict, context) -&gt; dict:
+    return run(publish_handler, event)
+
+
+def bootstrap(event: dict, context) -&gt; dict:
+    """Demo day, once: the tables and roles, the history from S3, and the documents index. RDS cannot be reached from
+    the Mac, so this runs inside the VPC. Running it again changes nothing."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        for script in ("schema.sql", "roles.sql", "rds.sql"):
+            conn.execute(Path("scripts", script).read_text())
+        if conn.execute("SELECT NOT EXISTS (SELECT 1 FROM customers)").fetchone()[0]:
+            history = boto3.client("s3").get_object(Bucket=os.environ["APA_RAW_BUCKET"], Key="seed/customers.csv")
+            with conn.cursor() as cur, cur.copy("COPY customers FROM STDIN (FORMAT csv, HEADER true)") as copy:
+                for chunk in history["Body"].iter_chunks(1024 * 1024):
+                    copy.write(chunk)
+        rows = conn.execute("SELECT count(*) FROM customers").fetchone()[0]
+    index_docs.main()
+    return {"customers": rows}</pre>
+      <p class="substep"><strong>4. Let the seeder load RDS, <code>scripts/seed_incident.py</code>:</strong></p>
+      <p>The docstring lists the new way to run it:</p>
+      <pre>  uv run --env-file .env python -m scripts.seed_incident --cloud --rename-column
+                                                  Phase 8: the history as a CSV in S3, for RDS, then tonight's file</pre>
+      <p><code>history</code> makes the history’s rows, the same way for your local Postgres and for the CSV that RDS loads. <code>seed_history</code> now takes its rows from it:</p>
+      <pre>def history(today: date, count: int):
+    """`count` customers over the 3 years before today: the same rows every time."""
+    return make_rows(random.Random(42), 1, count, today - timedelta(days=3 * 365), 3 * 365)
+
+
+def seed_history(conn: psycopg.Connection, today: date, count: int) -&gt; None:
+    """The history in local Postgres, in batches of 10,000 with COPY."""
+    rows = history(today, count)</pre>
+      <p><code>to_csv</code> turns a header and rows into CSV text, for tonight’s file and for the history. <code>tonight_file</code> now takes the first customer number instead of a connection: in the cloud there is no local database to ask.</p>
+      <pre>def to_csv(header: list[str], rows) -&gt; str:
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(header)
+    writer.writerows(rows)
+    return out.getvalue()
+
+
+def tonight_file(first_id: int, today: date, rename: bool) -&gt; str:
+    """Tonight's delta as CSV: new customers, numbered from first_id, after the newest one in live."""
+    rng = random.Random(today.toordinal())  # the same file if you run it twice tonight
+    header = ["customer_status" if c == "cust_status" and rename else c for c in COLUMNS]
+    return to_csv(header, make_rows(rng, first_id, TONIGHT_ROWS, today, 1))</pre>
+      <p>In <code>main</code>, <code>--cloud</code> writes the history to the raw bucket, at <code>seed/customers.csv</code>, instead of into your local Postgres, and numbers tonight’s customers after it. Tonight’s file goes to the raw bucket as before:</p>
+      <pre>def main() -&gt; None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--rename-column", action="store_true", help="write cust_status as customer_status")
+    parser.add_argument("--reset", action="store_true", help="drop the tables and seed the history again")
+    parser.add_argument("--rows", type=int, default=HISTORY_ROWS, help="how many history rows (default 1,200,000)")
+    parser.add_argument("--cloud", action="store_true", help="Phase 8: the history to S3, for the bootstrap Lambda")
+    args = parser.parse_args()
+
+    today = datetime.now(ZoneInfo("Australia/Sydney")).date()
+    s3 = boto3.client("s3")
+    if args.cloud:  # RDS cannot be reached from the Mac: the bootstrap Lambda loads this file into it
+        s3.put_object(Bucket=os.environ["APA_RAW_BUCKET"], Key="seed/customers.csv",
+                      Body=to_csv(COLUMNS, history(today, args.rows)).encode())
+        print(f"wrote s3://{os.environ['APA_RAW_BUCKET']}/seed/customers.csv ({args.rows:,} rows)")
+        first_id = args.rows + 1
+    else:
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            create_tables(conn, args.reset)
+            if conn.execute("SELECT NOT EXISTS (SELECT 1 FROM customers)").fetchone()[0]:
+                seed_history(conn, today, args.rows)
+            first_id = conn.execute("SELECT coalesce(max(customer_id), 0) + 1 FROM customers").fetchone()[0]
+    body = tonight_file(first_id, today, args.rename_column)
+
+    key = f"raw/dt={today.isoformat()}/customers.csv"
+    s3.put_object(Bucket=os.environ["APA_RAW_BUCKET"], Key=key, Body=body.encode())
+    print(f"wrote s3://{os.environ['APA_RAW_BUCKET']}/{key} ({TONIGHT_ROWS:,} rows"
+          f"{', cust_status renamed to customer_status' if args.rename_column else ''})")</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>"""The seeder: synthetic customers in local Postgres, and tonight's file in the raw bucket.
+
+Run from projects/apa with the runtime profile, AWS_PROFILE=kazi-dev-apa:
+  uv run --env-file .env python -m scripts.seed_incident                  history once, then tonight's file
+  uv run --env-file .env python -m scripts.seed_incident --rename-column  tonight's file, column renamed
+  uv run --env-file .env python -m scripts.seed_incident --reset          drop the tables and start again
+  uv run --env-file .env python -m scripts.seed_incident --rows 2000      a small history, for a quick test
+  uv run --env-file .env python -m scripts.seed_incident --cloud --rename-column
+                                                  Phase 8: the history as a CSV in S3, for RDS, then tonight's file
+Every row is made up. No real customer data ever enters this project.
+"""
+
+import argparse
+import csv
+import io
+import os
+import random
+import re
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import boto3
+import psycopg
+from faker import Faker
+
+HISTORY_ROWS = 1_200_000   # about 3 years of customers
+TONIGHT_ROWS = 4_331       # tonight's delta: the customers who signed up today
+BATCH = 10_000
+STATUSES = ["active", "inactive", "suspended", "closed"]
+COLUMNS = ["customer_id", "name", "email", "cust_status", "signup_date", "orders"]
+
+
+def name_pool(seed: int) -&gt; tuple[list[str], list[str]]:
+    """2,000 first and last names from faker. Combining them is far faster than 1.2M faker calls."""
+    fake = Faker()
+    fake.seed_instance(seed)
+    return [fake.first_name() for _ in range(2000)], [fake.last_name() for _ in range(2000)]
+
+
+def make_rows(rng: random.Random, first_id: int, count: int, first_day: date, days: int):
+    """Yield (customer_id, name, email, cust_status, signup_date, orders) rows."""
+    firsts, lasts = name_pool(rng.randrange(1_000_000))
+    for customer_id in range(first_id, first_id + count):
+        first, last = rng.choice(firsts), rng.choice(lasts)
+        email = f"{re.sub('[^a-z]', '', first.lower())}.{re.sub('[^a-z]', '', last.lower())}.{customer_id}@example.com"
+        signup = first_day + timedelta(days=rng.randrange(days))
+        yield (customer_id, f"{first} {last}", email, rng.choice(STATUSES), signup, rng.randrange(60))
+
+
+def create_tables(conn: psycopg.Connection, reset: bool) -&gt; None:
+    if reset:
+        conn.execute("DROP TABLE IF EXISTS customers, staging_customers, load_log, mappings,"
+                     " customers_test, customers_prev, test_mapping, applied_approvals")
+    conn.execute(Path("scripts/schema.sql").read_text())
+    conn.execute(Path("scripts/roles.sql").read_text())  # Phase 4: one role per agent
+
+
+def history(today: date, count: int):
+    """`count` customers over the 3 years before today: the same rows every time."""
+    return make_rows(random.Random(42), 1, count, today - timedelta(days=3 * 365), 3 * 365)
+
+
+def seed_history(conn: psycopg.Connection, today: date, count: int) -&gt; None:
+    """The history in local Postgres, in batches of 10,000 with COPY."""
+    rows = history(today, count)
+    with conn.cursor() as cur:
+        for done in range(0, count, BATCH):
+            with cur.copy(f"COPY customers ({', '.join(COLUMNS)}) FROM STDIN") as copy:
+                for _ in range(min(BATCH, count - done)):
+                    copy.write_row(next(rows))
+            if (done + BATCH) % 100_000 == 0:
+                print(f"seeded {done + BATCH:,} rows")
+
+
+def to_csv(header: list[str], rows) -&gt; str:
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(header)
+    writer.writerows(rows)
+    return out.getvalue()
+
+
+def tonight_file(first_id: int, today: date, rename: bool) -&gt; str:
+    """Tonight's delta as CSV: new customers, numbered from first_id, after the newest one in live."""
+    rng = random.Random(today.toordinal())  # the same file if you run it twice tonight
+    header = ["customer_status" if c == "cust_status" and rename else c for c in COLUMNS]
+    return to_csv(header, make_rows(rng, first_id, TONIGHT_ROWS, today, 1))
+
+
+def main() -&gt; None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--rename-column", action="store_true", help="write cust_status as customer_status")
+    parser.add_argument("--reset", action="store_true", help="drop the tables and seed the history again")
+    parser.add_argument("--rows", type=int, default=HISTORY_ROWS, help="how many history rows (default 1,200,000)")
+    parser.add_argument("--cloud", action="store_true", help="Phase 8: the history to S3, for the bootstrap Lambda")
+    args = parser.parse_args()
+
+    today = datetime.now(ZoneInfo("Australia/Sydney")).date()
+    s3 = boto3.client("s3")
+    if args.cloud:  # RDS cannot be reached from the Mac: the bootstrap Lambda loads this file into it
+        s3.put_object(Bucket=os.environ["APA_RAW_BUCKET"], Key="seed/customers.csv",
+                      Body=to_csv(COLUMNS, history(today, args.rows)).encode())
+        print(f"wrote s3://{os.environ['APA_RAW_BUCKET']}/seed/customers.csv ({args.rows:,} rows)")
+        first_id = args.rows + 1
+    else:
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            create_tables(conn, args.reset)
+            if conn.execute("SELECT NOT EXISTS (SELECT 1 FROM customers)").fetchone()[0]:
+                seed_history(conn, today, args.rows)
+            first_id = conn.execute("SELECT coalesce(max(customer_id), 0) + 1 FROM customers").fetchone()[0]
+    body = tonight_file(first_id, today, args.rename_column)
+
+    key = f"raw/dt={today.isoformat()}/customers.csv"
+    s3.put_object(Bucket=os.environ["APA_RAW_BUCKET"], Key=key, Body=body.encode())
+    print(f"wrote s3://{os.environ['APA_RAW_BUCKET']}/{key} ({TONIGHT_ROWS:,} rows"
+          f"{', cust_status renamed to customer_status' if args.rename_column else ''})")
+
+
+if __name__ == "__main__":
+    main()</pre>
+      <p class="substep"><strong>5. Number the evals’ customers, <code>evals/conftest.py</code>:</strong></p>
+      <p>In <code>night()</code>, <code>tonight_file</code> takes the first customer number. The evals’ history is <code>HISTORY</code> customers, so tonight’s come after it:</p>
+      <pre>            header, rows = seed.tonight_file(HISTORY + 1, today, rename=False).split("\r\n", 1)  # after the history</pre>
+      <p class="substep"><strong>6. Test it, <code>tests/test_cloud.py</code>:</strong></p>
+      <p>Three tests, and none reaches AWS: a failed task logs its <code>ERROR</code> line and fails, which the Detector needs; in Lambda, <code>read_job_logs</code> asks CloudWatch Logs for the job’s <code>ERROR</code> lines, and a stand-in answers as CloudWatch Logs would; and in Lambda the tools login signs in with a signed token, made without a call to AWS.</p>
+      <pre>"""Phase 8: the code that only runs in Lambda. Nothing here reaches AWS."""
+
+import json
+
+import boto3
+import pytest
+from botocore.stub import Stubber
+
+from src.shared import joblog
+from src.tools import identity, logs_server
+from src.worker.task import run
+
+ERROR = "column cust_status not found in staging; found: customer_status"
+
+
+def test_a_failed_task_logs_its_error_and_fails(monkeypatch, capsys):
+    def load(event):
+        raise RuntimeError(ERROR)
+
+    monkeypatch.setattr(joblog, "IN_LAMBDA", True)  # as in Lambda: the line is printed, and no file is written
+    with pytest.raises(RuntimeError, match="cust_status"):
+        run(load, {"job": "load", "timestamp": "2026-12-01T15:14:00.000Z"})
+    last = json.loads(capsys.readouterr().err.splitlines()[-1])
+    assert last["event"] == "task_failed" and last["job"] == "load" and last["level"] == "ERROR"
+
+
+def test_in_lambda_the_logs_come_from_cloudwatch(monkeypatch):
+    line = json.dumps({"ts": "2026-12-01T15:14:05.123+00:00", "event": "task_failed", "job": "load",
+                       "level": "ERROR", "error": ERROR})
+    logs = boto3.client("logs", region_name="ap-southeast-2", aws_access_key_id="test", aws_secret_access_key="test")
+    monkeypatch.setattr(logs_server, "IN_LAMBDA", True)
+    monkeypatch.setattr(logs_server.boto3, "client", lambda service: logs)
+    monkeypatch.setenv("APA_LOG_GROUP_PREFIX", "/aws/lambda/kazi-dev-apa-")
+    with Stubber(logs) as cloudwatch:  # answers as CloudWatch Logs would, and checks what it was asked
+        cloudwatch.add_response("filter_log_events", {"events": [{"message": line + "\n"}]},
+                                {"logGroupName": "/aws/lambda/kazi-dev-apa-load", "startTime": 1796138040000,
+                                 "filterPattern": '{ $.level = "ERROR" }'})
+        assert logs_server.read_job_logs("load", "2026-12-01T15:14:00+00:00") == line
+
+
+def test_in_lambda_the_tools_login_signs_in_with_iam(monkeypatch):
+    def connect(url, password=None):
+        raise ConnectionRefusedError(password)  # stops before any database is needed
+
+    monkeypatch.setattr(identity, "IN_LAMBDA", True)
+    monkeypatch.setattr(identity.psycopg, "connect", connect)
+    monkeypatch.setenv("APA_TOOLS_DATABASE_URL", "postgresql://apa_tools@db.example:5432/assurance?sslmode=require")
+    monkeypatch.setenv("APA_AGENT", "detector-01")
+    monkeypatch.delenv("AWS_PROFILE", raising=False)  # test keys instead: signing a token needs no AWS call
+    for name, value in {"AWS_ACCESS_KEY_ID": "test", "AWS_SECRET_ACCESS_KEY": "test",
+                        "AWS_DEFAULT_REGION": "ap-southeast-2"}.items():
+        monkeypatch.setenv(name, value)
+    with pytest.raises(ConnectionRefusedError) as refused:
+        identity.connect()
+    assert str(refused.value).startswith("db.example:5432/?Action=connect&amp;DBUser=apa_tools")  # a signed token</pre>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run pytest tests/test_cloud.py</pre>
+      <p class="subexpect">expect <code>3 passed</code></p>
+      <p class="substep"><strong>7. Run all the tests:</strong></p>
+      <p>Stop the worker first, if it is running:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ uv run --env-file .env pytest</pre>
+      <p class="subexpect">expect <code>28 passed, 5 skipped</code>. The five skipped tests need an open incident or a test copy, and Phase 7 ended with the fix live</p>
+      <div class="why"><span class="kicker">Why the same handlers</span><p>Job and timestamp in, result out: Phase 1’s contract is why Lambda can take the worker’s place with a change to who runs each task, not a rewrite. The only new code tells the old code where it runs.</p></div>
+    </div>
+
+    <div class="step"><h4><span class="n">5</span>Build the cloud stack, switched off (PR 29)</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/phase-8-ship</code> · Commit: the three <code>08-ship</code> files, the <code>01-pipeline</code> and <code>00-foundation</code> changes, and steps 3 and 4, as PR 29</p>
+      <p><strong>What you’re doing and why.</strong> One new stack holds everything the demo needs: the network, the database, the functions and their role. Every one of its resources carries a condition on one switch, <code>EnableDemo</code>, which stays <code>false</code> in prod always, and in dev on every day but demo day. In <code>01-pipeline</code> the same switch decides who runs each task: an Activity for your Mac’s worker, or a Lambda function. The <code>00-foundation</code> change lets you start the bootstrap function. This pull request ships it all switched off, so it creates nothing that costs money, and demo day only changes a value.</p>
+      <p class="substep"><strong>1. Write the stack, one piece at a time:</strong></p>
+      <p>Create the folder <code>projects/apa/stacks/08-ship/</code> and, in it, <code>template.yml</code>. Add the pieces below in order.</p>
+      <p><strong>The parameters, the switch and a placeholder.</strong> <code>Demo</code> is true only when <code>EnableDemo</code> is <code>true</code>. Every resource but the placeholder carries <code>Condition: Demo</code>, so with the demo off the stack holds only the placeholder:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA ship (Phase 8): the cloud demo behind one switch, EnableDemo. A VPC with a NAT
+  gateway, RDS Postgres 16 with an RDS-managed password, and the Lambda functions
+  that run the pipeline's tasks in place of the Mac worker. With EnableDemo false,
+  as in prod always, the stack holds only a placeholder.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+  EnableDemo:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'false'
+    Description: true on demo day in dev only. Set it back to false the same day; that removes everything here.
+
+Conditions:
+  Demo: !Equals [!Ref EnableDemo, 'true']
+
+Resources:
+  # A stack must create at least one resource, and with the demo off there is nothing else. Costs nothing.
+  Placeholder:
+    Type: AWS::CloudFormation::WaitConditionHandle</pre>
+      <p><strong>The VPC and its subnets.</strong> One public subnet, for the NAT gateway, and two private ones, for the functions and the database. They are in two Availability Zones, because RDS needs two even for one instance. The private subnets wait for the functions’ role, further down; the role’s piece says why.</p>
+      <pre>  # The network. Lambda functions in a VPC have no public IP, so they reach Bedrock, Secrets Manager and
+  # CloudWatch through the NAT gateway in the public subnet. S3 and DynamoDB have free gateway endpoints.
+  Vpc:
+    Type: AWS::EC2::VPC
+    Condition: Demo
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: !Sub '${OrgPrefix}-${Environment}-apa'
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Condition: Demo
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.0.0.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags:
+        - Key: Name
+          Value: !Sub '${OrgPrefix}-${Environment}-apa-public'
+
+  # Two private subnets in two Availability Zones: RDS needs both, even for a single instance. They wait for the
+  # functions' role, so CloudFormation deletes the role after them: Lambda removes the functions' network
+  # interfaces with that role's permissions, up to 20 minutes after the functions are gone.
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Condition: Demo
+    DependsOn: FunctionRole
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.0.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags:
+        - Key: Name
+          Value: !Sub '${OrgPrefix}-${Environment}-apa-private-a'
+
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Condition: Demo
+    DependsOn: FunctionRole
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.0.2.0/24
+      AvailabilityZone: !Select [1, !GetAZs '']
+      Tags:
+        - Key: Name
+          Value: !Sub '${OrgPrefix}-${Environment}-apa-private-b'</pre>
+      <p><strong>The public subnet’s way to the internet:</strong> an internet gateway, attached to the VPC, and a route table that sends everything outside the VPC through it.</p>
+      <pre>  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Condition: Demo
+
+  InternetGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Condition: Demo
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Condition: Demo
+    Properties:
+      VpcId: !Ref Vpc
+
+  PublicRoute:
+    Type: AWS::EC2::Route
+    Condition: Demo
+    DependsOn: InternetGatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnetRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Condition: Demo
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref PublicRouteTable</pre>
+      <p><strong>The private subnets’ way out.</strong> The NAT gateway sits in the public subnet, with an Elastic IP of its own. The private subnets’ route table sends everything outside the VPC through it. It costs money for every hour it exists, which is why it exists only on demo day.</p>
+      <pre>  # The NAT gateway costs about $0.06 an hour, and its Elastic IP a little more: demo day only.
+  NatAddress:
+    Type: AWS::EC2::EIP
+    Condition: Demo
+    DependsOn: InternetGatewayAttachment
+    Properties:
+      Domain: vpc
+      Tags:
+        - Key: Name
+          Value: !Sub '${OrgPrefix}-${Environment}-apa-nat'
+
+  NatGateway:
+    Type: AWS::EC2::NatGateway
+    Condition: Demo
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      AllocationId: !GetAtt NatAddress.AllocationId
+      Tags:
+        - Key: Name
+          Value: !Sub '${OrgPrefix}-${Environment}-apa-nat'
+
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Condition: Demo
+    Properties:
+      VpcId: !Ref Vpc
+
+  PrivateRoute:
+    Type: AWS::EC2::Route
+    Condition: Demo
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway
+
+  PrivateSubnetARoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Condition: Demo
+    Properties:
+      SubnetId: !Ref PrivateSubnetA
+      RouteTableId: !Ref PrivateRouteTable
+
+  PrivateSubnetBRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Condition: Demo
+    Properties:
+      SubnetId: !Ref PrivateSubnetB
+      RouteTableId: !Ref PrivateRouteTable</pre>
+      <p><strong>Free endpoints for S3 and DynamoDB.</strong> Gateway endpoints cost nothing, and let the functions reach S3 and DynamoDB without the NAT gateway, so the big transfers, such as the history, cost nothing extra:</p>
+      <pre>  S3Endpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Condition: Demo
+    Properties:
+      VpcId: !Ref Vpc
+      VpcEndpointType: Gateway
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.s3'
+      RouteTableIds:
+        - !Ref PrivateRouteTable
+
+  DynamoDbEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Condition: Demo
+    Properties:
+      VpcId: !Ref Vpc
+      VpcEndpointType: Gateway
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.dynamodb'
+      RouteTableIds:
+        - !Ref PrivateRouteTable</pre>
+      <p><strong>The security groups.</strong> The functions’ group lets them out, and nothing in. The database’s group lets in Postgres, port 5432, only from the functions’ group. The functions’ group waits for the subnets, which makes CloudFormation delete it before them:</p>
+      <pre>  # Deleted before the subnets: CloudFormation waits for the functions' network interfaces to go before it
+  # deletes this group, so the subnets are free when their turn comes.
+  FunctionSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Condition: Demo
+    DependsOn: [PrivateSubnetA, PrivateSubnetB]
+    Properties:
+      GroupName: !Sub '${OrgPrefix}-${Environment}-apa-functions'
+      GroupDescription: The APA Lambda functions. Outbound only.
+      VpcId: !Ref Vpc
+
+  # The database answers only the functions, on Postgres's port.
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Condition: Demo
+    Properties:
+      GroupName: !Sub '${OrgPrefix}-${Environment}-apa-db'
+      GroupDescription: The APA database. Postgres from the APA functions only.
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref FunctionSecurityGroup
+          Description: Postgres from the APA functions</pre>
+      <p><strong>The database.</strong> Postgres 16 on the smallest instance, <code>db.t3.micro</code>, with 20 GB of encrypted storage, reachable only inside the VPC. <code>ManageMasterUserPassword</code> makes RDS create the master password and keep it in Secrets Manager. <code>EnableIAMDatabaseAuthentication</code> lets the tools login sign in with IAM. <code>DeletionPolicy: Snapshot</code> keeps a final snapshot when the instance is removed, by switching the demo off or by deleting the stack. That snapshot is the one thing left behind on purpose, as evidence of the demo. RDS retires old minor versions: if the deploy can’t find <code>16.15</code>, take the newest 16.x.</p>
+      <pre>  DatabaseSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Condition: Demo
+    Properties:
+      DBSubnetGroupName: !Sub '${OrgPrefix}-${Environment}-apa-db'
+      DBSubnetGroupDescription: The two private subnets of the APA demo.
+      SubnetIds:
+        - !Ref PrivateSubnetA
+        - !Ref PrivateSubnetB
+
+  # RDS creates the master password itself and keeps it in Secrets Manager: no password in any file.
+  # Removing the instance, by deleting it here or switching the demo off, keeps a final snapshot.
+  Database:
+    Type: AWS::RDS::DBInstance
+    Condition: Demo
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBInstanceIdentifier: !Sub '${OrgPrefix}-${Environment}-apa-db'
+      Engine: postgres
+      EngineVersion: '16.15'   # RDS retires old minor versions; if the deploy cannot find this one, take the newest 16.x
+      DBInstanceClass: db.t3.micro
+      AllocatedStorage: '20'
+      StorageEncrypted: true
+      DBName: assurance
+      MasterUsername: apa
+      ManageMasterUserPassword: true
+      EnableIAMDatabaseAuthentication: true   # the tools login signs in with IAM (scripts/rds.sql)
+      DBSubnetGroupName: !Ref DatabaseSubnetGroup
+      VPCSecurityGroups:
+        - !GetAtt DatabaseSecurityGroup.GroupId
+      PubliclyAccessible: false</pre>
+      <p><strong>The functions’ role.</strong> Most of its statements are the runtime role’s: the two models, the raw bucket, the memory table, reading approvals, and the <code>APA</code> metrics. The functions never call Step Functions: Lambda hands back what they return. Two statements are new: <code>ReadTheJobLogs</code>, for the Detector’s <code>read_job_logs</code>, and <code>FindTheApproveEndpoint</code>, for the address in the approval email. Two managed policies come from AWS. <code>AWSLambdaVPCAccessExecutionRole</code> lets the functions write their logs, and lets Lambda make their network interfaces in the private subnets. <code>AWSXRayDaemonWriteAccess</code> lets each run send its trace.</p>
+      <pre>  # The functions' role: the cloud's counterpart of the Mac's runtime role. It names nothing in the database, so
+  # it can come first and go last; the database's two permissions are in FunctionDatabaseAccess, below.
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Condition: Demo
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-functions'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: 'sts:AssumeRole'
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole'
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AWSXRayDaemonWriteAccess'
+      Policies:
+        - PolicyName: run-the-pipeline
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: InvokeTheTwoModels
+                Effect: Allow
+                Action:
+                  - 'bedrock:InvokeModel'
+                  - 'bedrock:InvokeModelWithResponseStream'
+                Resource:
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0'
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0'
+              - Sid: RawBucketObjects
+                Effect: Allow
+                Action:
+                  - 's3:GetObject'
+                  - 's3:PutObject'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}/*'
+              - Sid: RawBucketList
+                Effect: Allow
+                Action: 's3:ListBucket'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+              - Sid: MemoryTable
+                Effect: Allow
+                Action:
+                  - 'dynamodb:GetItem'
+                  - 'dynamodb:Query'
+                  - 'dynamodb:Scan'
+                  - 'dynamodb:PutItem'
+                  - 'dynamodb:UpdateItem'
+                  - 'dynamodb:DeleteItem'
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrgPrefix}-${Environment}-apa-memory'
+              - Sid: ReadApprovals   # only the approve endpoint writes them, as on the Mac
+                Effect: Allow
+                Action:
+                  - 'dynamodb:GetItem'
+                  - 'dynamodb:Query'
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrgPrefix}-${Environment}-apa-approvals'
+              - Sid: ReadTheJobLogs   # the Detector's read_job_logs
+                Effect: Allow
+                Action: 'logs:FilterLogEvents'
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${OrgPrefix}-${Environment}-apa-*'
+              - Sid: FindTheApproveEndpoint   # its address is in the approval email
+                Effect: Allow
+                Action: 'lambda:GetFunctionUrlConfig'
+                Resource: !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-approve'
+              - Sid: PutApaMetrics
+                Effect: Allow
+                Action: 'cloudwatch:PutMetricData'
+                Resource: '*'   # metrics have no ARN; the condition keeps this to one namespace
+                Condition:
+                  StringEquals:
+                    'cloudwatch:namespace': APA</pre>
+      <p><strong>The database’s two permissions, in a policy of their own:</strong> reading the master password from its secret, and signing in as <code>apa_tools</code> with IAM. Keeping them out of the role means the role needs nothing from the database, so it can be created first and deleted last. That order matters when you switch the demo off. Lambda removes the network interfaces it made for the functions with the role’s own permissions, up to 20 minutes after the functions are gone, and AWS’s advice is to keep the role until then. So the subnets wait for the role, and the functions’ security group waits for the subnets. CloudFormation deletes them in reverse: the security group first, which it holds until the network interfaces are gone, then the subnets, then the role.</p>
+      <pre>  FunctionDatabaseAccess:
+    Type: AWS::IAM::RolePolicy
+    Condition: Demo
+    Properties:
+      RoleName: !Ref FunctionRole
+      PolicyName: use-the-database
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ReadTheDatabasePassword
+            Effect: Allow
+            Action: 'secretsmanager:GetSecretValue'
+            Resource: !GetAtt Database.MasterUserSecret.SecretArn
+          - Sid: SignInAsTheToolsLogin
+            Effect: Allow
+            Action: 'rds-db:connect'
+            Resource: !Sub 'arn:aws:rds-db:${AWS::Region}:${AWS::AccountId}:dbuser:${Database.DbiResourceId}/apa_tools'</pre>
+      <p><strong>A log group per function,</strong> kept 7 days. Each is made before its function, as for the approve endpoint, so Lambda doesn’t make one that never expires:</p>
+      <pre>  # One 7-day log group per function, made before Lambda makes one that never expires.
+  LoadLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: Demo
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${OrgPrefix}-${Environment}-apa-load'
+      RetentionInDays: 7
+
+  IncidentLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: Demo
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${OrgPrefix}-${Environment}-apa-incident'
+      RetentionInDays: 7
+
+  PublishLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: Demo
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${OrgPrefix}-${Environment}-apa-publish'
+      RetentionInDays: 7
+
+  BootstrapLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: Demo
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${OrgPrefix}-${Environment}-apa-bootstrap'
+      RetentionInDays: 7</pre>
+      <p><strong>The load function.</strong> <code>Handler</code> names its entry point in <code>src/worker/cloud.py</code>. <code>Code</code> is the folder <code>build.sh</code> fills: the pipeline zips it and uploads it, as with the approve endpoint, and the <code>W3002</code> note tells cfn-lint that a local folder is meant. Packaging doesn’t read conditions, so the pipeline zips that folder on every run, demo or not: about 60 MB, which the artifacts bucket removes after 90 days. A function’s timeout is 3 seconds unless it says otherwise, so each one sets its own; 900 seconds is the most Lambda allows, the same as the Task states’ <code>TimeoutSeconds</code> since Phase 1. <code>TracingConfig</code> turns on X-Ray for each run, and <code>VpcConfig</code> puts the function in the private subnets, in its security group. <code>DATABASE_URL</code> has no password: the code adds it from the secret.</p>
+      <pre>  # The functions. Each one runs the handler the worker ran on the Mac (src/worker/cloud.py), from the code and
+  # dependencies build.sh puts in build/lambda. DATABASE_URL has no password: the code adds it from the secret.
+  LoadFunction:
+    Type: AWS::Lambda::Function
+    Condition: Demo
+    DependsOn: LoadLogGroup
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W3002   # Code is a local folder; the pipeline packages it before deploying
+    Properties:
+      FunctionName: !Sub '${OrgPrefix}-${Environment}-apa-load'
+      Runtime: python3.13
+      Handler: src.worker.cloud.load
+      Code: ../../build/lambda
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 1024
+      Timeout: 900
+      TracingConfig:
+        Mode: Active
+      VpcConfig:
+        SecurityGroupIds:
+          - !Ref FunctionSecurityGroup
+        SubnetIds:
+          - !Ref PrivateSubnetA
+          - !Ref PrivateSubnetB
+      Environment:
+        Variables:
+          DATABASE_URL: !Sub 'postgresql://apa@${Database.Endpoint.Address}:${Database.Endpoint.Port}/assurance?sslmode=require'
+          APA_DB_SECRET_ARN: !GetAtt Database.MasterUserSecret.SecretArn
+          APA_RAW_BUCKET: !Sub '${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'</pre>
+      <p><strong>The incident function.</strong> It serves both the incident and the resume, as the incident Activity did. The Orchestrator and the four specialists run in it, and it starts their tool servers inside the function, as the worker does on your Mac, so it gets the most memory. Its settings are the worker’s <code>.env</code>, less what the code works out at a cold start. <code>APA_APPROVE_FUNCTION</code> names the approve endpoint, whose address the code looks up, and <code>APA_LOG_GROUP_PREFIX</code> tells <code>read_job_logs</code> where each job’s lines are.</p>
+      <pre>  # The Orchestrator, the four specialists in-process, and their tool servers. It serves incident and resume.
+  IncidentFunction:
+    Type: AWS::Lambda::Function
+    Condition: Demo
+    DependsOn: IncidentLogGroup
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W3002   # Code is a local folder; the pipeline packages it before deploying
+    Properties:
+      FunctionName: !Sub '${OrgPrefix}-${Environment}-apa-incident'
+      Runtime: python3.13
+      Handler: src.worker.cloud.incident
+      Code: ../../build/lambda
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 2048
+      Timeout: 900
+      TracingConfig:
+        Mode: Active
+      VpcConfig:
+        SecurityGroupIds:
+          - !Ref FunctionSecurityGroup
+        SubnetIds:
+          - !Ref PrivateSubnetA
+          - !Ref PrivateSubnetB
+      Environment:
+        Variables:
+          DATABASE_URL: !Sub 'postgresql://apa@${Database.Endpoint.Address}:${Database.Endpoint.Port}/assurance?sslmode=require'
+          APA_DB_SECRET_ARN: !GetAtt Database.MasterUserSecret.SecretArn
+          APA_TOOLS_DATABASE_URL: !Sub 'postgresql://apa_tools@${Database.Endpoint.Address}:${Database.Endpoint.Port}/assurance?sslmode=require'
+          APA_MEMORY_TABLE: !Sub '${OrgPrefix}-${Environment}-apa-memory'
+          APA_APPROVALS_TABLE: !Sub '${OrgPrefix}-${Environment}-apa-approvals'
+          APA_APPROVE_FUNCTION: !Sub '${OrgPrefix}-${Environment}-apa-approve'
+          APA_LOG_GROUP_PREFIX: !Sub '/aws/lambda/${OrgPrefix}-${Environment}-apa-'
+          APA_METRICS: 'on'   # the guardrails' blocks count on the dashboard, as from the worker</pre>
+      <p><strong>The publish function, and the bootstrap function</strong> you run once on demo day:</p>
+      <pre>  PublishFunction:
+    Type: AWS::Lambda::Function
+    Condition: Demo
+    DependsOn: PublishLogGroup
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W3002   # Code is a local folder; the pipeline packages it before deploying
+    Properties:
+      FunctionName: !Sub '${OrgPrefix}-${Environment}-apa-publish'
+      Runtime: python3.13
+      Handler: src.worker.cloud.publish
+      Code: ../../build/lambda
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 1024
+      Timeout: 120
+      TracingConfig:
+        Mode: Active
+      VpcConfig:
+        SecurityGroupIds:
+          - !Ref FunctionSecurityGroup
+        SubnetIds:
+          - !Ref PrivateSubnetA
+          - !Ref PrivateSubnetB
+      Environment:
+        Variables:
+          DATABASE_URL: !Sub 'postgresql://apa@${Database.Endpoint.Address}:${Database.Endpoint.Port}/assurance?sslmode=require'
+          APA_DB_SECRET_ARN: !GetAtt Database.MasterUserSecret.SecretArn
+          APA_RAW_BUCKET: !Sub '${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+
+  # Run once on demo day: tables, roles, the history from S3 and the documents index. RDS is out of the Mac's reach.
+  BootstrapFunction:
+    Type: AWS::Lambda::Function
+    Condition: Demo
+    DependsOn: BootstrapLogGroup
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W3002   # Code is a local folder; the pipeline packages it before deploying
+    Properties:
+      FunctionName: !Sub '${OrgPrefix}-${Environment}-apa-bootstrap'
+      Runtime: python3.13
+      Handler: src.worker.cloud.bootstrap
+      Code: ../../build/lambda
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 1024
+      Timeout: 900
+      TracingConfig:
+        Mode: Active
+      VpcConfig:
+        SecurityGroupIds:
+          - !Ref FunctionSecurityGroup
+        SubnetIds:
+          - !Ref PrivateSubnetA
+          - !Ref PrivateSubnetB
+      Environment:
+        Variables:
+          DATABASE_URL: !Sub 'postgresql://apa@${Database.Endpoint.Address}:${Database.Endpoint.Port}/assurance?sslmode=require'
+          APA_DB_SECRET_ARN: !GetAtt Database.MasterUserSecret.SecretArn
+          APA_RAW_BUCKET: !Sub '${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'</pre>
+      <p>The whole file, to check yours against. It is about 18 KB, well under CloudFormation’s 51,200 bytes:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA ship (Phase 8): the cloud demo behind one switch, EnableDemo. A VPC with a NAT
+  gateway, RDS Postgres 16 with an RDS-managed password, and the Lambda functions
+  that run the pipeline's tasks in place of the Mac worker. With EnableDemo false,
+  as in prod always, the stack holds only a placeholder.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+  EnableDemo:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'false'
+    Description: true on demo day in dev only. Set it back to false the same day; that removes everything here.
+
+Conditions:
+  Demo: !Equals [!Ref EnableDemo, 'true']
+
+Resources:
+  # A stack must create at least one resource, and with the demo off there is nothing else. Costs nothing.
+  Placeholder:
+    Type: AWS::CloudFormation::WaitConditionHandle
+
+  # The network. Lambda functions in a VPC have no public IP, so they reach Bedrock, Secrets Manager and
+  # CloudWatch through the NAT gateway in the public subnet. S3 and DynamoDB have free gateway endpoints.
+  Vpc:
+    Type: AWS::EC2::VPC
+    Condition: Demo
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: !Sub '${OrgPrefix}-${Environment}-apa'
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Condition: Demo
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.0.0.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags:
+        - Key: Name
+          Value: !Sub '${OrgPrefix}-${Environment}-apa-public'
+
+  # Two private subnets in two Availability Zones: RDS needs both, even for a single instance. They wait for the
+  # functions' role, so CloudFormation deletes the role after them: Lambda removes the functions' network
+  # interfaces with that role's permissions, up to 20 minutes after the functions are gone.
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Condition: Demo
+    DependsOn: FunctionRole
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.0.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags:
+        - Key: Name
+          Value: !Sub '${OrgPrefix}-${Environment}-apa-private-a'
+
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Condition: Demo
+    DependsOn: FunctionRole
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.0.2.0/24
+      AvailabilityZone: !Select [1, !GetAZs '']
+      Tags:
+        - Key: Name
+          Value: !Sub '${OrgPrefix}-${Environment}-apa-private-b'
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Condition: Demo
+
+  InternetGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Condition: Demo
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Condition: Demo
+    Properties:
+      VpcId: !Ref Vpc
+
+  PublicRoute:
+    Type: AWS::EC2::Route
+    Condition: Demo
+    DependsOn: InternetGatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnetRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Condition: Demo
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref PublicRouteTable
+
+  # The NAT gateway costs about $0.06 an hour, and its Elastic IP a little more: demo day only.
+  NatAddress:
+    Type: AWS::EC2::EIP
+    Condition: Demo
+    DependsOn: InternetGatewayAttachment
+    Properties:
+      Domain: vpc
+      Tags:
+        - Key: Name
+          Value: !Sub '${OrgPrefix}-${Environment}-apa-nat'
+
+  NatGateway:
+    Type: AWS::EC2::NatGateway
+    Condition: Demo
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      AllocationId: !GetAtt NatAddress.AllocationId
+      Tags:
+        - Key: Name
+          Value: !Sub '${OrgPrefix}-${Environment}-apa-nat'
+
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Condition: Demo
+    Properties:
+      VpcId: !Ref Vpc
+
+  PrivateRoute:
+    Type: AWS::EC2::Route
+    Condition: Demo
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway
+
+  PrivateSubnetARoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Condition: Demo
+    Properties:
+      SubnetId: !Ref PrivateSubnetA
+      RouteTableId: !Ref PrivateRouteTable
+
+  PrivateSubnetBRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Condition: Demo
+    Properties:
+      SubnetId: !Ref PrivateSubnetB
+      RouteTableId: !Ref PrivateRouteTable
+
+  S3Endpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Condition: Demo
+    Properties:
+      VpcId: !Ref Vpc
+      VpcEndpointType: Gateway
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.s3'
+      RouteTableIds:
+        - !Ref PrivateRouteTable
+
+  DynamoDbEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Condition: Demo
+    Properties:
+      VpcId: !Ref Vpc
+      VpcEndpointType: Gateway
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.dynamodb'
+      RouteTableIds:
+        - !Ref PrivateRouteTable
+
+  # Deleted before the subnets: CloudFormation waits for the functions' network interfaces to go before it
+  # deletes this group, so the subnets are free when their turn comes.
+  FunctionSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Condition: Demo
+    DependsOn: [PrivateSubnetA, PrivateSubnetB]
+    Properties:
+      GroupName: !Sub '${OrgPrefix}-${Environment}-apa-functions'
+      GroupDescription: The APA Lambda functions. Outbound only.
+      VpcId: !Ref Vpc
+
+  # The database answers only the functions, on Postgres's port.
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Condition: Demo
+    Properties:
+      GroupName: !Sub '${OrgPrefix}-${Environment}-apa-db'
+      GroupDescription: The APA database. Postgres from the APA functions only.
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref FunctionSecurityGroup
+          Description: Postgres from the APA functions
+
+  DatabaseSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Condition: Demo
+    Properties:
+      DBSubnetGroupName: !Sub '${OrgPrefix}-${Environment}-apa-db'
+      DBSubnetGroupDescription: The two private subnets of the APA demo.
+      SubnetIds:
+        - !Ref PrivateSubnetA
+        - !Ref PrivateSubnetB
+
+  # RDS creates the master password itself and keeps it in Secrets Manager: no password in any file.
+  # Removing the instance, by deleting it here or switching the demo off, keeps a final snapshot.
+  Database:
+    Type: AWS::RDS::DBInstance
+    Condition: Demo
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBInstanceIdentifier: !Sub '${OrgPrefix}-${Environment}-apa-db'
+      Engine: postgres
+      EngineVersion: '16.15'   # RDS retires old minor versions; if the deploy cannot find this one, take the newest 16.x
+      DBInstanceClass: db.t3.micro
+      AllocatedStorage: '20'
+      StorageEncrypted: true
+      DBName: assurance
+      MasterUsername: apa
+      ManageMasterUserPassword: true
+      EnableIAMDatabaseAuthentication: true   # the tools login signs in with IAM (scripts/rds.sql)
+      DBSubnetGroupName: !Ref DatabaseSubnetGroup
+      VPCSecurityGroups:
+        - !GetAtt DatabaseSecurityGroup.GroupId
+      PubliclyAccessible: false
+
+  # The functions' role: the cloud's counterpart of the Mac's runtime role. It names nothing in the database, so
+  # it can come first and go last; the database's two permissions are in FunctionDatabaseAccess, below.
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Condition: Demo
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-functions'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: 'sts:AssumeRole'
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole'
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AWSXRayDaemonWriteAccess'
+      Policies:
+        - PolicyName: run-the-pipeline
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: InvokeTheTwoModels
+                Effect: Allow
+                Action:
+                  - 'bedrock:InvokeModel'
+                  - 'bedrock:InvokeModelWithResponseStream'
+                Resource:
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0'
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0'
+              - Sid: RawBucketObjects
+                Effect: Allow
+                Action:
+                  - 's3:GetObject'
+                  - 's3:PutObject'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}/*'
+              - Sid: RawBucketList
+                Effect: Allow
+                Action: 's3:ListBucket'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+              - Sid: MemoryTable
+                Effect: Allow
+                Action:
+                  - 'dynamodb:GetItem'
+                  - 'dynamodb:Query'
+                  - 'dynamodb:Scan'
+                  - 'dynamodb:PutItem'
+                  - 'dynamodb:UpdateItem'
+                  - 'dynamodb:DeleteItem'
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrgPrefix}-${Environment}-apa-memory'
+              - Sid: ReadApprovals   # only the approve endpoint writes them, as on the Mac
+                Effect: Allow
+                Action:
+                  - 'dynamodb:GetItem'
+                  - 'dynamodb:Query'
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrgPrefix}-${Environment}-apa-approvals'
+              - Sid: ReadTheJobLogs   # the Detector's read_job_logs
+                Effect: Allow
+                Action: 'logs:FilterLogEvents'
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${OrgPrefix}-${Environment}-apa-*'
+              - Sid: FindTheApproveEndpoint   # its address is in the approval email
+                Effect: Allow
+                Action: 'lambda:GetFunctionUrlConfig'
+                Resource: !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-approve'
+              - Sid: PutApaMetrics
+                Effect: Allow
+                Action: 'cloudwatch:PutMetricData'
+                Resource: '*'   # metrics have no ARN; the condition keeps this to one namespace
+                Condition:
+                  StringEquals:
+                    'cloudwatch:namespace': APA
+
+  FunctionDatabaseAccess:
+    Type: AWS::IAM::RolePolicy
+    Condition: Demo
+    Properties:
+      RoleName: !Ref FunctionRole
+      PolicyName: use-the-database
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ReadTheDatabasePassword
+            Effect: Allow
+            Action: 'secretsmanager:GetSecretValue'
+            Resource: !GetAtt Database.MasterUserSecret.SecretArn
+          - Sid: SignInAsTheToolsLogin
+            Effect: Allow
+            Action: 'rds-db:connect'
+            Resource: !Sub 'arn:aws:rds-db:${AWS::Region}:${AWS::AccountId}:dbuser:${Database.DbiResourceId}/apa_tools'
+
+  # One 7-day log group per function, made before Lambda makes one that never expires.
+  LoadLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: Demo
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${OrgPrefix}-${Environment}-apa-load'
+      RetentionInDays: 7
+
+  IncidentLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: Demo
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${OrgPrefix}-${Environment}-apa-incident'
+      RetentionInDays: 7
+
+  PublishLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: Demo
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${OrgPrefix}-${Environment}-apa-publish'
+      RetentionInDays: 7
+
+  BootstrapLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: Demo
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${OrgPrefix}-${Environment}-apa-bootstrap'
+      RetentionInDays: 7
+
+  # The functions. Each one runs the handler the worker ran on the Mac (src/worker/cloud.py), from the code and
+  # dependencies build.sh puts in build/lambda. DATABASE_URL has no password: the code adds it from the secret.
+  LoadFunction:
+    Type: AWS::Lambda::Function
+    Condition: Demo
+    DependsOn: LoadLogGroup
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W3002   # Code is a local folder; the pipeline packages it before deploying
+    Properties:
+      FunctionName: !Sub '${OrgPrefix}-${Environment}-apa-load'
+      Runtime: python3.13
+      Handler: src.worker.cloud.load
+      Code: ../../build/lambda
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 1024
+      Timeout: 900
+      TracingConfig:
+        Mode: Active
+      VpcConfig:
+        SecurityGroupIds:
+          - !Ref FunctionSecurityGroup
+        SubnetIds:
+          - !Ref PrivateSubnetA
+          - !Ref PrivateSubnetB
+      Environment:
+        Variables:
+          DATABASE_URL: !Sub 'postgresql://apa@${Database.Endpoint.Address}:${Database.Endpoint.Port}/assurance?sslmode=require'
+          APA_DB_SECRET_ARN: !GetAtt Database.MasterUserSecret.SecretArn
+          APA_RAW_BUCKET: !Sub '${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+
+  # The Orchestrator, the four specialists in-process, and their tool servers. It serves incident and resume.
+  IncidentFunction:
+    Type: AWS::Lambda::Function
+    Condition: Demo
+    DependsOn: IncidentLogGroup
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W3002   # Code is a local folder; the pipeline packages it before deploying
+    Properties:
+      FunctionName: !Sub '${OrgPrefix}-${Environment}-apa-incident'
+      Runtime: python3.13
+      Handler: src.worker.cloud.incident
+      Code: ../../build/lambda
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 2048
+      Timeout: 900
+      TracingConfig:
+        Mode: Active
+      VpcConfig:
+        SecurityGroupIds:
+          - !Ref FunctionSecurityGroup
+        SubnetIds:
+          - !Ref PrivateSubnetA
+          - !Ref PrivateSubnetB
+      Environment:
+        Variables:
+          DATABASE_URL: !Sub 'postgresql://apa@${Database.Endpoint.Address}:${Database.Endpoint.Port}/assurance?sslmode=require'
+          APA_DB_SECRET_ARN: !GetAtt Database.MasterUserSecret.SecretArn
+          APA_TOOLS_DATABASE_URL: !Sub 'postgresql://apa_tools@${Database.Endpoint.Address}:${Database.Endpoint.Port}/assurance?sslmode=require'
+          APA_MEMORY_TABLE: !Sub '${OrgPrefix}-${Environment}-apa-memory'
+          APA_APPROVALS_TABLE: !Sub '${OrgPrefix}-${Environment}-apa-approvals'
+          APA_APPROVE_FUNCTION: !Sub '${OrgPrefix}-${Environment}-apa-approve'
+          APA_LOG_GROUP_PREFIX: !Sub '/aws/lambda/${OrgPrefix}-${Environment}-apa-'
+          APA_METRICS: 'on'   # the guardrails' blocks count on the dashboard, as from the worker
+
+  PublishFunction:
+    Type: AWS::Lambda::Function
+    Condition: Demo
+    DependsOn: PublishLogGroup
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W3002   # Code is a local folder; the pipeline packages it before deploying
+    Properties:
+      FunctionName: !Sub '${OrgPrefix}-${Environment}-apa-publish'
+      Runtime: python3.13
+      Handler: src.worker.cloud.publish
+      Code: ../../build/lambda
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 1024
+      Timeout: 120
+      TracingConfig:
+        Mode: Active
+      VpcConfig:
+        SecurityGroupIds:
+          - !Ref FunctionSecurityGroup
+        SubnetIds:
+          - !Ref PrivateSubnetA
+          - !Ref PrivateSubnetB
+      Environment:
+        Variables:
+          DATABASE_URL: !Sub 'postgresql://apa@${Database.Endpoint.Address}:${Database.Endpoint.Port}/assurance?sslmode=require'
+          APA_DB_SECRET_ARN: !GetAtt Database.MasterUserSecret.SecretArn
+          APA_RAW_BUCKET: !Sub '${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+
+  # Run once on demo day: tables, roles, the history from S3 and the documents index. RDS is out of the Mac's reach.
+  BootstrapFunction:
+    Type: AWS::Lambda::Function
+    Condition: Demo
+    DependsOn: BootstrapLogGroup
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W3002   # Code is a local folder; the pipeline packages it before deploying
+    Properties:
+      FunctionName: !Sub '${OrgPrefix}-${Environment}-apa-bootstrap'
+      Runtime: python3.13
+      Handler: src.worker.cloud.bootstrap
+      Code: ../../build/lambda
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 1024
+      Timeout: 900
+      TracingConfig:
+        Mode: Active
+      VpcConfig:
+        SecurityGroupIds:
+          - !Ref FunctionSecurityGroup
+        SubnetIds:
+          - !Ref PrivateSubnetA
+          - !Ref PrivateSubnetB
+      Environment:
+        Variables:
+          DATABASE_URL: !Sub 'postgresql://apa@${Database.Endpoint.Address}:${Database.Endpoint.Port}/assurance?sslmode=require'
+          APA_DB_SECRET_ARN: !GetAtt Database.MasterUserSecret.SecretArn
+          APA_RAW_BUCKET: !Sub '${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'</pre>
+      <p class="substep"><strong>2. Add the values for each account:</strong></p>
+      <p><code>dev.json</code>, then <code>prod.json</code>, in the same folder. Both start switched off:</p>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "dev" },
+  { "ParameterKey": "EnableDemo", "ParameterValue": "false" }
+]</pre>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "prod" },
+  { "ParameterKey": "EnableDemo", "ParameterValue": "false" }
+]</pre>
+      <p class="substep"><strong>3. Put the same switch on the pipeline, <code>projects/apa/stacks/01-pipeline/</code>:</strong></p>
+      <p>In <code>template.yml</code>, the description says what changes on demo day:</p>
+      <pre>  02:00 schedule, disabled unless ScheduleState says otherwise. On demo day
+  (EnableDemo) the tasks go to the Lambda functions in 08-ship instead.</pre>
+      <p>Add the parameter after <code>ScheduleState</code>, and the condition before <code>Resources</code>:</p>
+      <pre>  EnableDemo:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'false'
+    Description: Phase 8. true sends the tasks to the 08-ship Lambda functions, on demo day in dev only.
+
+Conditions:
+  Demo: !Equals [!Ref EnableDemo, 'true']</pre>
+      <p>The state machine’s role may call the three functions only on demo day. Its comment says so:</p>
+      <pre>  # Activity tasks need no permissions. The approval email needs sns:Publish on the approval topic,
+  # and on demo day the tasks need lambda:InvokeFunction on the three functions.</pre>
+      <p>Add the policy as the last item of its <code>Policies</code>. <code>!If</code> adds it while <code>Demo</code> is true, and <code>AWS::NoValue</code> leaves nothing in its place otherwise:</p>
+      <pre>        - !If
+          - Demo
+          - PolicyName: run-the-demo-functions
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action: 'lambda:InvokeFunction'
+                  Resource:
+                    - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-load'
+                    - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-incident'
+                    - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-publish'
+          - !Ref AWS::NoValue</pre>
+      <p>In the state machine, the three Activity substitutions become <code>LoadTask</code>, <code>PublishTask</code> and <code>IncidentTask</code>: each an Activity’s ARN, or on demo day a function’s. A Task state whose <code>Resource</code> is a function’s ARN invokes the function with the state’s input as its event, and the function’s result becomes the state’s result, the same contract as an Activity’s:</p>
+      <pre>      # Who runs each task: an Activity for the Mac worker, or on demo day a Lambda function. 08-ship deploys after
+      # this stack, so the functions are named by their fixed ARNs. Their input and output are the same.
+      DefinitionSubstitutions:
+        LoadTask: !If
+          - Demo
+          - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-load'
+          - !Ref LoadActivity
+        PublishTask: !If
+          - Demo
+          - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-publish'
+          - !Ref PublishActivity
+        IncidentTask: !If
+          - Demo
+          - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-incident'
+          - !Ref IncidentActivity</pre>
+      <p>Then, in the states, each <code>Resource</code> takes the new name: <code>'${LoadTask}'</code> in <code>Run load</code>, <code>'${IncidentTask}'</code> in <code>Run incident</code> and <code>Resume incident</code>, and <code>'${PublishTask}'</code> in <code>Publish</code> and <code>Publish-stale</code>. The whole file now, to check yours against:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA pipeline: the raw bucket the source system writes to, the Activities the
+  Mac worker serves (ADR-012), the state machine that runs the nightly load
+  and, when the load fails, the incident task and the human approval, and its
+  02:00 schedule, disabled unless ScheduleState says otherwise. On demo day
+  (EnableDemo) the tasks go to the Lambda functions in 08-ship instead.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+  ScheduleState:
+    Type: String
+    AllowedValues: [ENABLED, DISABLED]
+    Default: DISABLED
+    Description: The 02:00 schedule. ENABLED only for a test evening or the demo, and only in dev.
+  EnableDemo:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'false'
+    Description: Phase 8. true sends the tasks to the 08-ship Lambda functions, on demo day in dev only.
+
+Conditions:
+  Demo: !Equals [!Ref EnableDemo, 'true']
+
+Resources:
+  # Where the source system drops each night's file: raw/dt=YYYY-MM-DD/customers.csv.
+  RawBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub '${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-after-7-days
+            Status: Enabled
+            ExpirationInDays: 7
+
+  RawBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref RawBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt RawBucket.Arn
+              - !Sub '${RawBucket.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': 'false'
+
+  # The queues where the state machine's tasks wait until the worker on the Mac collects them.
+  LoadActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-load'
+
+  PublishActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-publish'
+
+  IncidentActivity:
+    Type: AWS::StepFunctions::Activity
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-incident'
+
+  # Activity tasks need no permissions. The approval email needs sns:Publish on the approval topic,
+  # and on demo day the tasks need lambda:InvokeFunction on the three functions.
+  PipelineStateMachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline-sfn'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+      Policies:
+        - PolicyName: email-the-approval-request
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: 'sns:Publish'
+                Resource: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:${OrgPrefix}-${Environment}-apa-approval'
+        - !If
+          - Demo
+          - PolicyName: run-the-demo-functions
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action: 'lambda:InvokeFunction'
+                  Resource:
+                    - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-load'
+                    - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-incident'
+                    - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-publish'
+          - !Ref AWS::NoValue
+
+  PipelineStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline'
+      StateMachineType: STANDARD
+      RoleArn: !GetAtt PipelineStateMachineRole.Arn
+      # Who runs each task: an Activity for the Mac worker, or on demo day a Lambda function. 08-ship deploys after
+      # this stack, so the functions are named by their fixed ARNs. Their input and output are the same.
+      DefinitionSubstitutions:
+        LoadTask: !If
+          - Demo
+          - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-load'
+          - !Ref LoadActivity
+        PublishTask: !If
+          - Demo
+          - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-publish'
+          - !Ref PublishActivity
+        IncidentTask: !If
+          - Demo
+          - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-incident'
+          - !Ref IncidentActivity
+        # 04-approval deploys after this stack, so build the topic's ARN from its fixed name.
+        ApprovalTopicArn: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:${OrgPrefix}-${Environment}-apa-approval'
+      Definition:
+        Comment: &gt;-
+          The nightly load. A failed load runs the incident task; a tested fix waits for a human's
+          approval, then goes live. Anything else publishes the last good data as stale and fails.
+        TimeoutSeconds: 5400   # the longest path's limits added up; counts from the start, so it ends a run no worker picks up
+        StartAt: Run load
+        States:
+          Run load:
+            Type: Task
+            Resource: '${LoadTask}'
+            TimeoutSeconds: 900   # the Lambda maximum; counts only once a worker has taken the task
+            Parameters:
+              job: load
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.load
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: Run incident
+            Next: Publish
+          Run incident:
+            Type: Task
+            Resource: '${IncidentTask}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: incident
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.incident
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.incident_error   # keeps $.error, the load's error, for the Fail state
+                Next: Publish-stale
+            Next: Approval needed?
+          Approval needed?:
+            Type: Choice
+            Choices:
+              - Variable: $.incident.approval_needed
+                BooleanEquals: true
+                Next: Wait for approval
+            Default: Publish-stale
+          Wait for approval:
+            Type: Task
+            Resource: arn:aws:states:::sns:publish.waitForTaskToken
+            TimeoutSeconds: 1800   # 30 minutes; then the live table stays as it is
+            Parameters:
+              TopicArn: '${ApprovalTopicArn}'
+              Subject.$: "States.Format('APA: approve the fix for run {}?', $.incident.run)"
+              Message.$: "States.Format('{}{}', $.incident.email, $$.Task.Token)"   # the email ends with the link, minus its token
+            ResultPath: $.approval
+            Catch:
+              - ErrorEquals: [States.ALL]   # rejected, or timed out
+                ResultPath: $.approval_error
+                Next: Publish-stale
+            Next: Resume incident
+          Resume incident:
+            Type: Task
+            Resource: '${IncidentTask}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: resume
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.resume
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.resume_error
+                Next: Publish-stale
+            Next: Publish
+          Publish:
+            Type: Task
+            Resource: '${PublishTask}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: publish
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.publish
+            Next: Success
+          Publish-stale:
+            Type: Task
+            Resource: '${PublishTask}'
+            TimeoutSeconds: 900
+            Parameters:
+              job: publish
+              timestamp.$: $$.Execution.StartTime
+            ResultPath: $.publish
+            Next: Fail
+          Success:
+            Type: Succeed
+          Fail:
+            Type: Fail
+            ErrorPath: $.error.Error   # the load's own error, so the console shows what broke
+            CausePath: $.error.Cause
+
+  # The schedule assumes this role to start the state machine, and can do nothing else.
+  ScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-pipeline-schedule'
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+      Policies:
+        - PolicyName: start-the-pipeline
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: 'states:StartExecution'
+                Resource: !Ref PipelineStateMachine
+
+  NightlySchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub '${OrgPrefix}-${Environment}-apa-nightly'
+      Description: Starts the pipeline at 02:00 Sydney time, when ScheduleState is ENABLED.
+      ScheduleExpression: 'cron(0 2 * * ? *)'
+      ScheduleExpressionTimezone: Australia/Sydney
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      State: !Ref ScheduleState
+      Target:
+        Arn: !Ref PipelineStateMachine
+        RoleArn: !GetAtt ScheduleRole.Arn
+
+# What the Mac needs: the values for projects/apa/.env, and the ARN that starts a run.
+Outputs:
+  RawBucketName:
+    Value: !Ref RawBucket
+  LoadActivityArn:
+    Value: !Ref LoadActivity
+  PublishActivityArn:
+    Value: !Ref PublishActivity
+  IncidentActivityArn:
+    Value: !Ref IncidentActivity
+  StateMachineArn:
+    Value: !Ref PipelineStateMachine</pre>
+      <p>In <code>dev.json</code>, then <code>prod.json</code>, add the switch, off:</p>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "dev" },
+  { "ParameterKey": "ScheduleState", "ParameterValue": "DISABLED" },
+  { "ParameterKey": "EnableDemo", "ParameterValue": "false" }
+]</pre>
+      <pre>[
+  { "ParameterKey": "OrgPrefix", "ParameterValue": "kazi" },
+  { "ParameterKey": "Environment", "ParameterValue": "prod" },
+  { "ParameterKey": "ScheduleState", "ParameterValue": "DISABLED" },
+  { "ParameterKey": "EnableDemo", "ParameterValue": "false" }
+]</pre>
+      <p class="substep"><strong>4. Let the runtime role start the bootstrap function, <code>projects/apa/stacks/00-foundation/template.yml</code>:</strong></p>
+      <p>Add this statement after <code>PutApaMetrics</code>:</p>
+      <pre>              # Phase 8: on demo day the Mac starts the bootstrap function, which loads the history into RDS.
+              - Sid: InvokeTheBootstrap
+                Effect: Allow
+                Action: 'lambda:InvokeFunction'
+                Resource: !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-bootstrap'</pre>
+      <p>The whole file now, to check yours against:</p>
+      <pre>AWSTemplateFormatVersion: '2010-09-09'
+Description: &gt;-
+  APA foundation: the dev-only runtime role the Mac runs as (ADR-004).
+  Never delete this stack: every later phase uses the runtime role.
+
+Parameters:
+  OrgPrefix:
+    Type: String
+    AllowedPattern: '^[a-z][a-z0-9-]{1,12}$'
+    Description: Short lowercase prefix used in every resource name.
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Description: Environment this stack is deployed to.
+
+Conditions:
+  IsDev: !Equals [!Ref Environment, dev]
+
+Resources:
+  # The role the Mac assumes as the kazi-dev-apa profile. Dev only: nothing runs in prod.
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Condition: IsDev
+    Properties:
+      RoleName: !Sub '${OrgPrefix}-${Environment}-apa-runtime'
+      Description: Scoped runtime role for the APA code on the Mac. Never IAM, CloudFormation or approvals writes.
+      PermissionsBoundary: !Sub 'arn:aws:iam::${AWS::AccountId}:policy/${OrgPrefix}-workload-boundary-${Environment}'
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'
+            Action: 'sts:AssumeRole'
+            Condition:
+              ArnLike:
+                'aws:PrincipalArn': !Sub 'arn:aws:iam::${AWS::AccountId}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_AdministratorAccess_*'
+      Policies:
+        - PolicyName: runtime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: InvokeTheTwoModels
+                Effect: Allow
+                Action:
+                  - 'bedrock:InvokeModel'
+                  - 'bedrock:InvokeModelWithResponseStream'
+                Resource:
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0'
+                  - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0'
+              - Sid: WorkerCallsOnThisProject
+                Effect: Allow
+                Action:
+                  - 'states:GetActivityTask'
+                  - 'states:StartExecution'
+                  - 'states:DescribeExecution'
+                Resource:
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:activity:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${OrgPrefix}-${Environment}-apa-*'
+                  - !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:execution:${OrgPrefix}-${Environment}-apa-*:*'
+              - Sid: TaskTokenCallsTakeNoResource
+                Effect: Allow
+                Action:
+                  - 'states:SendTaskSuccess'
+                  - 'states:SendTaskFailure'
+                  - 'states:SendTaskHeartbeat'
+                Resource: '*'
+              # Phase 1: the seeder writes tonight's file, and the load reads it.
+              - Sid: RawBucketObjects
+                Effect: Allow
+                Action:
+                  - 's3:GetObject'
+                  - 's3:PutObject'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}/*'
+              - Sid: RawBucketList
+                Effect: Allow
+                Action: 's3:ListBucket'
+                Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'
+              # Phase 3: the memory tools read and write the memory table.
+              - Sid: MemoryTable
+                Effect: Allow
+                Action:
+                  - 'dynamodb:GetItem'
+                  - 'dynamodb:Query'
+                  - 'dynamodb:Scan'
+                  - 'dynamodb:PutItem'
+                  - 'dynamodb:UpdateItem'
+                  - 'dynamodb:DeleteItem'
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrgPrefix}-${Environment}-apa-memory'
+              # Phase 4: swap_tables reads approvals. Only the approve endpoint can write them.
+              - Sid: ReadApprovals
+                Effect: Allow
+                Action:
+                  - 'dynamodb:GetItem'
+                  - 'dynamodb:Query'
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${OrgPrefix}-${Environment}-apa-approvals'
+              # Phase 7: the worker sends its traces to X-Ray's OTLP endpoint, which checks this action.
+              - Sid: SendTraces
+                Effect: Allow
+                Action: 'xray:PutTraceSegments'
+                Resource: '*'   # traces have no ARN to narrow this to
+              # Phase 7: the dashboard's own numbers, in the APA namespace only.
+              - Sid: PutApaMetrics
+                Effect: Allow
+                Action: 'cloudwatch:PutMetricData'
+                Resource: '*'   # metrics have no ARN either; the condition keeps this to one namespace
+                Condition:
+                  StringEquals:
+                    'cloudwatch:namespace': APA
+              # Phase 8: on demo day the Mac starts the bootstrap function, which loads the history into RDS.
+              - Sid: InvokeTheBootstrap
+                Effect: Allow
+                Action: 'lambda:InvokeFunction'
+                Resource: !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${OrgPrefix}-${Environment}-apa-bootstrap'
+
+  # A stack must create at least one resource, and prod creates no role. Costs nothing.
+  Placeholder:
+    Type: AWS::CloudFormation::WaitConditionHandle</pre>
+      <p class="substep"><strong>5. Check, commit, push, open the pull request and merge it:</strong></p>
+      <p><code>cfn-change.sh name</code> prints the new stack’s name. <code>git status</code> lists the files of steps 3 to 5: modified code, the new <code>task.py</code>, <code>cloud.py</code>, <code>rds.sql</code> and <code>test_cloud.py</code>, the changed <code>00-foundation</code> and <code>01-pipeline</code> files, and the new <code>08-ship</code> folder.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ uv run cfn-lint projects/apa/stacks/*/template.yml
+$ ORG_PREFIX=kazi scripts/cfn-change.sh name projects/apa/stacks/08-ship dev
+$ git add projects/apa
+$ git status --short
+$ git commit -m "apa: Phase 8: the code for Lambda, and the cloud stack, switched off"
+$ git push -u origin feature/phase-8-ship</pre>
+      <p class="subexpect">no output from cfn-lint, then <code>kazi-dev-apa-ship</code>. <em>Preview dev</em> lists the new stack <code>kazi-dev-apa-ship</code> with one <code>Add</code> row, for <code>Placeholder</code>, and <code>Modify</code> rows in the pipeline and foundation stacks, and for <code>ApproveFunction</code>. Nothing for the network, the database or the functions: <code>EnableDemo</code> is <code>false</code>. <em>Preview prod</em> lists the same, without the runtime role, which prod doesn’t have. <em>Evals</em> passes. Merge, let dev deploy, and approve prod</p>
+    </div>
+
+    <div class="step"><h4><span class="n">6</span>Demo day: switch it on, run the incident in the cloud, switch it off (PR 30 and PR 31)</h4>
+      <p class="state">Folder: repo root, then <code>projects/apa</code> · Branch: <code>feature/demo-on</code> (new), then <code>feature/demo-off</code> (new) · Commit: the two <code>dev.json</code> files, as PR 30, then again as PR 31</p>
+      <p><strong>What you’re doing and why.</strong> You switch the demo on in dev, run the seeded incident once in AWS, with no worker on your Mac, and record it. Then you switch it off, the same day. Both switches are pull requests, so removing the demo is as reviewed and repeatable as creating it. Keep a few hours free: switching on and off can take most of an hour each, mostly for the database and the network.</p>
       <p class="substep"><strong>1. Check the month’s spend first:</strong></p>
-      <p>Run the Cost Explorer command from Appendix B. The demo adds about $2, and the budget brake freezes dev and prod at $5 of actual spend. If the month is already above $2.50, wait for the next month, or raise the budget for this month only (management account console → Billing and Cost Management → Budgets → <code>kazi-monthly</code> → Edit), set it back afterwards, and write it in the retrospective.</p>
-      <p class="substep"><strong>2. PR with <code>EnableDemo=true</code> in dev, merge:</strong></p>
-      <p>Dev deploys automatically; approve the prod step (it creates nothing demo-related there). Enable the 02:00 schedule only if you want to see it fire.</p>
-      <p class="substep"><strong>3. Load the data, then run one full incident in the cloud and record your screen:</strong></p>
-      <p>Seed the CSV into S3, invoke the bootstrap Lambda, then start an execution — no worker needed now.</p>
-      <p class="subexpect">the incident runs end to end in AWS, as it did on the Mac in Phase 6</p>
-      <p class="substep"><strong>4. The same day, PR with <code>EnableDemo=false</code>, merge:</strong></p>
-      <p>RDS is removed with a final snapshot, and the NAT gateway and its Elastic IP are removed. Verify both in the console and note the day's cost. Do not “stop” RDS and leave it — a stopped instance restarts itself after 7 days. Do not leave it “to check tomorrow”: tomorrow is how $0.50 becomes $15, and a forgotten NAT is $42 a month.</p>
-      <p class="subexpect">one recorded end-to-end run in AWS; no RDS instance and no NAT gateway afterwards (snapshot kept); the day's cost noted in the README</p>
-      <div class="why"><span class="kicker">Why one day, and why a switch</span><p>The demo proves the system runs against a managed database, which is what a reviewer expects. Removing it the same day proves you understand the cost model — and doing it through a reviewed PR means the removal is as repeatable as the creation.</p></div>
+      <p>Run the Cost Explorer command from Appendix B, with this month’s dates. The demo adds about $2, and the budget brake freezes dev and prod at $5 of actual spend. If the month is already above $2.50, wait for the next month, or raise the budget for this month only, set it back afterwards, and write it in the retrospective. The budget is in the management account’s console: <em>Billing and Cost Management</em>, then <em>Budgets</em>, then <code>kazi-monthly</code>, then <em>Edit</em>.</p>
+      <p class="substep"><strong>2. Switch the demo on (PR 30):</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/demo-on</pre>
+      <p>In <code>projects/apa/stacks/01-pipeline/dev.json</code> and <code>projects/apa/stacks/08-ship/dev.json</code>, change the <code>EnableDemo</code> line to <code>"true"</code>. Prod’s files stay <code>"false"</code>.</p>
+      <pre>  { "ParameterKey": "EnableDemo", "ParameterValue": "true" }</pre>
+      <pre>$ cd ~/dev/aws-workbench
+$ git diff --stat
+$ git commit -am "apa: demo day: switch the cloud demo on in dev"
+$ git push -u origin feature/demo-on</pre>
+      <p class="subexpect"><code>git diff --stat</code> lists the two <code>dev.json</code> files, one line each. <em>Preview dev</em> lists 31 <code>Add</code> rows in <code>kazi-dev-apa-ship</code>, and <code>Modify</code> rows in <code>kazi-dev-apa-pipeline</code> for the state machine and its role, and the one for <code>ApproveFunction</code>. <em>Preview prod</em> lists only that one, and <em>Evals</em> passes. Merge, and wait for dev’s deploy: the database takes most of it, about 15 minutes. Then approve prod</p>
+      <div class="callout"><span class="kicker">Only if the deploy job stops at its 60-minute limit</span><p>CloudFormation carries on without it. Watch <code>kazi-dev-apa-ship</code> in the CloudFormation console, in dev, until it shows <code>UPDATE_COMPLETE</code>. Then run <em>Deploy apa</em> again (GitHub, <em>Actions</em>, <em>Deploy apa</em>, <em>Run workflow</em>), so the prod step runs. If a resource fails instead, the stack rolls back to its placeholder: read the failed event in the stack’s <em>Events</em> tab, as in “A deploy failed after Preview passed”.</p></div>
+      <p class="substep"><strong>3. Load the data into RDS:</strong></p>
+      <p><code>--cloud</code> writes the history to the raw bucket instead of your local Postgres, then tonight’s file, column renamed:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m scripts.seed_incident --cloud --rename-column</pre>
+      <p class="subexpect">expect <code>wrote s3://kazi-dev-apa-raw-456015013426-ap-southeast-2/seed/customers.csv (1,200,000 rows)</code>, then <code>wrote s3://…/customers.csv (4,331 rows, cust_status renamed to customer_status)</code></p>
+      <p>Then start the bootstrap function and wait for it. <code>--cli-read-timeout 900</code> lets the CLI wait as long as the function may run: with its default, 60 seconds, the CLI stops waiting and asks again, which starts the function a second time.</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws lambda invoke --function-name kazi-dev-apa-bootstrap --cli-read-timeout 900 --region ap-southeast-2 /tmp/apa-bootstrap.json
+$ cat /tmp/apa-bootstrap.json</pre>
+      <p class="subexpect">expect <code>"StatusCode": 200</code> with no <code>FunctionError</code>, then <code>{"customers": 1200000}</code></p>
+      <div class="callout"><span class="kicker">Only if the answer has a <code>FunctionError</code></span><p>The file holds the error. The function’s own lines say more:</p>
+      <pre>$ aws logs tail /aws/lambda/kazi-dev-apa-bootstrap --since 30m --region ap-southeast-2 --profile kazi-dev-readonly</pre></div>
+      <p class="substep"><strong>4. Run the incident in the cloud, and record it:</strong></p>
+      <p>Start a screen recording (on a Mac, Shift-Command-5). No worker this time: Step Functions invokes the functions. The 02:00 schedule stays off, and you start the run yourself:</p>
+      <pre>$ cd ~/dev/aws-workbench/projects/apa
+$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
+    --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-pipeline --region ap-southeast-2</pre>
+      <p>Show the run as it happens. In the Step Functions console, in dev, open the execution’s graph. In the CloudWatch console, the log group <code>/aws/lambda/kazi-dev-apa-incident</code> shows the Orchestrator’s and the specialists’ lines. When the approval email arrives, open its link and click <em>Approve</em>, as in Phase 6. Then check how the run ended, with the <code>executionArn</code> that <code>start-execution</code> printed:</p>
+      <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions describe-execution --execution-arn &lt;executionArn&gt; --query status --region ap-southeast-2</pre>
+      <p class="subexpect">expect <code>Run load</code> to fail on the renamed column, then <code>Run incident</code> and <code>Wait for approval</code>, then, after your approval, <code>Resume incident</code> and <code>Publish</code>, and <code>"SUCCEEDED"</code>: the incident ran end to end in AWS, as it did on your Mac in Phase 6</p>
+      <p>Last, show the published page, which is now in the raw bucket:</p>
+      <pre>$ aws s3 cp s3://kazi-dev-apa-raw-456015013426-ap-southeast-2/dashboard/index.html /tmp/apa-dashboard.html --region ap-southeast-2 --profile kazi-dev-readonly
+$ open /tmp/apa-dashboard.html</pre>
+      <p class="subexpect">expect <em>Customers data is fresh</em>, with <code>Rows in customers: 1,204,331</code>. Stop the recording</p>
+      <p class="substep"><strong>5. The same day, switch the demo off (PR 31):</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/demo-off</pre>
+      <p>In the same two <code>dev.json</code> files, change <code>EnableDemo</code> back to <code>"false"</code>.</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git diff --stat
+$ git commit -am "apa: demo day: switch the cloud demo off in dev"
+$ git push -u origin feature/demo-off</pre>
+      <p class="subexpect"><em>Preview dev</em> lists 31 <code>Remove</code> rows in <code>kazi-dev-apa-ship</code>, with the warning that the change removes resources: expected, because the database’s <code>DeletionPolicy</code> keeps a snapshot. It also lists <code>Modify</code> rows in <code>kazi-dev-apa-pipeline</code> for the state machine and its role, and the one for <code>ApproveFunction</code>. <em>Preview prod</em> lists only that one, and <em>Evals</em> passes. Merge, and wait for dev’s deploy. Removing takes longer than creating: the database first makes its final snapshot, and the functions’ security group waits until Lambda has removed the functions’ network interfaces. Then approve prod</p>
+      <p class="substep"><strong>6. Check that it’s gone:</strong></p>
+      <pre>$ aws rds describe-db-instances --query "DBInstances[].DBInstanceIdentifier" --output text --region ap-southeast-2 --profile kazi-dev-readonly
+$ aws rds describe-db-snapshots --snapshot-type manual --query "DBSnapshots[].[DBSnapshotIdentifier,Status]" --output text --region ap-southeast-2 --profile kazi-dev-readonly
+$ aws ec2 describe-nat-gateways --filter Name=state,Values=pending,available,deleting --query "NatGateways[].NatGatewayId" --output text --region ap-southeast-2 --profile kazi-dev-readonly
+$ aws ec2 describe-addresses --query "Addresses[].PublicIp" --output text --region ap-southeast-2 --profile kazi-dev-readonly
+$ aws ec2 describe-vpcs --filters Name=tag:Name,Values=kazi-dev-apa --query "Vpcs[].VpcId" --output text --region ap-southeast-2 --profile kazi-dev-readonly</pre>
+      <p class="subexpect">expect no output from the first command, so no database; one line from the second, the final snapshot, <code>available</code>; and no output from the last three, so no NAT gateway, no Elastic IP and no VPC</p>
+      <div class="callout"><span class="kicker">Only if something is still there</span><p>Open <code>kazi-dev-apa-ship</code> in the CloudFormation console, in dev, and look in its <em>Events</em> tab for <code>DELETE_FAILED</code>. When a deletion fails while an update cleans up, the update still ends <code>UPDATE_COMPLETE</code>, and what failed is left behind, outside the stack. Remove it by hand the same day, with the admin profile, and note it in the retrospective. A database: delete it in the RDS console, and keep a final snapshot. A network whose deletion says its network interfaces are in use: wait 20 minutes for Lambda to remove them, then delete the VPC in the VPC console.</p></div>
+      <p class="substep"><strong>7. The next day, note what the day cost:</strong></p>
+      <p>Cost Explorer shows a day’s cost about a day later. From the management account, with demo day as <code>Start</code> and the day after it as <code>End</code>:</p>
+      <pre>$ aws ce get-cost-and-usage --time-period Start=&lt;demo day&gt;,End=&lt;the day after&gt; --granularity DAILY --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE --region us-east-1 --profile kazi-mgmt-admin</pre>
+      <p class="subexpect">expect the day’s cost, service by service, about $2 in all. Keep the total for the README’s cost table</p>
+      <div class="why"><span class="kicker">Why one day, and why a switch</span><p>The demo proves the system runs against a managed database, which is what a reviewer expects. Removing it the same day proves you understand the cost model, and doing it through a reviewed pull request makes the removal as repeatable as the creation. Because the stack already existed, switched off, a failed switch-on rolls back to the placeholder, and nothing is left half made.</p></div>
     </div>
 
-    <div class="step"><h4><span class="n">5</span>Write the README a stranger can follow</h4>
-      <p class="substep"><strong>1. Rewrite the README from scratch:</strong></p>
-      <p>For someone who knows nothing: what it is (one paragraph), the architecture diagram, how to run the incident locally in 15 minutes, the cost table, the eval results and the model comparison.</p>
-      <p class="substep"><strong>2. Do the stranger test:</strong></p>
-      <p>Ask someone — or pretend, rigorously — to follow it cold. Every place they get stuck is a README bug: fix it there, not in a message to them. The README and <code>docs/</code> changes merge without a deploy.</p>
+    <div class="step"><h4><span class="n">7</span>Write the README a stranger can follow</h4>
+      <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-8-docs</code> (new) · Commit: <code>README.md</code> and <code>docs/img/</code>, in PR 32 at step 8</p>
+      <p><strong>What you’re doing and why.</strong> The README is for someone who knows nothing about the project and has ten minutes. You rewrite it from the top: what it is, how it works, how to run it on their own machine, the eval results and the model comparison, what it looked like in the cloud, and what it cost.</p>
+      <p class="substep"><strong>1. Start the branch:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-8-docs</pre>
+      <p class="substep"><strong>2. Get the video and the pictures ready:</strong></p>
+      <ul class="prose">
+        <li>Cut step 6’s recording to 3 to 5 minutes: the failed load, the agents working, the approval email, the swap, and the page turning fresh. Put it where anyone can play it, and keep its link.</li>
+        <li>Take a screenshot of one incident’s trace and save it as <code>projects/apa/docs/img/trace.png</code>. It comes from a run on your Mac: in the cloud, X-Ray shows each function’s run but not the agents’ spans, which only the worker sends. Transaction Search keeps spans for 7 days, so if Phase 7’s trace is older, do Phase 7 step 3’s traced run again first.</li>
+        <li>Take a screenshot of the dashboard <code>kazi-dev-apa</code> and save it as <code>projects/apa/docs/img/dashboard.png</code>.</li>
+        <li>Take a screenshot of the month’s spend in Cost Explorer, in the management account, and save it as <code>projects/apa/docs/img/cost.png</code>.</li>
+      </ul>
+      <p class="substep"><strong>3. Rewrite <code>projects/apa/README.md</code>:</strong></p>
+      <p>Replace the file with the text below, then put your own words and numbers in place of each <code>&lt;…&gt;</code>. Move your <em>Model comparison (Phase 7)</em> section, as it is, to where the text says. The diagram is Mermaid, which GitHub draws from the text. The run commands are the ones CI uses: they need nothing in AWS but the two models.</p>
+      <pre># Agentic Pipeline Assurance
+
+A nightly data load fails at 02:14: the source system renamed a column, `cust_status`, to `customer_status`.
+Before 08:00, five AI agents find the cause, build a fix on a copy of the table, test it, and email a person for
+approval. Only an approved fix goes live, and it is checked again there. Every row of data is made up.
+
+&lt;Two or three sentences of your own: why you built this, and what it shows.&gt;
+
+&lt;The demo video's link, and one line on what it shows.&gt;
+
+## How it works
+
+```mermaid
+flowchart LR
+  sfn["Step Functions&lt;br&gt;the nightly run"] -- "load, incident, resume, publish" --&gt; worker["The worker on a Mac,&lt;br&gt;or Lambda on demo day"]
+  worker -- "tonight's file" --&gt; s3[("S3&lt;br&gt;raw files")]
+  worker --&gt; orch["Orchestrator"]
+  orch -- A2A --&gt; det["Detector"]
+  orch -- A2A --&gt; dia["Diagnoser"]
+  orch -- A2A --&gt; fix["Fixer"]
+  orch -- A2A --&gt; ver["Verifier"]
+  det -- MCP --&gt; tools["Tool servers,&lt;br&gt;as the agent's own role"]
+  dia -- MCP --&gt; tools
+  fix -- MCP --&gt; tools
+  ver -- MCP --&gt; tools
+  tools --&gt; pg[("Postgres&lt;br&gt;with pgvector")]
+  tools --&gt; ddb[("DynamoDB&lt;br&gt;memory, approvals")]
+  sfn -- "approval email" --&gt; you(("You"))
+  you -- Approve --&gt; approve["Approve endpoint"]
+  approve -- "records it" --&gt; ddb
+  approve -- "resume" --&gt; sfn
+```
+
+- **One hub, four specialists.** The Orchestrator gives out every task and receives every handoff. The Detector reads
+  the failed job's logs, the Diagnoser finds the cause in the runbook, the data contract and past lessons, the Fixer
+  builds the fix on a test copy, and the Verifier runs the 4 checks. Specialists never hand work to each other.
+- **Checked handoffs.** Tasks travel over A2A, and a handoff that is missing its evidence is rejected, which stops the run.
+- **No credentials in agents.** Agents reach data only through MCP tool servers, which act as the calling agent's own
+  Postgres role.
+- **Three locks on live data.** Overwriting the live table is refused by a hook in the agent, by the tool server, and
+  by the Postgres role.
+- **A person approves.** An approval is bound to the fix's hash, expires, and can be used once.
+
+The design, the build plan and the step-by-step guide are in `docs/Agentic_AI_Pipeline/` at the repository's root:
+download the HTML files and open them in a browser. The decisions are in [docs/adr](docs/adr).
+
+## Run it on your machine
+
+You need Docker, [uv](https://docs.astral.sh/uv/), and AWS credentials that can call `amazon.nova-micro-v1:0` and
+`amazon.titan-embed-text-v2:0` in ap-southeast-2. Nothing else in AWS is used: S3 and DynamoDB are stand-ins that run
+inside the test process, and the tests use a database of their own, `apa_evals`.
+
+```
+git clone https://github.com/kazinayeem-eng/aws-workbench.git
+cd aws-workbench/projects/apa
+docker compose up -d
+uv sync --locked
+export DATABASE_URL=postgresql://apa:apa-dev-only@localhost:5432/assurance
+export AWS_PROFILE=&lt;your profile&gt; AWS_DEFAULT_REGION=ap-southeast-2
+uv run pytest -v "evals/test_e2e.py::test_approved_fix_goes_live"
+```
+
+That replays the incident once, end to end: tonight's file fails to load, the agents build and check a fix on a copy,
+an approval is given, and the fix goes live and passes the checks again. To run all 20 eval cases and print the score:
+
+```
+uv run python -m evals.score
+```
+
+A run of all 20 takes several minutes and costs a few cents.
+
+## Evals
+
+The eval set judges what the system does, not only its code. It has 20 cases:
+
+- 10 retrieval cases: for each question, does search bring back the right section of the runbook or the data contract first?
+- 5 diagnosis cases: each night a different column is renamed. Does the diagnosis name the old and the new column?
+- 5 end-to-end replays of the seeded incident: an approval is asked for; an approved fix goes live; with no approval nothing is swapped; a damaged test copy is never sent for approval; a live table damaged after the swap is rolled back.
+
+The pass mark is 17 of 20, and the 4 checks must pass 4/4 on the test copy and on live. Every pull request that
+changes this project runs them in CI, and can't merge below the mark.
+
+Latest score: &lt;score&gt;/20 on &lt;date&gt;, in `evals/results.json`.
+
+&lt;Your "Model comparison (Phase 7)" section, as it is.&gt;
+
+## What you can see
+
+![One incident's trace, task by task and agent by agent](docs/img/trace.png)
+
+![The dashboard: runs, approvals, guardrail blocks and eval scores over 30 days](docs/img/dashboard.png)
+
+## In the cloud, for one day
+
+On &lt;date&gt; the same handlers ran in AWS Lambda against RDS Postgres, in a VPC with a NAT gateway, behind one switch,
+`EnableDemo`. A pull request switched it on, the seeded incident ran end to end with no worker on my Mac, and a second
+pull request switched it off the same day. A final snapshot of the database was kept.
+
+## Cost
+
+| What | Cost |
+| --- | --- |
+| A normal month: everything deployed and idle, and the evals in CI | $&lt;…&gt; |
+| Demo day: RDS and the NAT gateway, for &lt;hours&gt; hours | $&lt;…&gt; |
+| &lt;month&gt;, all accounts, from Cost Explorer | $&lt;…&gt; |
+
+A budget stops dev and prod at $5 of actual spend in a month.
+
+![The month's spend in Cost Explorer](docs/img/cost.png)
+
+## What I learned
+
+[The retrospective](docs/retrospective.md): what broke, what I re-decided, and what I would do differently.</pre>
+      <p class="substep"><strong>4. Do the stranger test:</strong></p>
+      <p>Ask someone, or pretend, rigorously, to follow it cold, on a machine that has never run the project. Every place they get stuck is a README bug: fix it in the README, not in a message to them.</p>
     </div>
 
-    <div class="step"><h4><span class="n">6</span>Record the demo and write the retrospective</h4>
-      <p class="substep"><strong>1. A 3–5 minute screen video:</strong></p>
-      <p>The seeded incident, the failure, the agents working, the approval email, the swap, the dashboard going fresh; screenshots of the trace and the dashboard.</p>
-      <p class="substep"><strong>2. <code>docs/retrospective.md</code>, one page:</strong></p>
-      <p>What broke, what you re-decided (and which ADRs changed), what you'd do differently, and the deliberate exceptions to “everything through the pipeline” (Transaction Search, the platform deploys). The most believable part of any portfolio.</p>
+    <div class="step"><h4><span class="n">8</span>Write the retrospective, and open PR 32</h4>
+      <p class="state">Folder: repo root · Branch: <code>feature/phase-8-docs</code> · Commit: <code>README.md</code>, <code>docs/img/</code>, <code>docs/retrospective.md</code> and any ADR you changed, as PR 32</p>
+      <p><strong>What you’re doing and why.</strong> The retrospective is one page: what broke, what you re-decided, and what you’d do differently. It is the most believable part of any portfolio. You also make sure the ADRs say what you built, and that the repo is clean, before the final pull request.</p>
+      <p class="substep"><strong>1. Write <code>projects/apa/docs/retrospective.md</code>:</strong></p>
+      <p>Start from the text below, and replace each <code>&lt;…&gt;</code>. The list of exceptions to “everything through the pipeline” is filled in with the ones this guide made; add any of your own.</p>
+      <pre># Retrospective
+
+Agentic Pipeline Assurance, &lt;first week&gt; to &lt;last week&gt;. One page.
+
+## What broke
+
+- &lt;Each thing that stopped you for more than an evening: what you saw, the cause, and the fix.&gt;
+
+## What I re-decided
+
+- &lt;Each decision that changed, and the ADR that records it. For example: the default model, in ADR-002, after the
+  Phase 7 comparison.&gt;
+
+## What I would do differently
+
+- &lt;…&gt;
+
+## Exceptions to "everything through the pipeline"
+
+Deliberate, and each done once:
+
+- The platform changes, deployed by hand with the admin profiles: the service role widened in Phases 0, 1, 3, 4, 7
+  and 8, and the evals role in Phase 5.
+- Transaction Search, turned on in the CloudWatch console in Phase 7, and `aws/spans` kept for 7 days, set with the CLI.
+- &lt;The budget, if you raised it for demo day.&gt;
+- &lt;Anything you removed by hand after demo day.&gt;
+
+## What it cost
+
+&lt;The month's total from Cost Explorer, and demo day's.&gt;</pre>
+      <p class="substep"><strong>2. Check the ADRs against what you built:</strong></p>
+      <p>Where an ADR no longer says what the system does, add a short section to it saying what changed and why, as ADR-002 got one in Phase 7. For example, ADR-005 says the MCP tool servers run as Lambda functions; in this build they run inside the incident function, beside the agents.</p>
+      <p class="substep"><strong>3. Check the repo is clean:</strong></p>
+      <ul class="prose">
+        <li>No secrets: on GitHub, <em>Security</em>, then <em>Secret scanning</em>, shows no alerts.</li>
+        <li>No dead code: nothing in <code>src/</code> or <code>scripts/</code> that no step uses any more.</li>
+        <li>CI is green on <code>main</code>.</li>
+      </ul>
+      <p class="substep"><strong>4. Commit, push, open the pull request and merge it:</strong></p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git add projects/apa
+$ git status --short
+$ git commit -m "apa: Phase 8: the README and the retrospective"
+$ git push -u origin feature/phase-8-docs</pre>
+      <p class="subexpect"><code>git status</code> lists <code>README.md</code>, the three pictures, <code>docs/retrospective.md</code> and any ADR you changed. The pictures count as a change to this project, so both previews list only the <code>Modify</code> row for <code>ApproveFunction</code>, and <em>Evals</em> runs. Every changed file is Markdown or under <code>docs/</code>, so merging deploys nothing</p>
     </div>
 
-    <div class="step"><h4><span class="n">7</span>Switch off, prove the bill, tag the result</h4>
-      <p class="substep"><strong>1. Understand what “off” means here:</strong></p>
-      <p>After the demo day nothing recurring costs money: idle Lambda, on-demand DynamoDB and a few MB of S3 are $0 or pennies, the schedule is disabled, and <code>EnableDemo</code> is false everywhere. That is the normal end state: the project stays deployed and idle, and the repo stays complete.</p>
-      <p class="substep"><strong>2. Check the month’s spend:</strong></p>
-      <p>Use Cost Explorer from the <strong>management</strong> account (it sees the whole organisation; the command is in Appendix B). A one-day RDS + NAT demo is about $2 plus the usual pennies; put a screenshot of the number in the README.</p>
-      <p class="substep"><strong>3. Tag the final state:</strong></p>
-      <p>Merge the final README pull request, then tag the merged commit (your branch ruleset does not block tags):</p>
-      <pre>$ git switch main &amp;&amp; git pull
+    <div class="step"><h4><span class="n">9</span>Tag the result, and decide what stays</h4>
+      <p class="state">Folder: repo root · Branch: <code>main</code> · Commit: none (a tag)</p>
+      <p><strong>What you’re doing and why.</strong> After demo day nothing recurring costs money: idle functions, on-demand DynamoDB and a few MB in S3 are free or pennies, the schedule is off, <code>EnableDemo</code> is <code>false</code> everywhere, and the database’s snapshot costs a few cents a month until you delete it. That is the normal end state: the project stays deployed and idle, and the repo stays complete. You tag it, so anyone can find this exact version.</p>
+      <p class="substep"><strong>1. Tag the merged commit:</strong></p>
+      <p>Your ruleset protects <code>main</code>, not tags, so the push goes through:</p>
+      <pre>$ cd ~/dev/aws-workbench
+$ git switch main &amp;&amp; git pull
 $ git tag apa-v1.0
 $ git push origin apa-v1.0</pre>
-      <p class="subexpect">the tag appears on GitHub, CI is green on that commit, and GitHub secret scanning shows no alerts</p>
-      <p class="substep"><strong>4. Optional: remove the project from AWS completely:</strong></p>
-      <p>Only if you want the accounts empty; the tag keeps the code. Follow the <a href="../runbooks.md#remove-a-project">“Remove a project” runbook</a> with the admin profile, dev then prod: empty the raw bucket, then delete the stacks in reverse order — <code>kazi-&lt;env&gt;-apa-ship</code>, <code>-observability</code>, <code>-approval</code>, <code>-memory</code>, <code>-pipeline</code>, <code>-foundation</code> — in the console or with the commands below. Deleting a stack removes everything in it, the raw bucket and both tables included (decision D13); a stack whose bucket is not empty stops at <code>DELETE_FAILED</code>, so empty it and delete again. Delete the demo’s RDS snapshot too, if you no longer need it. Last, remove <code>projects/apa/</code> and <code>.github/workflows/deploy-apa.yml</code> in a pull request. Deleting the folder never deletes anything in AWS, which is why the stacks go first.</p>
-      <pre>$ AWS_PROFILE=kazi-dev-admin aws cloudformation delete-stack --stack-name kazi-dev-apa-ship --region ap-southeast-2</pre>
-      <p class="subexpect">repeat for each stack, then for prod. Afterwards the console shows no <code>kazi-&lt;env&gt;-apa-</code> stacks, functions, tables or buckets. This is the one case where the admin CLI is the right tool; log it in the retrospective</p>
+      <p class="subexpect">expect the tag on GitHub, under the repository’s tags, on a commit whose checks are green</p>
+      <p class="substep"><strong>2. Optional: remove the project from AWS completely:</strong></p>
+      <p>Only if you want the accounts empty: the tag keeps the code. Follow the runbook “Remove a project” in <code>docs/runbooks.md</code>, with the admin profiles, dev then prod. First empty the raw bucket in the S3 console: <em>Empty</em> removes old versions too. Then delete the stacks, newest first, each after the one before has gone. Deleting a stack removes everything in it, the raw bucket and both tables included (decision D13). A stack whose bucket isn’t empty stops at <code>DELETE_FAILED</code>: empty it and delete again. This is the one case where the admin CLI is the right tool: log it in the retrospective.</p>
+      <pre>$ for name in ship observability approval memory pipeline foundation; do
+    aws cloudformation delete-stack --stack-name kazi-dev-apa-$name --region ap-southeast-2 --profile kazi-dev-admin &amp;&amp;
+    aws cloudformation wait stack-delete-complete --stack-name kazi-dev-apa-$name --region ap-southeast-2 --profile kazi-dev-admin || break
+  done</pre>
+      <p>Then the same for prod, with <code>kazi-prod-apa-</code> and <code>kazi-prod-admin</code>. Delete the demo’s snapshot too, in the RDS console, if you no longer need it. Last, in a pull request, delete <code>projects/apa/</code> and <code>.github/workflows/deploy-apa.yml</code>. Deleting the folder never deletes anything in AWS, which is why the stacks go first.</p>
+      <pre>$ for env in dev prod; do
+    aws cloudformation describe-stacks --query "Stacks[?starts_with(StackName,'kazi-$env-apa-')].[StackName,StackStatus]" --output text --region ap-southeast-2 --profile kazi-$env-readonly
+  done</pre>
+      <p class="subexpect">expect no output: no <code>kazi-&lt;env&gt;-apa-</code> stacks in either account</p>
     </div>
 
     <h3>Check yourself — Phase 8 is done when all of these are true</h3>
     <ul class="check">
-      <li>A stranger can clone the repo, follow the README and run the incident locally.</li>
-      <li>The demo recording exists, with the approval email and trace visible.</li>
-      <li>RDS and the NAT gateway were removed the same day (snapshot kept) and the cost is noted.</li>
-      <li>The month's spend is checked in Cost Explorer, with a screenshot.</li>
-      <li>The retrospective is written; the demo resources are gone and everything left in AWS is idle and deliberate; the final commit is tagged <code>apa-v1.0</code>.</li>
+      <li>A stranger can clone the repo, follow the README and run the incident on their own machine.</li>
+      <li>The demo recording exists, with the run in AWS and the approval email in it, and the README links it, with the trace and the dashboard.</li>
+      <li>RDS and the NAT gateway were removed the same day, the final snapshot is kept, and the day’s cost is in the README.</li>
+      <li>The month’s spend, from Cost Explorer, stayed under the $5 budget, and the README shows it.</li>
+      <li>The retrospective is written, and the ADRs say what you built.</li>
+      <li>Everything left in AWS is idle and deliberate, and the final merged commit is tagged <code>apa-v1.0</code>.</li>
+      <li>PRs 27 to 32 are merged.</li>
     </ul>
+    <div class="callout warn">
+      <span class="kicker">Watch out</span>
+      <ul class="prose" style="margin-top:6px">
+        <li>Never “stop” RDS instead of removing it: a stopped instance starts itself again after 7 days. And never leave the demo on “to check tomorrow”: tomorrow is how $0.50 becomes $15, and a forgotten NAT gateway is $42 a month.</li>
+        <li>In Lambda the tool servers run with the functions’ role, which can read the database’s master password from its secret. On your Mac the password is only in <code>.env</code>, which the tool servers aren’t given. The agents still reach only their tools, so the three layers hold; a cloud version that stays up would give the tool servers a role of their own.</li>
+      </ul>
+    </div>
   </div>
 </section>
 
