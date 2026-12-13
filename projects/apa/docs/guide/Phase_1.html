@@ -264,6 +264,298 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       </ul>
       <p style="margin-top:8px">Merge each pull request before you start the next. Steps 3 to 7 work on one branch, <code>feature/phase-1-pipeline</code>, which step 8 sends as one pull request.</p>
     </div>
+    <style>
+      /* Phase 1: whole files folded away, opened on demand */
+      .step details.whole{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--board)}
+      .step details.whole>summary{cursor:pointer;padding:9px 14px;font-weight:600;color:var(--agent)}
+      .step details.whole>summary span{margin-left:8px;font-weight:400;color:var(--muted);font-size:.9em}
+      .step details.whole>summary:focus-visible{outline:2px solid var(--agent);outline-offset:2px;border-radius:8px}
+      .step details.whole[open]>summary{border-bottom:1px solid var(--line)}
+      .step details.whole>pre{margin:0;border-radius:0 0 8px 8px}
+    </style>
+    <div id="p1-map">
+      <style>
+        /* Phase 1 at a glance: local to this figure */
+        #p1-map{margin-top:22px}
+        #p1-map .fig{width:min(1500px,calc(100vw - 32px));margin-left:calc((100% - min(1500px,100vw - 32px))/2);margin-top:12px;padding:10px 6px 6px}
+        #p1-map .fig svg{min-width:1100px;max-height:calc(100vh - 24px)}
+        #p1-map .seg{margin-top:12px}
+        #p1-map svg text{fill:var(--ink);font-size:15.5px}
+        #p1-map .zone{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:5 6}
+        #p1-map .z{font-size:23px;font-weight:700}
+        #p1-map .t{font-weight:700;font-size:17px}
+        #p1-map svg .m{fill:var(--muted)}
+        #p1-map svg .bd{fill:var(--bad);font-weight:600}
+        #p1-map svg .ok{fill:var(--ok);font-weight:700}
+        #p1-map .bx{fill:var(--board);stroke:var(--ink);stroke-width:1.5}
+        #p1-map .act .bx,#p1-map .in .bx{stroke:var(--agent);stroke-width:1.8}
+        #p1-map .rr .bx{stroke-dasharray:6 4}
+        #p1-map .role rect{fill:var(--sys);stroke:var(--ink);stroke-width:1.2}
+        #p1-map svg .role text{font:500 13px var(--font-mono)}
+        #p1-map .halo{fill:none;stroke:var(--board);stroke-width:10}
+        #p1-map .ar{fill:none;stroke-width:2.8}
+        #p1-map .ar.run{stroke:var(--ok);color:var(--ok)}
+        #p1-map .ar.bad{stroke:var(--bad);color:var(--bad)}
+        #p1-map .ar.dep{stroke:var(--muted);stroke-width:2;stroke-dasharray:7 5;color:var(--muted)}
+        #p1-map .ar.once{stroke:var(--ink);stroke-width:2;color:var(--ink)}
+        #p1-map svg .al{font-size:14.5px;font-weight:600}
+        #p1-map svg .al.run{fill:var(--ok)}#p1-map svg .al.bad{fill:var(--bad)}#p1-map svg .al.dep{fill:var(--muted)}#p1-map svg .al.once{fill:var(--ink)}
+        #p1-map .num circle{fill:var(--ok)}#p1-map .num.bad circle{fill:var(--bad)}
+        #p1-map svg .num text{fill:var(--board);font:700 14px var(--font-mono)}
+        #p1-map .st rect{fill:var(--board);stroke:var(--ink);stroke-width:1.6}#p1-map svg .st text{font-weight:600}
+        #p1-map .okst rect{stroke:var(--ok);stroke-width:2.6}#p1-map .badst rect{stroke:var(--bad);stroke-width:2.6}
+        #p1-map .g,#p1-map .b{transition:opacity .25s}
+        #p1-map.good svg .b,#p1-map.bad svg .g{opacity:.07}
+        #p1-map.good svg text.b,#p1-map.bad svg text.g,#p1-map.good svg .num.b,#p1-map.bad svg .num.g,#p1-map.good .xb,#p1-map.bad .xg{display:none}
+        /* hover and keyboard focus: show what links */
+        #p1-map .fig a.plink .bx,#p1-map .fig .fr-sm,#p1-map .fig .fr-wk,#p1-map .fig a.plink .ar,#p1-map .fig a.plink .role rect{transition:stroke .15s,stroke-width .15s,fill .15s}
+        #p1-map .fig a.plink:is(:hover,:focus-visible) .bx,#p1-map .fig svg:has(a.hd-sm:is(:hover,:focus-visible)) .fr-sm,#p1-map .fig svg:has(a.hd-wk:is(:hover,:focus-visible)) .fr-wk{stroke:var(--agent);stroke-width:3.2;stroke-dasharray:none;fill:color-mix(in srgb,var(--agent) 9%,var(--board))}
+        #p1-map .fig a.plink:is(:hover,:focus-visible) .role rect{stroke:var(--agent);stroke-width:2}
+        #p1-map .fig a.plink:is(:hover,:focus-visible) text.t{fill:var(--agent);text-decoration:underline}
+        #p1-map .fig a.plink:is(:hover,:focus-visible) .ar{stroke-width:5}
+        #p1-map .fig a.plink:is(:hover,:focus-visible) .halo{stroke-width:14}
+        #p1-map .fig a.plink:is(:hover,:focus-visible) text.al{text-decoration:underline}
+        #p1-map .fig a.plink:is(:hover,:focus-visible) .num circle{r:15}
+        #p1-map .key{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:10px;font-size:14px;color:var(--muted)}
+        #p1-map .key span{display:inline-flex;align-items:center;gap:8px}
+        #p1-map .key i{display:inline-block;width:28px;border-top:3px solid var(--ok)}
+        #p1-map .key i.b{border-color:var(--bad)}#p1-map .key i.d{border-top:2px dashed var(--muted)}#p1-map .key i.o{border-top:2px solid var(--ink)}
+        @media (prefers-reduced-motion: reduce){#p1-map .g,#p1-map .b{transition:none}}
+      </style>
+      <h3>Phase 1 at a glance</h3>
+      <p style="margin-top:8px;max-width:68ch">Everything this phase builds, the role each part runs as, and how one nightly run flows through it. Pick a night, then follow the numbers. Every box links to the exact part of the step that builds it, and so do the two arrows a step sets up: 2 and “copied into .env”. In the tables, 2.2 means step 2, part 2. Anything that links lights up when you point at it.</p>
+      <div class="seg" role="group" aria-label="Which night to show">Night <span class="sw-wrap"><button type="button" data-night="good" aria-pressed="true">Clean night</button><button type="button" data-night="bad" aria-pressed="false">Renamed-column night</button></span></div>
+      <div class="key"><span><i></i>clean night</span><span><i class="b"></i>renamed-column night</span><span><i class="d"></i>credentials and roles</span><span><i class="o"></i>set-up, once</span></div>
+      <div class="fig">
+        <svg viewBox="0 0 1600 950" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,sans-serif" role="img" aria-label="Phase 1 at a glance. In the AWS dev account, an EventBridge schedule starts the state machine, which queues tasks in two Activities. The worker on the Mac, signed in as the runtime role, collects each task, reads tonight's file from the S3 raw bucket, loads it into Postgres and writes the dashboard. On the renamed-column night the transform fails and rolls back, and the Catch sends the run through Publish-stale to Fail.">
+<defs><marker id="p1m-run" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ok)"/></marker><marker id="p1m-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--bad)"/></marker><marker id="p1m-dep" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="p1m-once" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs>
+<rect class="zone" x="20" y="10" width="700" height="935" rx="18"/><text class="z" x="40" y="44">AWS · ap-southeast-2 · dev</text><text class="m" x="40" y="68">stacks kazi-dev-apa-pipeline and kazi-dev-apa-foundation</text>
+<rect class="zone" x="880" y="10" width="700" height="935" rx="18"/><text class="z" x="900" y="44">Your Mac</text><text class="m" x="900" y="68">Docker Postgres · code run with uv run</text>
+<a class="plink" href="#p1-s2-2-schedule" aria-label="Step 2.2 builds the schedule, disabled; step 9 turns it on for one night"><title>Step 2.2 builds the schedule, disabled; step 9 turns it on for one night</title>
+<g class=""><rect class="bx" x="40" y="90" width="300" height="210" rx="9"/>
+<text class="t" x="56" y="117">EventBridge schedule</text>
+<text class="m" x="56" y="140">kazi-dev-apa-nightly</text>
+<text class="m" x="56" y="160">02:00 Sydney time, every night</text>
+<text class="m" x="56" y="180">disabled; on for one night (step 9)</text>
+<text class="m" x="56" y="240">testing: you start runs by hand</text>
+<text class="m" x="56" y="260">with start-execution</text>
+</g>
+<g class="role"><rect x="56" y="190" width="216" height="24" rx="12"/><text x="68" y="207">role …-pipeline-schedule</text></g>
+</a>
+<a class="plink" href="#p1-s2-2-outputs" aria-label="Step 2.2: the stack outputs you copy into .env"><title>Step 2.2: the stack outputs you copy into .env</title>
+<g class=""><rect class="bx" x="390" y="90" width="310" height="80" rx="9"/>
+<text class="t" x="406" y="117">Stack outputs</text>
+<text class="m" x="406" y="140">raw bucket name, both Activity ARNs,</text>
+<text class="m" x="406" y="160">and the state machine ARN</text>
+</g>
+</a>
+<a class="plink" href="#p1-s2-4" aria-label="Step 2.4: the runtime role, from the foundation stack, may now use the raw bucket"><title>Step 2.4: the runtime role, from the foundation stack, may now use the raw bucket</title>
+<g class="rr"><rect class="bx" x="390" y="185" width="310" height="110" rx="9"/>
+<text class="t" x="406" y="212">IAM runtime role</text>
+<text class="m" x="406" y="235">kazi-dev-apa-runtime</text>
+<text class="m" x="406" y="255">collect and answer Activity tasks,</text>
+<text class="m" x="406" y="275">start runs, read/write the raw bucket</text>
+</g>
+</a>
+<a class="plink" href="#p1-s2-2-bucket" aria-label="Step 2.2 builds the raw bucket"><title>Step 2.2 builds the raw bucket</title>
+<g class=""><rect class="bx" x="390" y="305" width="310" height="105" rx="9"/>
+<text class="t" x="406" y="332">S3 raw bucket</text>
+<text class="m" x="406" y="355">kazi-dev-apa-raw-&lt;account&gt;-&lt;region&gt;</text>
+<text class="m" x="406" y="375">raw/dt=YYYY-MM-DD/customers.csv</text>
+<text class="m" x="406" y="395">HTTPS only · deleted after 7 days</text>
+</g>
+</a>
+<rect class="bx fr-sm" x="40" y="320" width="300" height="610" rx="10"/>
+<a class="plink hd-sm" href="#p1-s2-2-sm" aria-label="Step 2.2 builds the state machine"><title>Step 2.2 builds the state machine</title>
+<text class="t" x="56" y="347">State machine</text><text class="m" x="56" y="369">kazi-dev-apa-pipeline</text>
+<g class="role"><rect x="56" y="380" width="176" height="24" rx="12"/><text x="68" y="397">role …-pipeline-sfn</text></g>
+<text class="m" x="56" y="430">run times out after 1800 s;</text><text class="m" x="56" y="450">each task after 900 s</text>
+</a>
+<g class="st "><rect x="90" y="645" width="220" height="38" rx="19"/><text x="200" y="670" text-anchor="middle">Run load</text></g>
+<g class="st okst g"><rect x="50" y="790" width="130" height="38" rx="19"/><text x="115" y="815" text-anchor="middle">Publish</text></g>
+<g class="st badst b"><rect x="200" y="790" width="130" height="38" rx="19"/><text x="265" y="815" text-anchor="middle">Publish-stale</text></g>
+<g class="st okst g"><rect x="50" y="880" width="130" height="38" rx="19"/><text x="115" y="905" text-anchor="middle">Success</text></g>
+<g class="st badst b"><rect x="200" y="880" width="130" height="38" rx="19"/><text x="265" y="905" text-anchor="middle">Fail</text></g>
+<g class="g"><path class="halo" d="M160 683 L122 788"/><path class="ar run" d="M160 683 L122 788" marker-end="url(#p1m-run)"/></g>
+<text class="al run g" x="130" y="742" text-anchor="end">ok</text>
+<g class="b"><path class="halo" d="M240 683 L262 788"/><path class="ar bad" d="M240 683 L262 788" marker-end="url(#p1m-bad)"/></g>
+<text class="al bad b" x="240" y="718" text-anchor="end">Catch: any error</text>
+<g class="g"><path class="halo" d="M115 828 L115 878"/><path class="ar run" d="M115 828 L115 878" marker-end="url(#p1m-run)"/></g>
+<g class="b"><path class="halo" d="M265 828 L265 878"/><path class="ar bad" d="M265 828 L265 878" marker-end="url(#p1m-bad)"/></g>
+<a class="plink" href="#p1-s2-2-acts" aria-label="Step 2.2 builds the load Activity"><title>Step 2.2 builds the load Activity</title>
+<g class="act"><rect class="bx" x="390" y="630" width="310" height="100" rx="9"/>
+<text class="t" x="406" y="657">Activity: load</text>
+<text class="m" x="406" y="680">kazi-dev-apa-load</text>
+<text class="m" x="406" y="700">waits for a worker to collect it</text>
+</g>
+</a>
+<a class="plink" href="#p1-s2-2-acts" aria-label="Step 2.2 builds the publish Activity"><title>Step 2.2 builds the publish Activity</title>
+<g class="act"><rect class="bx" x="390" y="790" width="310" height="100" rx="9"/>
+<text class="t" x="406" y="817">Activity: publish</text>
+<text class="m" x="406" y="840">kazi-dev-apa-publish</text>
+<text class="m" x="406" y="860">waits for a worker to collect it</text>
+</g>
+</a>
+<a class="plink" href="#p1-s9-1" aria-label="Step 9.1 switches the schedule on, so it starts a run at 02:00 (steps 6 and 7 start runs by hand)"><title>Step 9.1 switches the schedule on, so it starts a run at 02:00 (steps 6 and 7 start runs by hand)</title>
+<g class=""><path class="halo" d="M290 300 L290 643"/><path class="ar run" d="M290 300 L290 643" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="290" cy="480" r="12"/><text x="290" y="485" text-anchor="middle">2</text></g>
+<text class="al run " x="278" y="520" text-anchor="end">starts a run</text>
+<text class="al run " x="278" y="537" text-anchor="end">at 02:00</text>
+</a>
+<g class=""><path class="halo" d="M310 665 L388 665"/><path class="ar run" d="M310 665 L388 665" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="349" cy="665" r="12"/><text x="349" y="670" text-anchor="middle">3</text></g>
+<text class="al run " x="349" y="622" text-anchor="middle">queues a</text>
+<text class="al run " x="349" y="639" text-anchor="middle">load task</text>
+<g class="g"><path class="halo" d="M150 790 L150 766 L362 766 L362 810 L388 810"/><path class="ar run" d="M150 790 L150 766 L362 766 L362 810 L388 810" marker-end="url(#p1m-run)"/></g>
+<g class="b"><path class="halo" d="M265 790 L265 766 L362 766 L362 810 L388 810"/><path class="ar bad" d="M265 790 L265 766 L362 766 L362 810 L388 810" marker-end="url(#p1m-bad)"/></g>
+<text class="al run g" x="160" y="742" text-anchor="start">queues a</text>
+<text class="al run g" x="160" y="759" text-anchor="start">publish task</text>
+<text class="al bad b" x="275" y="742" text-anchor="start">queues the</text>
+<text class="al bad b" x="275" y="759" text-anchor="start">publish task</text>
+<g class="num run g"><circle cx="362" cy="790" r="12"/><text x="362" y="795" text-anchor="middle">8</text></g>
+<g class="num bad b"><circle cx="362" cy="790" r="12"/><text x="362" y="795" text-anchor="middle">8</text></g>
+<a class="plink" href="#p1-s2-7" aria-label="Step 2.7 writes projects/apa/.env; the profile comes from Phase 0"><title>Step 2.7 writes projects/apa/.env; the profile comes from Phase 0</title>
+<g class=""><rect class="bx" x="930" y="90" width="590" height="130" rx="9"/>
+<text class="t" x="946" y="117">Credentials and settings</text>
+<text class="m" x="946" y="140">AWS SSO sign-in → profile kazi-dev-apa (the runtime role)</text>
+<text class="m" x="946" y="160">projects/apa/.env, never committed:</text>
+<text class="m" x="946" y="180">DATABASE_URL · APA_RAW_BUCKET</text>
+<text class="m" x="946" y="200">APA_LOAD_ACTIVITY_ARN · APA_PUBLISH_ACTIVITY_ARN</text>
+</g>
+</a>
+<a class="plink" href="#p1-s3-3" aria-label="Step 3.3 writes the seeder; step 7 uses --rename-column"><title>Step 3.3 writes the seeder; step 7 uses --rename-column</title>
+<g class=""><rect class="bx" x="930" y="260" width="590" height="100" rx="9"/>
+<text class="t" x="946" y="287">Seeder  scripts/seed_incident.py</text>
+<text class="m" x="946" y="310">makes synthetic customers; --rename-column causes the incident</text>
+<text class="m" x="946" y="330">--reset drops the tables and starts again</text>
+</g>
+</a>
+<a class="plink" href="#p1-s3-2" aria-label="Step 3.2: the tables, in scripts/schema.sql"><title>Step 3.2: the tables, in scripts/schema.sql</title>
+<g class=""><rect class="bx" x="930" y="395" width="320" height="150" rx="9"/>
+<text class="t" x="946" y="422">Postgres (Docker)</text>
+<text class="m" x="946" y="445">customers  the live table</text>
+<text class="m" x="946" y="464">staging_customers  the file, as it came</text>
+<text class="m" x="946" y="483">mappings  v1: cust_status → cust_status</text>
+<text class="m" x="946" y="502">load_log  one row per good load</text>
+<text class="bd b" x="946" y="521">ValueError → rolled back, live unchanged</text>
+</g>
+</a>
+<a class="plink" href="#p1-s5-1" aria-label="Step 5.1 writes the publisher and its page"><title>Step 5.1 writes the publisher and its page</title>
+<g class=""><rect class="bx" x="1270" y="395" width="250" height="150" rx="9"/>
+<text class="t" x="1286" y="422">Dashboard</text>
+<text class="m" x="1286" y="445">dashboard/index.html</text>
+</g>
+<text class="ok g" x="1286" y="490" style="font-size:28px">FRESH</text><text class="bd b" x="1286" y="490" style="font-size:28px;font-weight:700">STALE</text><text class="m b" x="1286" y="516">last good numbers kept</text><text class="m g" x="1286" y="516">loaded during this run</text>
+</a>
+<rect class="bx fr-wk" x="930" y="585" width="590" height="350" rx="10"/>
+<a class="plink hd-wk" href="#p1-s6-1" aria-label="Step 6.1 writes the worker"><title>Step 6.1 writes the worker</title>
+<text class="t" x="946" y="884">Worker  src/worker/main.py</text><text class="m" x="946" y="905">one thread per Activity · only calls out, nothing calls in</text><text class="m" x="946" y="925">every event → logs/apa.jsonl (src/shared/joblog.py, step 4)</text>
+</a>
+<a class="plink" href="#p1-s4-4" aria-label="Step 4.4 writes the load handler, which runs ingest (4.2), then transform (4.3)"><title>Step 4.4 writes the load handler, which runs ingest (4.2), then transform (4.3)</title>
+<g class="in"><rect class="bx" x="946" y="610" width="290" height="200" rx="9"/>
+<text class="t" x="962" y="637">Load handler</text>
+<text class="m" x="962" y="660">src/pipeline/load.py</text>
+<text class="m" x="962" y="680">ingest: file → staging</text>
+<text class="m" x="962" y="700">transform: staging → customers</text>
+<text class="m" x="962" y="720">through the newest mapping</text>
+<text class="bd b" x="962" y="760">fails here: no cust_status</text>
+</g>
+</a>
+<a class="plink" href="#p1-s5-1" aria-label="Step 5.1 writes the publisher"><title>Step 5.1 writes the publisher</title>
+<g class="in"><rect class="bx" x="1252" y="610" width="252" height="200" rx="9"/>
+<text class="t" x="1268" y="637">Publisher</text>
+<text class="m" x="1268" y="660">publish_dashboard.py</text>
+<text class="m" x="1268" y="680">fresh if a load landed</text>
+<text class="m" x="1268" y="700">during this run, else stale</text>
+</g>
+</a>
+<a class="plink" href="#p1-s2-7" aria-label="Step 2.7: put the stack values in .env"><title>Step 2.7: put the stack values in .env</title>
+<g class=""><path class="halo" d="M702 125 L928 125"/><path class="ar dep" d="M702 125 L928 125" marker-end="url(#p1m-dep)"/></g>
+<text class="al dep " x="712" y="117" text-anchor="start">copied into .env</text>
+</a>
+<g class=""><path class="halo" d="M930 205 L702 205"/><path class="ar dep" d="M930 205 L702 205" marker-end="url(#p1m-dep)"/></g>
+<text class="al dep " x="752" y="197" text-anchor="start">assumes the role</text>
+<g class=""><path class="halo" d="M930 330 L702 330"/><path class="ar run" d="M930 330 L702 330" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="730" cy="330" r="12"/><text x="730" y="335" text-anchor="middle">1</text></g>
+<text class="al run " x="752" y="322" text-anchor="start">writes tonight&#x27;s file</text>
+<g class=""><path class="halo" d="M700 395 L800 395 L800 632 L944 632"/><path class="ar run" d="M700 395 L800 395 L800 632 L944 632" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="800" cy="500" r="12"/><text x="800" y="505" text-anchor="middle">5</text></g>
+<text class="al run " x="816" y="496" text-anchor="start">reads</text>
+<text class="al run " x="816" y="513" text-anchor="start">tonight&#x27;s file</text>
+<g class=""><path class="halo" d="M702 665 L944 665"/><path class="ar run" d="M702 665 L944 665" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="730" cy="665" r="12"/><text x="730" y="670" text-anchor="middle">4</text></g>
+<text class="al run " x="752" y="657" text-anchor="start">collects the load task</text>
+<g class=""><path class="halo" d="M944 712 L702 712"/><path class="ar run" d="M944 712 L702 712" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="730" cy="712" r="12"/><text x="730" y="717" text-anchor="middle">7</text></g>
+<text class="al run g" x="752" y="704" text-anchor="start">reports success</text>
+<text class="al bad b" x="752" y="704" text-anchor="start">reports the failure</text>
+<g class=""><path class="halo" d="M702 850 L1300 850 L1300 812"/><path class="ar run" d="M702 850 L1300 850 L1300 812" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="730" cy="850" r="12"/><text x="730" y="855" text-anchor="middle">8</text></g>
+<text class="al run " x="752" y="842" text-anchor="start">collects publish task</text>
+<g class=""><path class="halo" d="M1450 220 L1450 258"/><path class="ar dep" d="M1450 220 L1450 258" marker-end="url(#p1m-dep)"/></g>
+<text class="al dep " x="1438" y="244" text-anchor="end">runs as / reads .env</text>
+<g class=""><path class="halo" d="M1520 150 L1552 150 L1552 700 L1522 700"/><path class="ar dep" d="M1520 150 L1552 150 L1552 700 L1522 700" marker-end="url(#p1m-dep)"/></g>
+<text class="al dep " x="1567" y="430" text-anchor="middle" transform="rotate(90 1567 430)">runs as / reads .env</text>
+<g class=""><path class="halo" d="M1000 360 L1000 393"/><path class="ar once" d="M1000 360 L1000 393" marker-end="url(#p1m-once)"/></g>
+<text class="al once " x="1012" y="383" text-anchor="start">loads 1.2M customers of history, once</text>
+<g class=""><path class="halo" d="M1080 608 L1080 547"/><path class="ar run" d="M1080 608 L1080 547" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="1080" cy="577" r="12"/><text x="1080" y="582" text-anchor="middle">6</text></g>
+<text class="al run g" x="1066" y="582" text-anchor="end">writes customers + load_log</text>
+<text class="al bad b" x="1066" y="582" text-anchor="end">rolled back</text>
+<g class=""><path class="halo" d="M1238 547 L1262 608"/><path class="ar run" d="M1238 547 L1262 608" marker-end="url(#p1m-run)"/></g>
+<text class="al run " x="1274" y="582" text-anchor="start">reads load_log</text>
+<g class=""><path class="halo" d="M1470 608 L1470 547"/><path class="ar run" d="M1470 608 L1470 547" marker-end="url(#p1m-run)"/></g>
+<g class="num run "><circle cx="1470" cy="577" r="12"/><text x="1470" y="582" text-anchor="middle">9</text></g>
+<text class="al run " x="1486" y="570" text-anchor="start">writes</text>
+<text class="al run " x="1486" y="587" text-anchor="start">the page</text>
+        </svg>
+        <p class="figcap"><b>The cloud decides what runs; your Mac does the work.</b> The worker only calls out to AWS, so nothing on the Mac is ever reachable from outside. Select a box to jump to the step that builds it.</p>
+      </div>
+      <div class="tablewrap xg" style="margin-top:14px"><table class="rows">
+        <tr><th>#</th><th>On a clean night</th><th>Step</th></tr>
+        <tr><td>1</td><td>The seeder writes tonight’s file to the raw bucket: 4,331 new customers, header <code>cust_status</code>.</td><td><a href="#p1-s3-3">3.3</a>, <a href="#p1-s6-3">6.3</a></td></tr>
+        <tr><td>2</td><td>The schedule starts a run at 02:00 Sydney time. While you test, you start runs by hand with <code>start-execution</code>.</td><td><a href="#p1-s6-4">6.4</a>, <a href="#p1-s9-1">9.1</a></td></tr>
+        <tr><td>3</td><td><strong>Run load</strong> puts a task in the load Activity, with the job’s name and the run’s start time, and waits for a worker.</td><td><a href="#p1-s2-2-load">2.2</a></td></tr>
+        <tr><td>4</td><td>The worker’s load thread long-polls with <code>GetActivityTask</code> and collects the task.</td><td><a href="#p1-s6-1">6.1</a></td></tr>
+        <tr><td>5</td><td>Ingest reads the newest file and rebuilds <code>staging_customers</code> with the file’s own columns.</td><td><a href="#p1-s4-2">4.2</a></td></tr>
+        <tr><td>6</td><td>Transform moves staging into <code>customers</code> through mapping v1 and writes a <code>load_log</code> row, in one transaction.</td><td><a href="#p1-s4-3">4.3</a></td></tr>
+        <tr><td>7</td><td>The worker reports back with <code>SendTaskSuccess</code> and the handler’s result.</td><td><a href="#p1-s6-1">6.1</a></td></tr>
+        <tr><td>8</td><td>The state machine moves to <strong>Publish</strong>, which puts a task in the publish Activity. The worker’s publish thread collects it.</td><td><a href="#p1-s2-2-publish">2.2</a>, <a href="#p1-s6-1">6.1</a></td></tr>
+        <tr><td>9</td><td>The publisher reads <code>load_log</code>: the newest row is from this run, so the dashboard says fresh. The run ends at Success.</td><td><a href="#p1-s5-1">5.1</a></td></tr>
+      </table></div>
+      <div class="tablewrap xb" style="margin-top:14px"><table class="rows">
+        <tr><th>#</th><th>On the renamed-column night</th><th>Step</th></tr>
+        <tr><td>1</td><td>The seeder, run with <code>--rename-column</code>, writes tonight’s file with the header <code>customer_status</code> instead of <code>cust_status</code>.</td><td><a href="#p1-s7-3">7.3</a></td></tr>
+        <tr><td>2</td><td>A run starts: by hand with <code>start-execution</code>, or by the 02:00 schedule.</td><td><a href="#p1-s7-4">7.4</a></td></tr>
+        <tr><td>3</td><td><strong>Run load</strong> puts a task in the load Activity and waits for a worker.</td><td><a href="#p1-s2-2-load">2.2</a></td></tr>
+        <tr><td>4</td><td>The worker’s load thread collects the task with <code>GetActivityTask</code>.</td><td><a href="#p1-s6-1">6.1</a></td></tr>
+        <tr><td>5</td><td>Ingest copies the file into <code>staging_customers</code> exactly as it came, renamed column and all. Nothing fails yet.</td><td><a href="#p1-s4-2">4.2</a></td></tr>
+        <tr><td>6</td><td>Transform looks for <code>cust_status</code> in staging and raises <code>ValueError: column cust_status not found in staging; found: customer_status</code>. The transaction rolls back, so <code>customers</code> keeps its row count and no <code>load_log</code> row is written.</td><td><a href="#p1-s4-3">4.3</a>, <a href="#p1-s7-5">7.5</a></td></tr>
+        <tr><td>7</td><td>The worker reports <code>SendTaskFailure</code>, with <code>ValueError</code> as the error and the message as the cause, and logs it with <code>"level": "ERROR"</code>.</td><td><a href="#p1-s6-1">6.1</a></td></tr>
+        <tr><td>8</td><td>The Catch sends the run to <strong>Publish-stale</strong>, which puts the same publish task in the publish Activity. The worker’s publish thread collects it.</td><td><a href="#p1-s2-2-publish">2.2</a>, <a href="#p1-s7-4">7.4</a></td></tr>
+        <tr><td>9</td><td>The publisher reads <code>load_log</code>: the newest row is older than this run, so the dashboard says stale and keeps the last good numbers. The run ends at <strong>Fail</strong>, with the load’s error as its cause.</td><td><a href="#p1-s5-1">5.1</a>, <a href="#p1-s7-4">7.4</a></td></tr>
+      </table></div>
+      <div class="tablewrap" style="margin-top:14px"><table class="rows">
+        <tr><th>Role</th><th>Used by</th><th>May do</th></tr>
+        <tr><td class="mono">kazi-dev-apa-runtime</td><td>The seeder and the worker, through the profile <code>kazi-dev-apa</code></td><td>Collect and answer Activity tasks, start and describe runs, read and write the raw bucket</td></tr>
+        <tr><td class="mono">kazi-dev-apa-pipeline-schedule</td><td>EventBridge Scheduler</td><td>Start this state machine, nothing else</td></tr>
+        <tr><td class="mono">kazi-dev-apa-pipeline-sfn</td><td>The state machine</td><td>Nothing: handing tasks to Activities needs no permissions</td></tr>
+        <tr><td class="mono">kazi-dev-readonly</td><td>You, checking</td><td>Look only: stack outputs, executions</td></tr>
+      </table></div>
+      <script>
+      (function(){
+        var map = document.getElementById('p1-map');
+        var btns = map.querySelectorAll('[data-night]');
+        function show(night){
+          map.className = night;
+          Array.prototype.forEach.call(btns, function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-night') === night)); });
+        }
+        Array.prototype.forEach.call(btns, function(b){ b.addEventListener('click', function(){ show(b.getAttribute('data-night')); }); });
+        show('good');
+      })();
+      </script>
+    </div>
+
 
     <div class="step" id="p1-s1"><h4><span class="n">1</span>Let the pipeline create the schedule (PR 5, a platform change)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/platform-scheduler</code> (new) · Commit: yes, as PR 5</p>
@@ -334,7 +626,7 @@ Parameters:
     Description: The 02:00 schedule. ENABLED only for a test evening or the demo, and only in dev.
 
 Resources:</pre>
-      <p><strong>The raw bucket.</strong> The source system drops each night’s file here, as <code>raw/dt=YYYY-MM-DD/customers.csv</code>. A bucket’s name must be unique across all of AWS, so this one ends with the account ID and the region. Its settings follow the sample project’s bucket:</p>
+      <p id="p1-s2-2-bucket"><strong>The raw bucket.</strong> The source system drops each night’s file here, as <code>raw/dt=YYYY-MM-DD/customers.csv</code>. A bucket’s name must be unique across all of AWS, so this one ends with the account ID and the region. Its settings follow the sample project’s bucket:</p>
       <ul class="prose">
         <li>The Guard rules, the platform’s policy checks in <em>Lint and policy scan</em>, require encryption, blocked public access and <code>UpdateReplacePolicy: Retain</code>.</li>
         <li><code>DeletionPolicy: Delete</code> and no versioning, like every bucket on the platform (decision D13 in the repo’s <code>docs/decisions.md</code>).</li>
@@ -383,7 +675,7 @@ Resources:</pre>
             Condition:
               Bool:
                 'aws:SecureTransport': 'false'</pre>
-      <p><strong>The two Activities.</strong> As in Spike C, an Activity is a queue inside Step Functions where a task waits until a worker collects it. The load and the publish get one each, so the worker can serve them side by side:</p>
+      <p id="p1-s2-2-acts"><strong>The two Activities.</strong> As in Spike C, an Activity is a queue inside Step Functions where a task waits until a worker collects it. The load and the publish get one each, so the worker can serve them side by side:</p>
       <pre>  # The queues where the state machine's tasks wait until the worker on the Mac collects them.
   LoadActivity:
     Type: AWS::StepFunctions::Activity
@@ -411,7 +703,7 @@ Resources:</pre>
             Condition:
               StringEquals:
                 'aws:SourceAccount': !Ref AWS::AccountId</pre>
-      <p><strong>The state machine.</strong> It has five states:</p>
+      <p id="p1-s2-2-sm"><strong>The state machine.</strong> It has five states:</p>
       <div class="tablewrap" style="margin-top:10px"><table class="rows">
         <tr><th>State</th><th>What it does</th><th>Then</th></tr>
         <tr><td>Run load</td><td>A task in the load Activity</td><td>Publish. On any error, Publish-stale</td></tr>
@@ -434,7 +726,7 @@ Resources:</pre>
         TimeoutSeconds: 1800   # every task's 900 added up; counts from the start, so it ends a run no worker picks up
         StartAt: Run load
         States:</pre>
-      <p><strong>The load.</strong> <code>Run load</code> hands a task to the load Activity and waits for the worker’s answer:</p>
+      <p id="p1-s2-2-load"><strong>The load.</strong> <code>Run load</code> hands a task to the load Activity and waits for the worker’s answer:</p>
       <ul class="prose">
         <li><code>TimeoutSeconds: 900</code> is 15 minutes, the most a Lambda function may run. In Phase 8 this task becomes a Lambda function, so the limits already match.</li>
         <li><code>Parameters</code> is the task’s input: the job’s name and the time this execution started. <code>$$</code> is the execution’s context object, and the <code>.$</code> at the end of <code>timestamp.$</code> means “take the value from this path”.</li>
@@ -454,7 +746,7 @@ Resources:</pre>
                 ResultPath: $.error
                 Next: Publish-stale
             Next: Publish</pre>
-      <p><strong>The publish, both ways, and the ends.</strong> <code>Publish</code> and <code>Publish-stale</code> hand the same job to the same Activity: the publisher works out for itself whether the data is fresh (step 5). After a good load the execution ends at <code>Success</code>. After a failed one it ends at <code>Fail</code>, which reports the load’s own error, so the console shows what broke.</p>
+      <p id="p1-s2-2-publish"><strong>The publish, both ways, and the ends.</strong> <code>Publish</code> and <code>Publish-stale</code> hand the same job to the same Activity: the publisher works out for itself whether the data is fresh (step 5). After a good load the execution ends at <code>Success</code>. After a failed one it ends at <code>Fail</code>, which reports the load’s own error, so the console shows what broke.</p>
       <pre>          Publish:
             Type: Task
             Resource: '${PublishActivityArn}'
@@ -504,7 +796,7 @@ Resources:</pre>
               - Effect: Allow
                 Action: 'states:StartExecution'
                 Resource: !Ref PipelineStateMachine</pre>
-      <p><strong>The schedule.</strong> <code>cron(0 2 * * ? *)</code> means minute 0 of hour 2, every day. Its six fields are minute, hour, day of month, month, day of week and year. <code>ScheduleExpressionTimezone</code> makes that 02:00 in Sydney, daylight saving included. <code>Mode: 'OFF'</code> starts the run on the minute, and is quoted because YAML would read a bare <code>OFF</code> as false. <code>State</code> comes from <code>ScheduleState</code>: your Mac is asleep at 02:00, and the pipeline only makes progress while the worker runs, so the schedule stays disabled except for step 9’s night. Until then you start runs with <code>aws stepfunctions start-execution</code>.</p>
+      <p id="p1-s2-2-schedule"><strong>The schedule.</strong> <code>cron(0 2 * * ? *)</code> means minute 0 of hour 2, every day. Its six fields are minute, hour, day of month, month, day of week and year. <code>ScheduleExpressionTimezone</code> makes that 02:00 in Sydney, daylight saving included. <code>Mode: 'OFF'</code> starts the run on the minute, and is quoted because YAML would read a bare <code>OFF</code> as false. <code>State</code> comes from <code>ScheduleState</code>: your Mac is asleep at 02:00, and the pipeline only makes progress while the worker runs, so the schedule stays disabled except for step 9’s night. Until then you start runs with <code>aws stepfunctions start-execution</code>.</p>
       <pre>  NightlySchedule:
     Type: AWS::Scheduler::Schedule
     Properties:
@@ -518,7 +810,7 @@ Resources:</pre>
       Target:
         Arn: !Ref PipelineStateMachine
         RoleArn: !GetAtt ScheduleRole.Arn</pre>
-      <p><strong>The outputs.</strong> The four values you need on the Mac. Sub-step 7 copies three of them into <code>.env</code>, and you start runs with the fourth, the state machine’s ARN.</p>
+      <p id="p1-s2-2-outputs"><strong>The outputs.</strong> The four values you need on the Mac. Sub-step 7 copies three of them into <code>.env</code>, and you start runs with the fourth, the state machine’s ARN.</p>
       <pre># What the Mac needs: the values for projects/apa/.env, and the ARN that starts a run.
 Outputs:
   RawBucketName:
@@ -529,7 +821,7 @@ Outputs:
     Value: !Ref PublishActivity
   StateMachineArn:
     Value: !Ref PipelineStateMachine</pre>
-      <p>The whole of <code>template.yml</code>, to check yours against:</p>
+      <details class="whole"><summary>The whole of <code>template.yml</code>, to check yours against <span>194 lines</span></summary>
       <pre>AWSTemplateFormatVersion: '2010-09-09'
 Description: &gt;-
   APA pipeline: the raw bucket the source system writes to, the Activities the
@@ -723,7 +1015,7 @@ Outputs:
   PublishActivityArn:
     Value: !Ref PublishActivity
   StateMachineArn:
-    Value: !Ref PipelineStateMachine</pre>
+    Value: !Ref PipelineStateMachine</pre></details>
       <p class="substep"><strong>3. Add the values for each account:</strong></p>
       <p>Create <code>dev.json</code> and <code>prod.json</code> in the same folder. They differ only in <code>Environment</code>, and both keep the schedule disabled. <code>dev.json</code>, then <code>prod.json</code>:</p>
       <pre>[
@@ -736,7 +1028,7 @@ Outputs:
   { "ParameterKey": "Environment", "ParameterValue": "prod" },
   { "ParameterKey": "ScheduleState", "ParameterValue": "DISABLED" }
 ]</pre>
-      <p class="substep"><strong>4. Let the runtime role use the bucket:</strong></p>
+      <p class="substep" id="p1-s2-4"><strong>4. Let the runtime role use the bucket:</strong></p>
       <p>The seeder writes tonight’s file to the bucket and the load reads it, both as the runtime role (your <code>kazi-dev-apa</code> profile). In <code>projects/apa/stacks/00-foundation/template.yml</code>, add the two statements below at the end of the runtime role’s policy, after <code>TaskTokenCallsTakeNoResource</code>. Reading and writing files are actions on the objects in the bucket (<code>…/*</code>). Listing the files, which the load does to find tonight’s, is an action on the bucket itself, so it gets a statement of its own.</p>
       <pre>              # Phase 1: the seeder writes tonight's file, and the load reads it.
               - Sid: RawBucketObjects
@@ -749,7 +1041,7 @@ Outputs:
                 Effect: Allow
                 Action: 's3:ListBucket'
                 Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'</pre>
-      <p>The whole file now, to check yours against:</p>
+      <details class="whole"><summary>The whole file now, to check yours against <span>83 lines</span></summary>
       <pre>AWSTemplateFormatVersion: '2010-09-09'
 Description: &gt;-
   APA foundation: the dev-only runtime role the Mac runs as (ADR-004).
@@ -832,7 +1124,7 @@ Resources:
 
   # A stack must create at least one resource, and prod creates no role. Costs nothing.
   Placeholder:
-    Type: AWS::CloudFormation::WaitConditionHandle</pre>
+    Type: AWS::CloudFormation::WaitConditionHandle</pre></details>
       <p class="substep"><strong>5. Check it from the repo root:</strong></p>
       <p>cfn-lint checks both templates. <code>cfn-change.sh name</code> prints the name the pipeline will give the new stack.</p>
       <pre>$ cd ~/dev/aws-workbench
@@ -847,7 +1139,7 @@ $ git status --short
 $ git commit -m "apa: pipeline stack: raw bucket, Activities, state machine, disabled schedule"
 $ git push -u origin feature/phase-1-stack</pre>
       <p class="subexpect"><em>Preview dev</em> lists the bucket and its policy, the two Activities, the state machine and its role, and the schedule and its role, plus a <code>Modify</code> row for the runtime role. <em>Preview prod</em> lists the same without the runtime role. Merging starts <em>Deploy apa</em>: dev deploys, then you approve prod</p>
-      <p class="substep"><strong>7. Put the stack’s values in <code>projects/apa/.env</code>:</strong></p>
+      <p class="substep" id="p1-s2-7"><strong>7. Put the stack’s values in <code>projects/apa/.env</code>:</strong></p>
       <p>From step 3 on, the code reads every resource name, and the database’s address, from environment variables, never from the code itself. You keep them in a file named <code>.env</code> in <code>projects/apa</code>, and <code>uv run --env-file .env</code> loads them into each command. The project’s <code>.gitignore</code> lists <code>.env</code>, so git never commits it.</p>
       <p>First print the new stack’s outputs in dev, with your read-only profile:</p>
       <pre>$ aws cloudformation describe-stacks --stack-name kazi-dev-apa-pipeline --query "Stacks[0].Outputs" --output table --region ap-southeast-2 --profile kazi-dev-readonly</pre>
@@ -877,7 +1169,7 @@ $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-1-p
       <pre>$ cd ~/dev/aws-workbench/projects/apa
 $ uv add --dev faker</pre>
       <p class="subexpect">expect <code>faker</code> in the <code>dev</code> list of <code>pyproject.toml</code>, and a changed <code>uv.lock</code></p>
-      <p class="substep"><strong>2. Write the tables down in <code>scripts/schema.sql</code>:</strong></p>
+      <p class="substep" id="p1-s3-2"><strong>2. Write the tables down in <code>scripts/schema.sql</code>:</strong></p>
       <p>The seeder creates the pipeline’s tables from this file, so they are written down in one place. Create <code>scripts/schema.sql</code> in <code>projects/apa</code> and add the three pieces below. <code>IF NOT EXISTS</code> and <code>ON CONFLICT DO NOTHING</code> make the file safe to run again.</p>
       <p><strong>The live table.</strong> <code>customers</code> is the analytics table the dashboard reports on: “live” in the rest of this guide. <code>cust_status</code> is the column name the data contract fixes.</p>
       <pre>-- The pipeline's tables. The seeder runs this file; running it again changes nothing.
@@ -909,7 +1201,7 @@ INSERT INTO mappings (version, columns, published_at)
 VALUES ('v1', '{"customer_id": "customer_id", "name": "name", "email": "email",
                 "cust_status": "cust_status", "signup_date": "signup_date", "orders": "orders"}', now())
 ON CONFLICT (version) DO NOTHING;</pre>
-      <p>The whole file, to check yours against:</p>
+      <details class="whole"><summary>The whole file, to check yours against <span>29 lines</span></summary>
       <pre>-- The pipeline's tables. The seeder runs this file; running it again changes nothing.
 
 -- Live: the analytics table the dashboard reports on. cust_status is the contract's column name.
@@ -938,8 +1230,8 @@ CREATE TABLE IF NOT EXISTS mappings (
 INSERT INTO mappings (version, columns, published_at)
 VALUES ('v1', '{"customer_id": "customer_id", "name": "name", "email": "email",
                 "cust_status": "cust_status", "signup_date": "signup_date", "orders": "orders"}', now())
-ON CONFLICT (version) DO NOTHING;</pre>
-      <p class="substep"><strong>3. Write the seeder, <code>scripts/seed_incident.py</code>:</strong></p>
+ON CONFLICT (version) DO NOTHING;</pre></details>
+      <p class="substep" id="p1-s3-3"><strong>3. Write the seeder, <code>scripts/seed_incident.py</code>:</strong></p>
       <p>Create the file in <code>projects/apa/scripts/</code> and add the pieces below in order. The whole script follows them.</p>
       <p><strong>What it is, and what it uses.</strong> The docstring says how to run it: with no option on a normal night, with <code>--rename-column</code> for the walkthrough’s incident (step 7), and with <code>--reset</code> to start again from empty tables. Then the imports: Python’s own modules for the options, the CSV file, the environment, random numbers and Sydney’s date; boto3 for S3; psycopg for Postgres; and faker.</p>
       <pre>"""The seeder: synthetic customers in local Postgres, and tonight's file in the raw bucket.
@@ -1035,7 +1327,7 @@ COLUMNS = ["customer_id", "name", "email", "cust_status", "signup_date", "orders
 
 if __name__ == "__main__":
     main()</pre>
-      <p>The whole script, to check yours against:</p>
+      <details class="whole"><summary>The whole script, to check yours against <span>99 lines</span></summary>
       <pre>"""The seeder: synthetic customers in local Postgres, and tonight's file in the raw bucket.
 
 Run from projects/apa with the runtime profile, AWS_PROFILE=kazi-dev-apa:
@@ -1134,7 +1426,7 @@ def main() -&gt; None:
 
 
 if __name__ == "__main__":
-    main()</pre>
+    main()</pre></details>
       <p class="substep"><strong>4. Run it, then check what it made:</strong></p>
       <p>Run the seeder as the runtime role. It takes a minute or two, and prints a line every 100,000 rows.</p>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
@@ -1179,7 +1471,7 @@ def log(event: str, **fields) -&gt; None:
     with LOG_FILE.open("a") as f:
         f.write(line + "\n")
     print(line, file=sys.stderr)  # on screen, but off stdout: from Phase 2 a tool server talks MCP there</pre>
-      <p class="substep"><strong>2. Write the ingest, <code>src/pipeline/ingest.py</code>:</strong></p>
+      <p class="substep" id="p1-s4-2"><strong>2. Write the ingest, <code>src/pipeline/ingest.py</code>:</strong></p>
       <p>Create the file in <code>projects/apa/src/pipeline/</code> and add the pieces below in order. The whole file follows them.</p>
       <p><strong>What it is, and what it uses.</strong> boto3 reads the file from S3, and psycopg talks to Postgres. psycopg’s <code>sql</code> module builds SQL that contains names, such as a column read from the file, and quotes each name safely.</p>
       <pre>"""Ingest: copy tonight's file from the raw bucket into the staging table, exactly as it is."""
@@ -1221,7 +1513,7 @@ from src.shared.joblog import log</pre>
       <p><strong>Running it on its own.</strong> The last two lines let you run the ingest by itself, as sub-step 5 does:</p>
       <pre>if __name__ == "__main__":
     ingest()</pre>
-      <p>The whole file, to check yours against:</p>
+      <details class="whole"><summary>The whole file, to check yours against <span>42 lines</span></summary>
       <pre>"""Ingest: copy tonight's file from the raw bucket into the staging table, exactly as it is."""
 
 import os
@@ -1263,8 +1555,8 @@ def ingest() -&gt; tuple[str, int]:
 
 
 if __name__ == "__main__":
-    ingest()</pre>
-      <p class="substep"><strong>3. Write the transform, <code>src/pipeline/transform.py</code>:</strong></p>
+    ingest()</pre></details>
+      <p class="substep" id="p1-s4-3"><strong>3. Write the transform, <code>src/pipeline/transform.py</code>:</strong></p>
       <p>Create the file next to <code>ingest.py</code> and add the pieces below in order.</p>
       <p><strong>What it is, and what it uses.</strong> The transform needs only Postgres, through psycopg, and the job log.</p>
       <pre>"""Transform: move tonight's rows from staging into customers, through the current column mapping."""
@@ -1322,7 +1614,7 @@ from src.shared.joblog import log</pre>
       <p><strong>Running it on its own,</strong> as for the ingest:</p>
       <pre>if __name__ == "__main__":
     transform()</pre>
-      <p>The whole file, to check yours against:</p>
+      <details class="whole"><summary>The whole file, to check yours against <span>60 lines</span></summary>
       <pre>"""Transform: move tonight's rows from staging into customers, through the current column mapping."""
 
 import os
@@ -1382,8 +1674,8 @@ def transform() -&gt; int:
 
 
 if __name__ == "__main__":
-    transform()</pre>
-      <p class="substep"><strong>4. Write the handler, <code>src/pipeline/load.py</code>:</strong></p>
+    transform()</pre></details>
+      <p class="substep" id="p1-s4-4"><strong>4. Write the handler, <code>src/pipeline/load.py</code>:</strong></p>
       <p>The one function the worker calls for a load. Its input, <code>event</code>, is the task’s input from the state machine, and what it returns becomes the task’s result. It doesn’t need the input yet. <code>context</code> is what Lambda passes in Phase 8, and the worker leaves it out.</p>
       <pre>"""The nightly load's handler: ingest, then transform. The worker calls it now; in Phase 8 Lambda does."""
 
@@ -1415,7 +1707,7 @@ $ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM
     <div class="step" id="p1-s5"><h4><span class="n">5</span>Write the publisher: the tiny dashboard</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-1-pipeline</code> · Commit: <code>publish_dashboard.py</code> and one line in <code>.gitignore</code>, in PR 7 at step 8</p>
       <p><strong>What you’re doing and why.</strong> You write the publisher, which builds the dashboard: a static web page that says whether the data is fresh or stale. A static page can’t query Postgres, so the publisher does the reading and writes the numbers into the page. The worker runs it as the Publish task after every load, good or failed, so you write it before the worker.</p>
-      <p class="substep"><strong>1. Write <code>src/pipeline/publish_dashboard.py</code>:</strong></p>
+      <p class="substep" id="p1-s5-1"><strong>1. Write <code>src/pipeline/publish_dashboard.py</code>:</strong></p>
       <p>Create the file in <code>projects/apa/src/pipeline/</code> and add the pieces below in order.</p>
       <p><strong>What it is, and what it uses.</strong> Python’s own modules for the time, for escaping text into HTML and for writing the file, and psycopg for Postgres:</p>
       <pre>"""The publisher: reads the load log and the row count, and writes dashboard/index.html."""
@@ -1451,7 +1743,7 @@ import psycopg</pre>
     Path("dashboard").mkdir(exist_ok=True)
     Path("dashboard/index.html").write_text(page)
     return {"job": "publish", "status": status, "last_load": last.isoformat() if last else None, "rows": rows}</pre>
-      <p>The whole file, to check yours against:</p>
+      <details class="whole"><summary>The whole file, to check yours against <span>34 lines</span></summary>
       <pre>"""The publisher: reads the load log and the row count, and writes dashboard/index.html."""
 
 import os
@@ -1485,7 +1777,7 @@ def handler(event: dict, context=None) -&gt; dict:
                        published=escape(datetime.now().astimezone().isoformat(timespec="seconds")))
     Path("dashboard").mkdir(exist_ok=True)
     Path("dashboard/index.html").write_text(page)
-    return {"job": "publish", "status": status, "last_load": last.isoformat() if last else None, "rows": rows}</pre>
+    return {"job": "publish", "status": status, "last_load": last.isoformat() if last else None, "rows": rows}</pre></details>
       <p class="substep"><strong>2. Keep the page out of git:</strong></p>
       <p>Every run makes the page again, so it doesn’t belong in the repo. Open <code>projects/apa/.gitignore</code> in an editor and add <code>dashboard/</code> on a line of its own at the end. The file’s last line, <code>logs/</code>, has no line break after it, so start a new line first. The end of the file then reads:</p>
       <pre># folder for generated files
@@ -1512,7 +1804,7 @@ $ open dashboard/index.html</pre>
         <li><strong>Out:</strong> the handler’s return value is the task’s result. An exception fails the task, with the exception’s type as the error and its message as the cause.</li>
       </ul>
       <p>That contract stays the same in Phase 8, when Lambda runs the same handlers.</p>
-      <p class="substep"><strong>1. Write <code>src/worker/main.py</code>:</strong></p>
+      <p class="substep" id="p1-s6-1"><strong>1. Write <code>src/worker/main.py</code>:</strong></p>
       <p>Create the file in <code>projects/apa/src/worker/</code> and add the pieces below in order. The whole file follows them.</p>
       <p><strong>What it is, and what it uses.</strong> The docstring says how to run it. <code>threading</code> runs one loop per Activity side by side, and the two handlers are the load (step 4) and the publisher (step 5).</p>
       <pre>"""The pipeline's worker (ADR-012): serves the state machine's Activities from the Mac.
@@ -1582,7 +1874,7 @@ HANDLERS = {
 
 if __name__ == "__main__":
     main()</pre>
-      <p>The whole file, to check yours against:</p>
+      <details class="whole"><summary>The whole file, to check yours against <span>70 lines</span></summary>
       <pre>"""The pipeline's worker (ADR-012): serves the state machine's Activities from the Mac.
 
 It only dials out. One thread per Activity long-polls for a task, runs the matching
@@ -1652,18 +1944,18 @@ def main() -&gt; None:
 
 
 if __name__ == "__main__":
-    main()</pre>
+    main()</pre></details>
       <p class="substep"><strong>2. Start the worker:</strong></p>
       <p>Start it in its own terminal window, as the runtime role. It keeps running and waits for tasks:</p>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
 $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main</pre>
       <p class="subexpect">expect one <code>worker_started</code> line that lists both Activities’ ARNs. Leave the window open</p>
-      <p class="substep"><strong>3. Make tonight’s file new again:</strong></p>
+      <p class="substep" id="p1-s6-3"><strong>3. Make tonight’s file new again:</strong></p>
       <p>Step 4 already loaded tonight’s file, so loading it again would add no rows. In a second terminal window, run the seeder once more. The history is already there, so it only writes a new file, with customers numbered after the ones step 4 added:</p>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
 $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m scripts.seed_incident</pre>
       <p class="subexpect">expect only the <code>wrote s3://…</code> line, with no <code>seeded</code> lines</p>
-      <p class="substep"><strong>4. Start an execution from the cloud:</strong></p>
+      <p class="substep" id="p1-s6-4"><strong>4. Start an execution from the cloud:</strong></p>
       <p>This starts a Step Functions execution of the pipeline, as the runtime role:</p>
       <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
     --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-pipeline --region ap-southeast-2</pre>
@@ -1691,18 +1983,18 @@ $ open dashboard/index.html</pre>
 $ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM customers;"</pre>
       <p class="subexpect">expect 1,208,662, as after step 6</p>
       <p class="substep"><strong>2. Start the worker again,</strong> in its own window, with the command from step 6.</p>
-      <p class="substep"><strong>3. Write tonight’s file with the renamed column:</strong></p>
+      <p class="substep" id="p1-s7-3"><strong>3. Write tonight’s file with the renamed column:</strong></p>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
 $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m scripts.seed_incident --rename-column</pre>
       <p class="subexpect">expect <code>wrote s3://…/customers.csv (4,331 rows, cust_status renamed to customer_status)</code>. It replaces tonight’s file</p>
-      <p class="substep"><strong>4. Start an execution and watch it fail:</strong></p>
+      <p class="substep" id="p1-s7-4"><strong>4. Start an execution and watch it fail:</strong></p>
       <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions start-execution \
     --state-machine-arn arn:aws:states:ap-southeast-2:456015013426:stateMachine:kazi-dev-apa-pipeline --region ap-southeast-2</pre>
       <p class="subexpect">expect, in the worker’s window, <code>task_failed</code> with <code>"level": "ERROR"</code> for the load, then <code>task_succeeded</code> for the publish</p>
       <p>Check how it ended, with its <code>executionArn</code>. This time the query also asks for the error and its cause:</p>
       <pre>$ AWS_PROFILE=kazi-dev-apa aws stepfunctions describe-execution --execution-arn &lt;executionArn&gt; --query "[status, error, cause]" --region ap-southeast-2</pre>
       <p class="subexpect">expect <code>"FAILED"</code>, <code>"ValueError"</code> and <code>"column cust_status not found in staging; found: customer_status"</code>. The console’s graph shows Run load → Publish-stale → Fail</p>
-      <p class="substep"><strong>5. Check that live didn’t change:</strong></p>
+      <p class="substep" id="p1-s7-5"><strong>5. Check that live didn’t change:</strong></p>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
 $ docker compose exec postgres psql -U apa -d assurance -c "SELECT count(*) FROM customers;"</pre>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
@@ -1729,7 +2021,7 @@ $ git push -u origin feature/phase-1-pipeline</pre>
     <div class="step" id="p1-s9"><h4><span class="n">9</span>Let the schedule start one night’s run (PR 8 and PR 9)</h4>
       <p class="state">Folder: repo root, and <code>projects/apa</code> for the seeder and the worker · Branch: <code>feature/phase-1-schedule-on</code> (new), then <code>feature/phase-1-schedule-off</code> (new) · Commit: one line in <code>dev.json</code> each time, as PR 8 and PR 9</p>
       <p><strong>What you’re doing and why.</strong> You switch the 02:00 schedule on in dev for one night, to see it start the pipeline by itself, then switch it off again. Both changes go through a pull request to <code>dev.json</code>, never the console, so the stack always says what is deployed. Prod’s schedule stays disabled throughout.</p>
-      <p class="substep"><strong>1. Switch the schedule on in dev (PR 8):</strong></p>
+      <p class="substep" id="p1-s9-1"><strong>1. Switch the schedule on in dev (PR 8):</strong></p>
       <pre>$ cd ~/dev/aws-workbench
 $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-1-schedule-on</pre>
       <p>In <code>projects/apa/stacks/01-pipeline/dev.json</code>, change <code>DISABLED</code> to <code>ENABLED</code>. The file then reads:</p>
