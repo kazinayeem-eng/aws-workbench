@@ -264,6 +264,15 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       </ul>
       <p style="margin-top:8px">Merge each pull request before you start the next. Steps 3 to 7 work on one branch, <code>feature/phase-1-pipeline</code>, which step 8 sends as one pull request.</p>
     </div>
+    <style>
+      /* Phase 1: whole files folded away, opened on demand */
+      .step details.whole{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--board)}
+      .step details.whole>summary{cursor:pointer;padding:9px 14px;font-weight:600;color:var(--agent)}
+      .step details.whole>summary span{margin-left:8px;font-weight:400;color:var(--muted);font-size:.9em}
+      .step details.whole>summary:focus-visible{outline:2px solid var(--agent);outline-offset:2px;border-radius:8px}
+      .step details.whole[open]>summary{border-bottom:1px solid var(--line)}
+      .step details.whole>pre{margin:0;border-radius:0 0 8px 8px}
+    </style>
     <div id="p1-map">
       <style>
         /* Phase 1 at a glance: local to this figure */
@@ -812,7 +821,7 @@ Outputs:
     Value: !Ref PublishActivity
   StateMachineArn:
     Value: !Ref PipelineStateMachine</pre>
-      <p>The whole of <code>template.yml</code>, to check yours against:</p>
+      <details class="whole"><summary>The whole of <code>template.yml</code>, to check yours against <span>194 lines</span></summary>
       <pre>AWSTemplateFormatVersion: '2010-09-09'
 Description: &gt;-
   APA pipeline: the raw bucket the source system writes to, the Activities the
@@ -1006,7 +1015,7 @@ Outputs:
   PublishActivityArn:
     Value: !Ref PublishActivity
   StateMachineArn:
-    Value: !Ref PipelineStateMachine</pre>
+    Value: !Ref PipelineStateMachine</pre></details>
       <p class="substep"><strong>3. Add the values for each account:</strong></p>
       <p>Create <code>dev.json</code> and <code>prod.json</code> in the same folder. They differ only in <code>Environment</code>, and both keep the schedule disabled. <code>dev.json</code>, then <code>prod.json</code>:</p>
       <pre>[
@@ -1032,7 +1041,7 @@ Outputs:
                 Effect: Allow
                 Action: 's3:ListBucket'
                 Resource: !Sub 'arn:aws:s3:::${OrgPrefix}-${Environment}-apa-raw-${AWS::AccountId}-${AWS::Region}'</pre>
-      <p>The whole file now, to check yours against:</p>
+      <details class="whole"><summary>The whole file now, to check yours against <span>83 lines</span></summary>
       <pre>AWSTemplateFormatVersion: '2010-09-09'
 Description: &gt;-
   APA foundation: the dev-only runtime role the Mac runs as (ADR-004).
@@ -1115,7 +1124,7 @@ Resources:
 
   # A stack must create at least one resource, and prod creates no role. Costs nothing.
   Placeholder:
-    Type: AWS::CloudFormation::WaitConditionHandle</pre>
+    Type: AWS::CloudFormation::WaitConditionHandle</pre></details>
       <p class="substep"><strong>5. Check it from the repo root:</strong></p>
       <p>cfn-lint checks both templates. <code>cfn-change.sh name</code> prints the name the pipeline will give the new stack.</p>
       <pre>$ cd ~/dev/aws-workbench
@@ -1192,7 +1201,7 @@ INSERT INTO mappings (version, columns, published_at)
 VALUES ('v1', '{"customer_id": "customer_id", "name": "name", "email": "email",
                 "cust_status": "cust_status", "signup_date": "signup_date", "orders": "orders"}', now())
 ON CONFLICT (version) DO NOTHING;</pre>
-      <p>The whole file, to check yours against:</p>
+      <details class="whole"><summary>The whole file, to check yours against <span>29 lines</span></summary>
       <pre>-- The pipeline's tables. The seeder runs this file; running it again changes nothing.
 
 -- Live: the analytics table the dashboard reports on. cust_status is the contract's column name.
@@ -1221,7 +1230,7 @@ CREATE TABLE IF NOT EXISTS mappings (
 INSERT INTO mappings (version, columns, published_at)
 VALUES ('v1', '{"customer_id": "customer_id", "name": "name", "email": "email",
                 "cust_status": "cust_status", "signup_date": "signup_date", "orders": "orders"}', now())
-ON CONFLICT (version) DO NOTHING;</pre>
+ON CONFLICT (version) DO NOTHING;</pre></details>
       <p class="substep" id="p1-s3-3"><strong>3. Write the seeder, <code>scripts/seed_incident.py</code>:</strong></p>
       <p>Create the file in <code>projects/apa/scripts/</code> and add the pieces below in order. The whole script follows them.</p>
       <p><strong>What it is, and what it uses.</strong> The docstring says how to run it: with no option on a normal night, with <code>--rename-column</code> for the walkthrough’s incident (step 7), and with <code>--reset</code> to start again from empty tables. Then the imports: Python’s own modules for the options, the CSV file, the environment, random numbers and Sydney’s date; boto3 for S3; psycopg for Postgres; and faker.</p>
@@ -1318,7 +1327,7 @@ COLUMNS = ["customer_id", "name", "email", "cust_status", "signup_date", "orders
 
 if __name__ == "__main__":
     main()</pre>
-      <p>The whole script, to check yours against:</p>
+      <details class="whole"><summary>The whole script, to check yours against <span>99 lines</span></summary>
       <pre>"""The seeder: synthetic customers in local Postgres, and tonight's file in the raw bucket.
 
 Run from projects/apa with the runtime profile, AWS_PROFILE=kazi-dev-apa:
@@ -1417,7 +1426,7 @@ def main() -&gt; None:
 
 
 if __name__ == "__main__":
-    main()</pre>
+    main()</pre></details>
       <p class="substep"><strong>4. Run it, then check what it made:</strong></p>
       <p>Run the seeder as the runtime role. It takes a minute or two, and prints a line every 100,000 rows.</p>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
@@ -1504,7 +1513,7 @@ from src.shared.joblog import log</pre>
       <p><strong>Running it on its own.</strong> The last two lines let you run the ingest by itself, as sub-step 5 does:</p>
       <pre>if __name__ == "__main__":
     ingest()</pre>
-      <p>The whole file, to check yours against:</p>
+      <details class="whole"><summary>The whole file, to check yours against <span>42 lines</span></summary>
       <pre>"""Ingest: copy tonight's file from the raw bucket into the staging table, exactly as it is."""
 
 import os
@@ -1546,7 +1555,7 @@ def ingest() -&gt; tuple[str, int]:
 
 
 if __name__ == "__main__":
-    ingest()</pre>
+    ingest()</pre></details>
       <p class="substep" id="p1-s4-3"><strong>3. Write the transform, <code>src/pipeline/transform.py</code>:</strong></p>
       <p>Create the file next to <code>ingest.py</code> and add the pieces below in order.</p>
       <p><strong>What it is, and what it uses.</strong> The transform needs only Postgres, through psycopg, and the job log.</p>
@@ -1605,7 +1614,7 @@ from src.shared.joblog import log</pre>
       <p><strong>Running it on its own,</strong> as for the ingest:</p>
       <pre>if __name__ == "__main__":
     transform()</pre>
-      <p>The whole file, to check yours against:</p>
+      <details class="whole"><summary>The whole file, to check yours against <span>60 lines</span></summary>
       <pre>"""Transform: move tonight's rows from staging into customers, through the current column mapping."""
 
 import os
@@ -1665,7 +1674,7 @@ def transform() -&gt; int:
 
 
 if __name__ == "__main__":
-    transform()</pre>
+    transform()</pre></details>
       <p class="substep" id="p1-s4-4"><strong>4. Write the handler, <code>src/pipeline/load.py</code>:</strong></p>
       <p>The one function the worker calls for a load. Its input, <code>event</code>, is the task’s input from the state machine, and what it returns becomes the task’s result. It doesn’t need the input yet. <code>context</code> is what Lambda passes in Phase 8, and the worker leaves it out.</p>
       <pre>"""The nightly load's handler: ingest, then transform. The worker calls it now; in Phase 8 Lambda does."""
@@ -1734,7 +1743,7 @@ import psycopg</pre>
     Path("dashboard").mkdir(exist_ok=True)
     Path("dashboard/index.html").write_text(page)
     return {"job": "publish", "status": status, "last_load": last.isoformat() if last else None, "rows": rows}</pre>
-      <p>The whole file, to check yours against:</p>
+      <details class="whole"><summary>The whole file, to check yours against <span>34 lines</span></summary>
       <pre>"""The publisher: reads the load log and the row count, and writes dashboard/index.html."""
 
 import os
@@ -1768,7 +1777,7 @@ def handler(event: dict, context=None) -&gt; dict:
                        published=escape(datetime.now().astimezone().isoformat(timespec="seconds")))
     Path("dashboard").mkdir(exist_ok=True)
     Path("dashboard/index.html").write_text(page)
-    return {"job": "publish", "status": status, "last_load": last.isoformat() if last else None, "rows": rows}</pre>
+    return {"job": "publish", "status": status, "last_load": last.isoformat() if last else None, "rows": rows}</pre></details>
       <p class="substep"><strong>2. Keep the page out of git:</strong></p>
       <p>Every run makes the page again, so it doesn’t belong in the repo. Open <code>projects/apa/.gitignore</code> in an editor and add <code>dashboard/</code> on a line of its own at the end. The file’s last line, <code>logs/</code>, has no line break after it, so start a new line first. The end of the file then reads:</p>
       <pre># folder for generated files
@@ -1865,7 +1874,7 @@ HANDLERS = {
 
 if __name__ == "__main__":
     main()</pre>
-      <p>The whole file, to check yours against:</p>
+      <details class="whole"><summary>The whole file, to check yours against <span>70 lines</span></summary>
       <pre>"""The pipeline's worker (ADR-012): serves the state machine's Activities from the Mac.
 
 It only dials out. One thread per Activity long-polls for a task, runs the matching
@@ -1935,7 +1944,7 @@ def main() -&gt; None:
 
 
 if __name__ == "__main__":
-    main()</pre>
+    main()</pre></details>
       <p class="substep"><strong>2. Start the worker:</strong></p>
       <p>Start it in its own terminal window, as the runtime role. It keeps running and waits for tasks:</p>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
