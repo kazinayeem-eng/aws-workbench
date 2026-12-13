@@ -307,7 +307,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
         @media (prefers-reduced-motion: reduce){#p1-map .g,#p1-map .b{transition:none}}
       </style>
       <h3>Phase 1 at a glance</h3>
-      <p style="margin-top:8px;max-width:68ch">Everything this phase builds, the role each part runs as, and how one nightly run flows through it. Pick a night, then follow the numbers. Every box, and every arrow that a step sets up, links to that step.</p>
+      <p style="margin-top:8px;max-width:68ch">Everything this phase builds, the role each part runs as, and how one nightly run flows through it. Pick a night, then follow the numbers. Every box links to the step that builds it, and so do the two arrows a step sets up: 2 and “copied into .env”.</p>
       <div class="seg" role="group" aria-label="Which night to show">Night <span class="sw-wrap"><button type="button" data-night="good" aria-pressed="true">Clean night</button><button type="button" data-night="bad" aria-pressed="false">Renamed-column night</button></span></div>
       <div class="key"><span><i></i>clean night</span><span><i class="b"></i>renamed-column night</span><span><i class="d"></i>credentials and roles</span><span><i class="o"></i>set-up, once</span></div>
       <div class="fig">
@@ -385,13 +385,10 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
 <text class="al run " x="278" y="520" text-anchor="end">starts a run</text>
 <text class="al run " x="278" y="537" text-anchor="end">at 02:00</text>
 </a>
-<a class="plink" href="#p1-s2" aria-label="Step 2: Run load hands its task to the load Activity"><title>Step 2: Run load hands its task to the load Activity</title>
 <g class=""><path class="halo" d="M310 665 L388 665"/><path class="ar run" d="M310 665 L388 665" marker-end="url(#p1m-run)"/></g>
 <g class="num run "><circle cx="349" cy="665" r="12"/><text x="349" y="670" text-anchor="middle">3</text></g>
 <text class="al run " x="349" y="622" text-anchor="middle">queues a</text>
 <text class="al run " x="349" y="639" text-anchor="middle">load task</text>
-</a>
-<a class="plink" href="#p1-s2" aria-label="Step 2: Publish, or Publish-stale after a failed load, hands its task to the publish Activity"><title>Step 2: Publish, or Publish-stale after a failed load, hands its task to the publish Activity</title>
 <g class="g"><path class="halo" d="M150 790 L150 766 L362 766 L362 810 L388 810"/><path class="ar run" d="M150 790 L150 766 L362 766 L362 810 L388 810" marker-end="url(#p1m-run)"/></g>
 <g class="b"><path class="halo" d="M265 790 L265 766 L362 766 L362 810 L388 810"/><path class="ar bad" d="M265 790 L265 766 L362 766 L362 810 L388 810" marker-end="url(#p1m-bad)"/></g>
 <text class="al run g" x="160" y="742" text-anchor="start">queues a</text>
@@ -400,7 +397,6 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
 <text class="al bad b" x="275" y="759" text-anchor="start">publish task</text>
 <g class="num run g"><circle cx="362" cy="790" r="12"/><text x="362" y="795" text-anchor="middle">8</text></g>
 <g class="num bad b"><circle cx="362" cy="790" r="12"/><text x="362" y="795" text-anchor="middle">8</text></g>
-</a>
 <a class="plink" href="#p1-s2" aria-label="Step 2 writes projects/apa/.env; the profile comes from Phase 0"><title>Step 2 writes projects/apa/.env; the profile comes from Phase 0</title>
 <g class=""><rect class="bx" x="930" y="90" width="590" height="130" rx="9"/>
 <text class="t" x="946" y="117">Credentials and settings</text>
@@ -461,59 +457,41 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
 </a>
 <g class=""><path class="halo" d="M930 205 L702 205"/><path class="ar dep" d="M930 205 L702 205" marker-end="url(#p1m-dep)"/></g>
 <text class="al dep " x="752" y="197" text-anchor="start">assumes the role</text>
-<a class="plink" href="#p1-s3" aria-label="Step 3: the seeder writes tonight&#x27;s file (step 7: with the column renamed)"><title>Step 3: the seeder writes tonight&#x27;s file (step 7: with the column renamed)</title>
 <g class=""><path class="halo" d="M930 330 L702 330"/><path class="ar run" d="M930 330 L702 330" marker-end="url(#p1m-run)"/></g>
 <g class="num run "><circle cx="730" cy="330" r="12"/><text x="730" y="335" text-anchor="middle">1</text></g>
 <text class="al run " x="752" y="322" text-anchor="start">writes tonight&#x27;s file</text>
-</a>
-<a class="plink" href="#p1-s4" aria-label="Step 4: ingest reads tonight&#x27;s file into staging"><title>Step 4: ingest reads tonight&#x27;s file into staging</title>
 <g class=""><path class="halo" d="M700 395 L800 395 L800 632 L944 632"/><path class="ar run" d="M700 395 L800 395 L800 632 L944 632" marker-end="url(#p1m-run)"/></g>
 <g class="num run "><circle cx="800" cy="500" r="12"/><text x="800" y="505" text-anchor="middle">5</text></g>
 <text class="al run " x="816" y="496" text-anchor="start">reads</text>
 <text class="al run " x="816" y="513" text-anchor="start">tonight&#x27;s file</text>
-</a>
-<a class="plink" href="#p1-s6" aria-label="Step 6: the worker collects the load task with GetActivityTask"><title>Step 6: the worker collects the load task with GetActivityTask</title>
 <g class=""><path class="halo" d="M702 665 L944 665"/><path class="ar run" d="M702 665 L944 665" marker-end="url(#p1m-run)"/></g>
 <g class="num run "><circle cx="730" cy="665" r="12"/><text x="730" y="670" text-anchor="middle">4</text></g>
 <text class="al run " x="752" y="657" text-anchor="start">collects the load task</text>
-</a>
-<a class="plink" href="#p1-s6" aria-label="Step 6: the worker reports back with SendTaskSuccess or SendTaskFailure"><title>Step 6: the worker reports back with SendTaskSuccess or SendTaskFailure</title>
 <g class=""><path class="halo" d="M944 712 L702 712"/><path class="ar run" d="M944 712 L702 712" marker-end="url(#p1m-run)"/></g>
 <g class="num run "><circle cx="730" cy="712" r="12"/><text x="730" y="717" text-anchor="middle">7</text></g>
 <text class="al run g" x="752" y="704" text-anchor="start">reports success</text>
 <text class="al bad b" x="752" y="704" text-anchor="start">reports the failure</text>
-</a>
-<a class="plink" href="#p1-s6" aria-label="Step 6: the worker&#x27;s publish thread collects the publish task"><title>Step 6: the worker&#x27;s publish thread collects the publish task</title>
 <g class=""><path class="halo" d="M702 850 L1300 850 L1300 812"/><path class="ar run" d="M702 850 L1300 850 L1300 812" marker-end="url(#p1m-run)"/></g>
 <g class="num run "><circle cx="730" cy="850" r="12"/><text x="730" y="855" text-anchor="middle">8</text></g>
 <text class="al run " x="752" y="842" text-anchor="start">collects publish task</text>
-</a>
 <g class=""><path class="halo" d="M1450 220 L1450 258"/><path class="ar dep" d="M1450 220 L1450 258" marker-end="url(#p1m-dep)"/></g>
 <text class="al dep " x="1438" y="244" text-anchor="end">runs as / reads .env</text>
 <g class=""><path class="halo" d="M1520 150 L1552 150 L1552 700 L1522 700"/><path class="ar dep" d="M1520 150 L1552 150 L1552 700 L1522 700" marker-end="url(#p1m-dep)"/></g>
 <text class="al dep " x="1567" y="430" text-anchor="middle" transform="rotate(90 1567 430)">runs as / reads .env</text>
-<a class="plink" href="#p1-s3" aria-label="Step 3: the seeder loads the history once"><title>Step 3: the seeder loads the history once</title>
 <g class=""><path class="halo" d="M1000 360 L1000 393"/><path class="ar once" d="M1000 360 L1000 393" marker-end="url(#p1m-once)"/></g>
 <text class="al once " x="1012" y="383" text-anchor="start">loads 1.2M customers of history, once</text>
-</a>
-<a class="plink" href="#p1-s4" aria-label="Step 4: transform writes customers and load_log in one transaction (step 7: rolled back)"><title>Step 4: transform writes customers and load_log in one transaction (step 7: rolled back)</title>
 <g class=""><path class="halo" d="M1080 608 L1080 547"/><path class="ar run" d="M1080 608 L1080 547" marker-end="url(#p1m-run)"/></g>
 <g class="num run "><circle cx="1080" cy="577" r="12"/><text x="1080" y="582" text-anchor="middle">6</text></g>
 <text class="al run g" x="1066" y="582" text-anchor="end">writes customers + load_log</text>
 <text class="al bad b" x="1066" y="582" text-anchor="end">rolled back</text>
-</a>
-<a class="plink" href="#p1-s5" aria-label="Step 5: the publisher reads load_log"><title>Step 5: the publisher reads load_log</title>
 <g class=""><path class="halo" d="M1238 547 L1262 608"/><path class="ar run" d="M1238 547 L1262 608" marker-end="url(#p1m-run)"/></g>
 <text class="al run " x="1274" y="582" text-anchor="start">reads load_log</text>
-</a>
-<a class="plink" href="#p1-s5" aria-label="Step 5: the publisher writes dashboard/index.html"><title>Step 5: the publisher writes dashboard/index.html</title>
 <g class=""><path class="halo" d="M1470 608 L1470 547"/><path class="ar run" d="M1470 608 L1470 547" marker-end="url(#p1m-run)"/></g>
 <g class="num run "><circle cx="1470" cy="577" r="12"/><text x="1470" y="582" text-anchor="middle">9</text></g>
 <text class="al run " x="1486" y="570" text-anchor="start">writes</text>
 <text class="al run " x="1486" y="587" text-anchor="start">the page</text>
-</a>
         </svg>
-        <p class="figcap"><b>The cloud decides what runs; your Mac does the work.</b> The worker only calls out to AWS, so nothing on the Mac is ever reachable from outside. Select a box or a numbered arrow to jump to the step that builds it.</p>
+        <p class="figcap"><b>The cloud decides what runs; your Mac does the work.</b> The worker only calls out to AWS, so nothing on the Mac is ever reachable from outside. Select a box to jump to the step that builds it.</p>
       </div>
       <div class="tablewrap xg" style="margin-top:14px"><table class="rows">
         <tr><th>#</th><th>On a clean night</th><th>Step</th></tr>
