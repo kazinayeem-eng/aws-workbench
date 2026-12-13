@@ -460,7 +460,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
 <text class="m" x="1268" y="700">during this run, else stale</text>
 </g>
 </a>
-<a class="plink" href="#p1-s2" aria-label="Step 2: copy the stack outputs into .env"><title>Step 2: copy the stack outputs into .env</title>
+<a class="plink" href="#p1-s2-7" aria-label="Step 2, part 7: put the stack values in .env"><title>Step 2, part 7: put the stack values in .env</title>
 <g class=""><path class="halo" d="M702 125 L928 125"/><path class="ar dep" d="M702 125 L928 125" marker-end="url(#p1m-dep)"/></g>
 <text class="al dep " x="712" y="117" text-anchor="start">copied into .env</text>
 </a>
@@ -1130,7 +1130,7 @@ $ git status --short
 $ git commit -m "apa: pipeline stack: raw bucket, Activities, state machine, disabled schedule"
 $ git push -u origin feature/phase-1-stack</pre>
       <p class="subexpect"><em>Preview dev</em> lists the bucket and its policy, the two Activities, the state machine and its role, and the schedule and its role, plus a <code>Modify</code> row for the runtime role. <em>Preview prod</em> lists the same without the runtime role. Merging starts <em>Deploy apa</em>: dev deploys, then you approve prod</p>
-      <p class="substep"><strong>7. Put the stack’s values in <code>projects/apa/.env</code>:</strong></p>
+      <p class="substep" id="p1-s2-7"><strong>7. Put the stack’s values in <code>projects/apa/.env</code>:</strong></p>
       <p>From step 3 on, the code reads every resource name, and the database’s address, from environment variables, never from the code itself. You keep them in a file named <code>.env</code> in <code>projects/apa</code>, and <code>uv run --env-file .env</code> loads them into each command. The project’s <code>.gitignore</code> lists <code>.env</code>, so git never commits it.</p>
       <p>First print the new stack’s outputs in dev, with your read-only profile:</p>
       <pre>$ aws cloudformation describe-stacks --stack-name kazi-dev-apa-pipeline --query "Stacks[0].Outputs" --output table --region ap-southeast-2 --profile kazi-dev-readonly</pre>
