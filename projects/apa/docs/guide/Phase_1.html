@@ -349,10 +349,12 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
 <text class="m" x="406" y="395">HTTPS only · deleted after 7 days</text>
 </g>
 </a>
+<rect class="bx" x="40" y="320" width="300" height="610" rx="10"/>
 <a class="plink" href="#p1-s2" aria-label="Step 2 builds the state machine"><title>Step 2 builds the state machine</title>
-<rect class="bx" x="40" y="320" width="300" height="610" rx="10"/><text class="t" x="56" y="347">State machine</text><text class="m" x="56" y="369">kazi-dev-apa-pipeline</text>
+<text class="t" x="56" y="347">State machine</text><text class="m" x="56" y="369">kazi-dev-apa-pipeline</text>
 <g class="role"><rect x="56" y="380" width="176" height="24" rx="12"/><text x="68" y="397">role …-pipeline-sfn</text></g>
 <text class="m" x="56" y="430">run times out after 1800 s;</text><text class="m" x="56" y="450">each task after 900 s</text>
+</a>
 <g class="st "><rect x="90" y="645" width="220" height="38" rx="19"/><text x="200" y="670" text-anchor="middle">Run load</text></g>
 <g class="st okst g"><rect x="50" y="790" width="130" height="38" rx="19"/><text x="115" y="815" text-anchor="middle">Publish</text></g>
 <g class="st badst b"><rect x="200" y="790" width="130" height="38" rx="19"/><text x="265" y="815" text-anchor="middle">Publish-stale</text></g>
@@ -364,7 +366,6 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
 <text class="al bad b" x="240" y="718" text-anchor="end">Catch: any error</text>
 <g class="g"><path class="halo" d="M115 828 L115 878"/><path class="ar run" d="M115 828 L115 878" marker-end="url(#p1m-run)"/></g>
 <g class="b"><path class="halo" d="M265 828 L265 878"/><path class="ar bad" d="M265 828 L265 878" marker-end="url(#p1m-bad)"/></g>
-</a>
 <a class="plink" href="#p1-s2" aria-label="Step 2 builds the load Activity"><title>Step 2 builds the load Activity</title>
 <g class="act"><rect class="bx" x="390" y="630" width="310" height="100" rx="9"/>
 <text class="t" x="406" y="657">Activity: load</text>
@@ -430,8 +431,9 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
 </g>
 <text class="ok g" x="1286" y="490" style="font-size:28px">FRESH</text><text class="bd b" x="1286" y="490" style="font-size:28px;font-weight:700">STALE</text><text class="m b" x="1286" y="516">last good numbers kept</text><text class="m g" x="1286" y="516">loaded during this run</text>
 </a>
+<rect class="bx" x="930" y="585" width="590" height="350" rx="10"/>
 <a class="plink" href="#p1-s6" aria-label="Step 6 writes the worker"><title>Step 6 writes the worker</title>
-<rect class="bx" x="930" y="585" width="590" height="350" rx="10"/><text class="t" x="946" y="884">Worker  src/worker/main.py</text><text class="m" x="946" y="905">one thread per Activity · only calls out, nothing calls in</text><text class="m" x="946" y="925">every event → logs/apa.jsonl (src/shared/joblog.py, step 4)</text>
+<text class="t" x="946" y="884">Worker  src/worker/main.py</text><text class="m" x="946" y="905">one thread per Activity · only calls out, nothing calls in</text><text class="m" x="946" y="925">every event → logs/apa.jsonl (src/shared/joblog.py, step 4)</text>
 </a>
 <a class="plink" href="#p1-s4" aria-label="Step 4 writes the load handler: ingest, then transform"><title>Step 4 writes the load handler: ingest, then transform</title>
 <g class="in"><rect class="bx" x="946" y="610" width="290" height="200" rx="9"/>
