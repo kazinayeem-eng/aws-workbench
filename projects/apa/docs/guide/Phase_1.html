@@ -264,7 +264,6 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       </ul>
       <p style="margin-top:8px">Merge each pull request before you start the next. Steps 3 to 7 work on one branch, <code>feature/phase-1-pipeline</code>, which step 8 sends as one pull request.</p>
     </div>
-
     <div id="p1-map">
       <style>
         /* Phase 1 at a glance: local to this figure */
@@ -299,7 +298,15 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
         #p1-map .g,#p1-map .b{transition:opacity .25s}
         #p1-map.good svg .b,#p1-map.bad svg .g{opacity:.07}
         #p1-map.good svg text.b,#p1-map.bad svg text.g,#p1-map.good svg .num.b,#p1-map.bad svg .num.g,#p1-map.good .xb,#p1-map.bad .xg{display:none}
-        #p1-map .fig a.plink:hover .halo{stroke-width:10}
+        /* hover and keyboard focus: show what links */
+        #p1-map .fig a.plink .bx,#p1-map .fig .fr-sm,#p1-map .fig .fr-wk,#p1-map .fig a.plink .ar,#p1-map .fig a.plink .role rect{transition:stroke .15s,stroke-width .15s,fill .15s}
+        #p1-map .fig a.plink:is(:hover,:focus-visible) .bx,#p1-map .fig svg:has(a.hd-sm:is(:hover,:focus-visible)) .fr-sm,#p1-map .fig svg:has(a.hd-wk:is(:hover,:focus-visible)) .fr-wk{stroke:var(--agent);stroke-width:3.2;stroke-dasharray:none;fill:color-mix(in srgb,var(--agent) 9%,var(--board))}
+        #p1-map .fig a.plink:is(:hover,:focus-visible) .role rect{stroke:var(--agent);stroke-width:2}
+        #p1-map .fig a.plink:is(:hover,:focus-visible) text.t{fill:var(--agent);text-decoration:underline}
+        #p1-map .fig a.plink:is(:hover,:focus-visible) .ar{stroke-width:5}
+        #p1-map .fig a.plink:is(:hover,:focus-visible) .halo{stroke-width:14}
+        #p1-map .fig a.plink:is(:hover,:focus-visible) text.al{text-decoration:underline}
+        #p1-map .fig a.plink:is(:hover,:focus-visible) .num circle{r:15}
         #p1-map .key{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:10px;font-size:14px;color:var(--muted)}
         #p1-map .key span{display:inline-flex;align-items:center;gap:8px}
         #p1-map .key i{display:inline-block;width:28px;border-top:3px solid var(--ok)}
@@ -307,7 +314,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
         @media (prefers-reduced-motion: reduce){#p1-map .g,#p1-map .b{transition:none}}
       </style>
       <h3>Phase 1 at a glance</h3>
-      <p style="margin-top:8px;max-width:68ch">Everything this phase builds, the role each part runs as, and how one nightly run flows through it. Pick a night, then follow the numbers. Every box links to the step that builds it, and so do the two arrows a step sets up: 2 and “copied into .env”.</p>
+      <p style="margin-top:8px;max-width:68ch">Everything this phase builds, the role each part runs as, and how one nightly run flows through it. Pick a night, then follow the numbers. Every box links to the step that builds it, and so do the two arrows a step sets up: 2 and “copied into .env”. Anything that links lights up when you point at it.</p>
       <div class="seg" role="group" aria-label="Which night to show">Night <span class="sw-wrap"><button type="button" data-night="good" aria-pressed="true">Clean night</button><button type="button" data-night="bad" aria-pressed="false">Renamed-column night</button></span></div>
       <div class="key"><span><i></i>clean night</span><span><i class="b"></i>renamed-column night</span><span><i class="d"></i>credentials and roles</span><span><i class="o"></i>set-up, once</span></div>
       <div class="fig">
@@ -349,8 +356,8 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
 <text class="m" x="406" y="395">HTTPS only · deleted after 7 days</text>
 </g>
 </a>
-<rect class="bx" x="40" y="320" width="300" height="610" rx="10"/>
-<a class="plink" href="#p1-s2" aria-label="Step 2 builds the state machine"><title>Step 2 builds the state machine</title>
+<rect class="bx fr-sm" x="40" y="320" width="300" height="610" rx="10"/>
+<a class="plink hd-sm" href="#p1-s2" aria-label="Step 2 builds the state machine"><title>Step 2 builds the state machine</title>
 <text class="t" x="56" y="347">State machine</text><text class="m" x="56" y="369">kazi-dev-apa-pipeline</text>
 <g class="role"><rect x="56" y="380" width="176" height="24" rx="12"/><text x="68" y="397">role …-pipeline-sfn</text></g>
 <text class="m" x="56" y="430">run times out after 1800 s;</text><text class="m" x="56" y="450">each task after 900 s</text>
@@ -431,8 +438,8 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
 </g>
 <text class="ok g" x="1286" y="490" style="font-size:28px">FRESH</text><text class="bd b" x="1286" y="490" style="font-size:28px;font-weight:700">STALE</text><text class="m b" x="1286" y="516">last good numbers kept</text><text class="m g" x="1286" y="516">loaded during this run</text>
 </a>
-<rect class="bx" x="930" y="585" width="590" height="350" rx="10"/>
-<a class="plink" href="#p1-s6" aria-label="Step 6 writes the worker"><title>Step 6 writes the worker</title>
+<rect class="bx fr-wk" x="930" y="585" width="590" height="350" rx="10"/>
+<a class="plink hd-wk" href="#p1-s6" aria-label="Step 6 writes the worker"><title>Step 6 writes the worker</title>
 <text class="t" x="946" y="884">Worker  src/worker/main.py</text><text class="m" x="946" y="905">one thread per Activity · only calls out, nothing calls in</text><text class="m" x="946" y="925">every event → logs/apa.jsonl (src/shared/joblog.py, step 4)</text>
 </a>
 <a class="plink" href="#p1-s4" aria-label="Step 4 writes the load handler: ingest, then transform"><title>Step 4 writes the load handler: ingest, then transform</title>
@@ -539,6 +546,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       })();
       </script>
     </div>
+
 
     <div class="step" id="p1-s1"><h4><span class="n">1</span>Let the pipeline create the schedule (PR 5, a platform change)</h4>
       <p class="state">Folder: repo root · Branch: <code>feature/platform-scheduler</code> (new) · Commit: yes, as PR 5</p>
