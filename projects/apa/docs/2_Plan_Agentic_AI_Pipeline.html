@@ -545,7 +545,7 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
     <tr><th>#</th><th>Term</th><th>Phase</th><th>Proof it works</th></tr>
     <tr><td>1</td><td>Agentic Pipeline</td><td>1–2</td><td>Step Functions execution: alert in → fixed table out, visible in the console.</td></tr>
     <tr><td>2</td><td>Orchestrator</td><td>6</td><td>One goal in, four tasks out; every handoff passes through the Orchestrator, which validates it; log shows delegation and the approval decision point.</td></tr>
-    <tr><td>3</td><td>Context Engineering</td><td>2</td><td>Fixer brief is 6 items; test asserts a known raw log line is absent from the brief.</td></tr>
+    <tr><td>3</td><td>Context Engineering</td><td>2</td><td>Detector brief is 6 items; test asserts a known raw log line is absent from the brief.</td></tr>
     <tr><td>4</td><td>Multi-Agent System</td><td>6</td><td>Four agents, four allow-lists; removing one agent fails its phase's test.</td></tr>
     <tr><td>5</td><td>Agent Identity</td><td>4</td><td>Every action stamped with agent id + role; the Fixer's Postgres role can read production and write staging but cannot write production, and the tool server authenticates which agent is calling (test tries, fails). IAM roles do not control Postgres writes.</td></tr>
     <tr><td>6</td><td>Agent Loop</td><td>2</td><td>Trace shows perceive → plan → act → observe cycles ending when the cause is found.</td></tr>
