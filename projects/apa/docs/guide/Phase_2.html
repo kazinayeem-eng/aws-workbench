@@ -262,6 +262,450 @@ code{font:400 .92em var(--font-mono);overflow-wrap:anywhere}
       </ul>
       <p style="margin-top:8px">Steps 1 to 4 and step 6 work on one branch, <code>feature/phase-2-detector</code>. Step 5 commits the work so far, sends the stack change from a branch of its own, then brings it back into the phase branch.</p>
     </div>
+    <style>
+      /* Phase 2: whole files folded away, opened on demand */
+      .step details.whole{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--board)}
+      .step details.whole>summary{cursor:pointer;padding:9px 14px;font-weight:600;color:var(--agent)}
+      .step details.whole>summary span{margin-left:8px;font-weight:400;color:var(--muted);font-size:.9em}
+      .step details.whole>summary:focus-visible{outline:2px solid var(--agent);outline-offset:2px;border-radius:8px}
+      .step details.whole[open]>summary{border-bottom:1px solid var(--line)}
+      .step details.whole>pre{margin:0;border-radius:0 0 8px 8px}
+    </style>
+    <div id="p2-map">
+      <style>
+        /* Phase 2 at a glance: local to this figure */
+        #p2-map{margin-top:22px}
+        #p2-map .fig{width:min(1500px,calc(100vw - 32px));margin-left:calc((100% - min(1500px,100vw - 32px))/2);margin-top:12px;padding:10px 6px 6px}
+        #p2-map .fig svg{min-width:1100px;max-height:calc(100vh - 24px)}
+        #p2-map .seg{margin-top:12px}
+        #p2-map svg text{fill:var(--ink);font-size:15.5px}
+        #p2-map .zone{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:5 6}
+        #p2-map .z{font-size:23px;font-weight:700}
+        #p2-map .t{font-weight:700;font-size:17px}
+        #p2-map svg .m{fill:var(--muted)}
+        #p2-map svg .bd{fill:var(--bad);font-weight:600}
+        #p2-map svg .ok{fill:var(--ok);font-weight:700}
+        #p2-map .bx{fill:var(--board);stroke:var(--ink);stroke-width:1.5}
+        #p2-map .rr .bx{stroke-dasharray:6 4}
+        #p2-map .role rect{fill:var(--sys);stroke:var(--ink);stroke-width:1.2}
+        #p2-map svg .role text{font:500 13px var(--font-mono)}
+        #p2-map .halo{fill:none;stroke:var(--board);stroke-width:10}
+        #p2-map .ar{fill:none;stroke-width:2.8}
+        #p2-map .ar.run{stroke:var(--ok);color:var(--ok)}
+        #p2-map .ar.bad{stroke:var(--bad);color:var(--bad)}
+        #p2-map .ar.dep{stroke:var(--muted);stroke-width:2;stroke-dasharray:7 5;color:var(--muted)}
+        #p2-map svg .al{font-size:14.5px;font-weight:600}
+        #p2-map .num circle{fill:var(--ok)}#p2-map .num.bad circle{fill:var(--bad)}
+        #p2-map svg .num text{fill:var(--board);font:700 14px var(--font-mono)}
+        #p2-map .st rect{fill:var(--board);stroke:var(--ink);stroke-width:1.6}#p2-map svg .st text{font-weight:600}
+        #p2-map .okst rect{stroke:var(--ok);stroke-width:2.6}#p2-map .badst rect{stroke:var(--bad);stroke-width:2.6}
+        #p2-map .g,#p2-map .b{transition:opacity .25s}
+        #p2-map.good svg .b,#p2-map.bad svg .g{opacity:.07}
+        #p2-map.good svg text.b,#p2-map.bad svg text.g,#p2-map.good svg .num.b,#p2-map.bad svg .num.g,#p2-map.good .xb,#p2-map.bad .xg{display:none}
+        /* hover and keyboard focus: show what links */
+        #p2-map .fig a.plink .bx,#p2-map .fig .fr-sm,#p2-map .fig .fr-wk,#p2-map .fig a.plink .ar,#p2-map .fig a.plink .role rect{transition:stroke .15s,stroke-width .15s,fill .15s}
+        #p2-map .fig a.plink:is(:hover,:focus-visible) .bx,#p2-map .fig svg:has(a.hd-sm:is(:hover,:focus-visible)) .fr-sm,#p2-map .fig svg:has(a.hd-wk:is(:hover,:focus-visible)) .fr-wk{stroke:var(--agent);stroke-width:3.2;stroke-dasharray:none;fill:color-mix(in srgb,var(--agent) 9%,var(--board))}
+        #p2-map .fig a.plink:is(:hover,:focus-visible) .role rect{stroke:var(--agent);stroke-width:2}
+        #p2-map .fig a.plink:is(:hover,:focus-visible) text.t{fill:var(--agent);text-decoration:underline}
+        #p2-map .fig a.plink:is(:hover,:focus-visible) .ar{stroke-width:5}
+        #p2-map .fig a.plink:is(:hover,:focus-visible) .halo{stroke-width:14}
+        #p2-map .fig a.plink:is(:hover,:focus-visible) text.al{text-decoration:underline}
+        #p2-map .fig a.plink:is(:hover,:focus-visible) .num circle{r:15}
+        #p2-map .key{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:10px;font-size:14px;color:var(--muted)}
+        #p2-map .key span{display:inline-flex;align-items:center;gap:8px}
+        #p2-map .key i{display:inline-block;width:28px;border-top:3px solid var(--ok)}
+        #p2-map .key i.b{border-color:var(--bad)}#p2-map .key i.d{border-top:2px dashed var(--muted)}#p2-map .key i.o{border-top:2px solid var(--ink)}
+        @media (prefers-reduced-motion: reduce){#p2-map .g,#p2-map .b{transition:none}}
+        /* Phase 2: new parts blue, parts from earlier phases grey */
+        #p2-map .old .bx{stroke:var(--muted);stroke-width:1.3}
+        #p2-map .new .bx,#p2-map .nwst rect{stroke:var(--agent);stroke-width:2.2}
+        #p2-map svg .tg{font:500 12px var(--font-mono);fill:var(--muted)}
+        #p2-map svg .new .tg{fill:var(--agent)}
+        #p2-map svg .nw{fill:var(--agent);font-weight:600}
+        #p2-map svg .mono{font:600 14px var(--font-mono)}
+        /* grey boxes don't link to other phases: pointing at one, or tabbing to it, shows a tip with the phase, step and part that built it */
+        #p2-map .from{cursor:help;outline:none}
+        #p2-map .from:is(:hover,:focus-visible) .bx{stroke:var(--ink);stroke-width:2.4}
+        #p2-map .tip{visibility:hidden;pointer-events:none}
+        #p2-map svg:has(.from:is(:hover,:focus-visible)) .tip{visibility:visible}
+        #p2-map .tip rect{fill:var(--ink)}
+        #p2-map svg .tip text{fill:var(--board);font-size:15px;font-weight:600}
+        #p2-map .key b{display:inline-block;width:22px;height:14px;border-radius:4px;border:2px solid var(--agent)}
+        #p2-map .key b.ob{border:1.3px solid var(--muted)}
+      </style>
+      <h3>Phase 2 at a glance</h3>
+      <p style="margin-top:8px;max-width:68ch">What Phase 2 adds to Phase 1’s pipeline, the role each part runs as, and how a failed run now reaches the Detector. Pick a night, then follow the numbers. Blue boxes are new in Phase 2. Grey ones come from Phase 0 or 1: point at one to see the phase, step and part that built it. Every other box links to the exact part of the Phase 2 step that does the work, and so do the arrows a step sets up: 8 to 15 and “copied into .env”. In the tables, 5.2 means step 5, part 2. Anything that links lights up when you point at it.</p>
+      <div class="seg" role="group" aria-label="Which night to show">Night <span class="sw-wrap"><button type="button" data-night="good" aria-pressed="false">Clean night</button><button type="button" data-night="bad" aria-pressed="true">Renamed-column night</button></span></div>
+      <div class="key"><span><i></i>clean night</span><span><i class="b"></i>renamed-column night</span><span><i class="d"></i>credentials and roles</span><span><b class="nb"></b>new in Phase 2</span><span><b class="ob"></b>from Phase 0 or 1</span></div>
+      <div class="fig">
+        <svg viewBox="0 0 1600 980" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,sans-serif" role="img" aria-label="Phase 2 at a glance. On a renamed-column night the load fails as in Phase 1, and the Catch now sends the run to Run incident, which queues a task in the new incident Activity. The worker on the Mac collects it and calls the runner, which builds a six-item brief and asks the Detector. The Detector asks Nova Micro on Bedrock and calls two tools on the logs tool server over MCP, then the finding goes back as the task&#x27;s result, and the run goes on through Publish-stale to Fail.">
+<defs><marker id="p2m-run" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ok)"/></marker><marker id="p2m-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--bad)"/></marker><marker id="p2m-dep" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<rect class="zone" x="20" y="10" width="660" height="960" rx="18"/><text class="z" x="40" y="44">AWS · ap-southeast-2 · dev</text><text class="m" x="40" y="68">stack kazi-dev-apa-pipeline, changed in step 5</text>
+<rect class="zone" x="780" y="10" width="800" height="960" rx="18"/><text class="z" x="800" y="44">Your Mac</text><text class="m" x="800" y="68">Docker Postgres · code run with uv run · the agent runs inside the worker</text>
+<g class="from" tabindex="0" data-built="Built in Phase 1, step 2.2. Step 9.4 switched it off again." aria-label="EventBridge schedule: built in Phase 1, step 2.2. Step 9.4 switched it off again.">
+<g class="old"><rect class="bx" x="40" y="90" width="250" height="85" rx="9"/>
+<text class="t" x="56" y="117">EventBridge schedule</text>
+<text class="tg" x="278" y="165" text-anchor="end">Phase 1</text>
+<text class="m" x="56" y="140">kazi-dev-apa-nightly · disabled</text>
+<text class="m" x="56" y="160">you start runs by hand</text>
+
+</g>
+</g>
+<a class="plink" href="#p2-s5-2-output" aria-label="Step 5.2 adds the incident Activity&#x27;s ARN to the stack outputs"><title>Step 5.2 adds the incident Activity&#x27;s ARN to the stack outputs</title>
+<g class="new"><rect class="bx" x="340" y="90" width="270" height="60" rx="9"/>
+<text class="t" x="356" y="117">Stack outputs</text>
+<text class="tg" x="598" y="114" text-anchor="end">new</text>
+<text class="nw" x="356" y="140">+ IncidentActivityArn</text>
+
+</g>
+</a>
+<g class="from" tabindex="0" data-built="Built in Phase 0, step 10.2. Phase 1, step 2.4 added the raw bucket." aria-label="IAM runtime role: built in Phase 0, step 10.2. Phase 1, step 2.4 added the raw bucket.">
+<g class="old rr"><rect class="bx" x="340" y="160" width="270" height="80" rx="9"/>
+<text class="t" x="356" y="187">IAM runtime role</text>
+<text class="tg" x="598" y="184" text-anchor="end">Phase 0</text>
+<text class="m" x="356" y="210">kazi-dev-apa-runtime</text>
+<text class="m" x="356" y="230">Bedrock, apa-* Activities: allowed</text>
+
+</g>
+</g>
+<g class="from" tabindex="0" data-built="Built in Phase 1, step 2.2" aria-label="S3 raw bucket: built in Phase 1, step 2.2">
+<g class="old"><rect class="bx" x="340" y="255" width="270" height="90" rx="9"/>
+<text class="t" x="356" y="282">S3 raw bucket</text>
+<text class="tg" x="598" y="279" text-anchor="end">Phase 1</text>
+<text class="m" x="356" y="305">raw/dt=&lt;date&gt;/customers.csv</text>
+<text class="bd b" x="356" y="325">header: customer_status</text>
+<text class="m g" x="356" y="325">header: cust_status</text>
+</g>
+</g>
+<g class="from" tabindex="0" data-built="Built in Phase 1, step 2.2" aria-label="Activity: load: built in Phase 1, step 2.2">
+<g class="old act"><rect class="bx" x="340" y="380" width="270" height="80" rx="9"/>
+<text class="t" x="356" y="407">Activity: load</text>
+<text class="tg" x="598" y="404" text-anchor="end">Phase 1</text>
+<text class="m" x="356" y="430">kazi-dev-apa-load</text>
+
+</g>
+</g>
+<a class="plink" href="#p2-s5-2-activity" aria-label="Step 5.2 adds the incident Activity, where the incident task waits for the worker"><title>Step 5.2 adds the incident Activity, where the incident task waits for the worker</title>
+<g class="new act"><rect class="bx" x="340" y="510" width="270" height="70" rx="9"/>
+<text class="t" x="356" y="537">Activity: incident</text>
+<text class="tg" x="598" y="534" text-anchor="end">new</text>
+<text class="m" x="356" y="560">kazi-dev-apa-incident</text>
+
+</g>
+</a>
+<a class="plink" href="#p2-s3-1" aria-label="Step 3.1 writes src/shared/model.py, the one place that picks the model (ADR-002)"><title>Step 3.1 writes src/shared/model.py, the one place that picks the model (ADR-002)</title>
+<g class="new"><rect class="bx" x="340" y="605" width="270" height="110" rx="9"/>
+<text class="t" x="356" y="632">Amazon Bedrock</text>
+<text class="tg" x="598" y="629" text-anchor="end">new</text>
+<text class="m" x="356" y="655">amazon.nova-micro-v1:0</text>
+<text class="m" x="356" y="675">in ap-southeast-2, temperature 0</text>
+<text class="m" x="356" y="695">picked in src/shared/model.py</text>
+
+</g>
+</a>
+<g class="from" tabindex="0" data-built="Built in Phase 1, step 2.2" aria-label="Activity: publish: built in Phase 1, step 2.2">
+<g class="old act"><rect class="bx" x="340" y="770" width="270" height="80" rx="9"/>
+<text class="t" x="356" y="797">Activity: publish</text>
+<text class="tg" x="598" y="794" text-anchor="end">Phase 1</text>
+<text class="m" x="356" y="820">kazi-dev-apa-publish</text>
+
+</g>
+</g>
+<rect class="bx fr-sm" x="40" y="190" width="250" height="770" rx="10"/>
+<a class="plink hd-sm" href="#p2-s5-2-states" aria-label="Step 5.2 adds Run incident and raises the run&#x27;s time limit; the state machine itself is from Phase 1 step 2.2"><title>Step 5.2 adds Run incident and raises the run&#x27;s time limit; the state machine itself is from Phase 1 step 2.2</title>
+<text class="t" x="56" y="217">State machine</text><text class="m" x="56" y="239">kazi-dev-apa-pipeline</text>
+<g class="role"><rect x="56" y="250" width="176" height="24" rx="12"/><text x="68" y="267">role …-pipeline-sfn</text></g>
+<text class="nw" x="56" y="300">run times out after 2700 s</text><text class="m" x="56" y="320">(was 1800 s); each task 900 s</text>
+</a>
+<g class="st "><rect x="70" y="410" width="190" height="38" rx="19"/><text x="165" y="435" text-anchor="middle">Run load</text></g>
+<g class="st okst g"><rect x="50" y="790" width="100" height="38" rx="19"/><text x="100" y="815" text-anchor="middle">Publish</text></g>
+<g class="st okst g"><rect x="50" y="900" width="100" height="38" rx="19"/><text x="100" y="925" text-anchor="middle">Success</text></g>
+<g class="st badst nwst b"><rect x="150" y="525" width="130" height="38" rx="19"/><text x="215" y="550" text-anchor="middle">Run incident</text></g>
+<g class="st badst b"><rect x="160" y="790" width="125" height="38" rx="19"/><text x="222.5" y="815" text-anchor="middle">Publish-stale</text></g>
+<g class="st badst b"><rect x="160" y="900" width="125" height="38" rx="19"/><text x="222.5" y="925" text-anchor="middle">Fail</text></g>
+<g class="g"><path class="halo" d="M110 448 L100 788"/><path class="ar run" d="M110 448 L100 788" marker-end="url(#p2m-run)"/></g>
+<text class="al run g" x="92" y="620" text-anchor="end">ok</text>
+<a class="plink " href="#p2-s5-2-states" aria-label="Step 5.2 points Run load&#x27;s Catch at Run incident"><title>Step 5.2 points Run load&#x27;s Catch at Run incident</title>
+<g class="b"><path class="halo" d="M215 448 L215 523"/><path class="ar bad" d="M215 448 L215 523" marker-end="url(#p2m-bad)"/></g>
+<text class="al bad b" x="205" y="478" text-anchor="end">Catch:</text>
+<text class="al bad b" x="205" y="495" text-anchor="end">any error</text>
+</a>
+<a class="plink " href="#p2-s5-2-states" aria-label="Step 5.2: Run incident always goes on to Publish-stale, even if it fails"><title>Step 5.2: Run incident always goes on to Publish-stale, even if it fails</title>
+<g class="b"><path class="halo" d="M205 563 L205 788"/><path class="ar bad" d="M205 563 L205 788" marker-end="url(#p2m-bad)"/></g>
+<text class="al bad b" x="215" y="660" text-anchor="start">then,</text>
+<text class="al bad b" x="215" y="677" text-anchor="start">always</text>
+</a>
+<g class="g"><path class="halo" d="M100 828 L100 898"/><path class="ar run" d="M100 828 L100 898" marker-end="url(#p2m-run)"/></g>
+<g class="b"><path class="halo" d="M222 828 L222 898"/><path class="ar bad" d="M222 828 L222 898" marker-end="url(#p2m-bad)"/></g>
+<g class=""><path class="halo" d="M260 430 L338 430"/><path class="ar run" d="M260 430 L338 430" marker-end="url(#p2m-run)"/></g>
+<g class="num run "><circle cx="299" cy="430" r="12"/><text x="299" y="435" text-anchor="middle">3</text></g>
+<text class="al run " x="299" y="392" text-anchor="middle">queues a</text>
+<text class="al run " x="299" y="409" text-anchor="middle">load task</text>
+<a class="plink " href="#p2-s5-2-states" aria-label="Step 5.2: Run incident hands a task to the incident Activity"><title>Step 5.2: Run incident hands a task to the incident Activity</title>
+<g class="b"><path class="halo" d="M280 544 L338 544"/><path class="ar bad" d="M280 544 L338 544" marker-end="url(#p2m-bad)"/></g>
+<g class="num bad b"><circle cx="309" cy="544" r="12"/><text x="309" y="549" text-anchor="middle">8</text></g>
+<text class="al bad b" x="332" y="495" text-anchor="end">queues an</text>
+<text class="al bad b" x="332" y="512" text-anchor="end">incident task</text>
+</a>
+<g class="g"><path class="halo" d="M130 790 L130 760 L310 760 L310 800 L338 800"/><path class="ar run" d="M130 790 L130 760 L310 760 L310 800 L338 800" marker-end="url(#p2m-run)"/></g>
+<g class="b"><path class="halo" d="M262 790 L262 760 L310 760 L310 800 L338 800"/><path class="ar bad" d="M262 790 L262 760 L310 760 L310 800 L338 800" marker-end="url(#p2m-bad)"/></g>
+<text class="al run g" x="140" y="735" text-anchor="start">queues a</text>
+<text class="al run g" x="140" y="752" text-anchor="start">publish task</text>
+<text class="al bad b" x="195" y="735" text-anchor="end">queues the</text>
+<text class="al bad b" x="195" y="752" text-anchor="end">publish task</text>
+<g class="num run g"><circle cx="310" cy="780" r="12"/><text x="310" y="785" text-anchor="middle">8</text></g>
+<g class="num bad b"><circle cx="310" cy="780" r="12"/><text x="310" y="785" text-anchor="middle">16</text></g>
+<a class="plink " href="#p2-s5-4-env" aria-label="Step 5.4 adds the incident Activity&#x27;s ARN to .env"><title>Step 5.4 adds the incident Activity&#x27;s ARN to .env</title>
+<g class=""><path class="halo" d="M612 120 L798 120"/><path class="ar dep" d="M612 120 L798 120" marker-end="url(#p2m-dep)"/></g>
+<text class="al dep " x="646" y="112" text-anchor="start">copied into .env</text>
+</a>
+<g class=""><path class="halo" d="M800 200 L612 200"/><path class="ar dep" d="M800 200 L612 200" marker-end="url(#p2m-dep)"/></g>
+<text class="al dep " x="646" y="192" text-anchor="start">assumes the role</text>
+<g class=""><path class="halo" d="M800 250 L292 250"/><path class="ar run" d="M800 250 L292 250" marker-end="url(#p2m-run)"/></g>
+<g class="num run "><circle cx="628" cy="250" r="12"/><text x="628" y="255" text-anchor="middle">2</text></g>
+<text class="al run " x="646" y="242" text-anchor="start">starts a run, by hand</text>
+<g class=""><path class="halo" d="M800 285 L612 285"/><path class="ar run" d="M800 285 L612 285" marker-end="url(#p2m-run)"/></g>
+<g class="num run "><circle cx="628" cy="285" r="12"/><text x="628" y="290" text-anchor="middle">1</text></g>
+<text class="al run " x="646" y="277" text-anchor="start">writes tonight&#x27;s file</text>
+<g class=""><path class="halo" d="M612 335 L814 335"/><path class="ar run" d="M612 335 L814 335" marker-end="url(#p2m-run)"/></g>
+<g class="num run "><circle cx="628" cy="335" r="12"/><text x="628" y="340" text-anchor="middle">5</text></g>
+<text class="al run " x="646" y="327" text-anchor="start">reads tonight&#x27;s file</text>
+<g class=""><path class="halo" d="M612 395 L814 395"/><path class="ar run" d="M612 395 L814 395" marker-end="url(#p2m-run)"/></g>
+<g class="num run "><circle cx="628" cy="395" r="12"/><text x="628" y="400" text-anchor="middle">4</text></g>
+<text class="al run " x="646" y="387" text-anchor="start">collects the load task</text>
+<g class=""><path class="halo" d="M814 445 L612 445"/><path class="ar run" d="M814 445 L612 445" marker-end="url(#p2m-run)"/></g>
+<g class="num run "><circle cx="628" cy="445" r="12"/><text x="628" y="450" text-anchor="middle">7</text></g>
+<text class="al run g" x="646" y="437" text-anchor="start">reports success</text>
+<text class="al bad b" x="646" y="437" text-anchor="start">reports the failure</text>
+<a class="plink " href="#p2-s6-2" aria-label="Step 6.2 gives the worker a thread for the incident Activity"><title>Step 6.2 gives the worker a thread for the incident Activity</title>
+<g class="b"><path class="halo" d="M612 528 L814 528"/><path class="ar bad" d="M612 528 L814 528" marker-end="url(#p2m-bad)"/></g>
+<g class="num bad b"><circle cx="628" cy="528" r="12"/><text x="628" y="533" text-anchor="middle">9</text></g>
+<text class="al bad b" x="646" y="520" text-anchor="start">collects incident task</text>
+</a>
+<a class="plink " href="#p2-s6-2" aria-label="Step 6.2: the worker reports the runner&#x27;s result for the incident task"><title>Step 6.2: the worker reports the runner&#x27;s result for the incident task</title>
+<g class="b"><path class="halo" d="M814 562 L612 562"/><path class="ar bad" d="M814 562 L612 562" marker-end="url(#p2m-bad)"/></g>
+<g class="num bad b"><circle cx="628" cy="562" r="12"/><text x="628" y="567" text-anchor="middle">15</text></g>
+<text class="al bad b" x="646" y="554" text-anchor="start">reports the finding</text>
+</a>
+<a class="plink " href="#p2-s3-1" aria-label="Step 3.1 points every agent at Nova Micro on Bedrock"><title>Step 3.1 points every agent at Nova Micro on Bedrock</title>
+<g class="b"><path class="halo" d="M814 660 L612 660"/><path class="ar bad" d="M814 660 L612 660" marker-start="url(#p2m-bad)" marker-end="url(#p2m-bad)"/></g>
+<g class="num bad b"><circle cx="628" cy="660" r="12"/><text x="628" y="665" text-anchor="middle">12</text></g>
+<text class="al bad b" x="646" y="650" text-anchor="start">asks the model,</text>
+<text class="al bad b" x="646" y="685" text-anchor="start">every turn of the loop</text>
+</a>
+<g class=""><path class="halo" d="M612 800 L814 800"/><path class="ar run" d="M612 800 L814 800" marker-end="url(#p2m-run)"/></g>
+<g class="num run g"><circle cx="628" cy="800" r="12"/><text x="628" y="805" text-anchor="middle">8</text></g>
+<g class="num bad b"><circle cx="628" cy="800" r="12"/><text x="628" y="805" text-anchor="middle">16</text></g>
+<text class="al run " x="646" y="792" text-anchor="start">collects publish task</text>
+<a class="plink" href="#p2-s5-4-env" aria-label="Step 5.4 adds the incident Activity&#x27;s ARN to projects/apa/.env; the rest is from Phase 1 step 2.7"><title>Step 5.4 adds the incident Activity&#x27;s ARN to projects/apa/.env; the rest is from Phase 1 step 2.7</title>
+<g class="new"><rect class="bx" x="800" y="90" width="760" height="130" rx="9"/>
+<text class="t" x="816" y="117">Credentials and settings</text>
+<text class="tg" x="1548" y="114" text-anchor="end">changed</text>
+<text class="m" x="816" y="140">AWS SSO sign-in → profile kazi-dev-apa (the runtime role)</text>
+<text class="m" x="816" y="160">projects/apa/.env, never committed: DATABASE_URL · APA_RAW_BUCKET</text>
+<text class="m" x="816" y="180">APA_LOAD_ACTIVITY_ARN · APA_PUBLISH_ACTIVITY_ARN</text>
+<text class="nw" x="816" y="200">+ APA_INCIDENT_ACTIVITY_ARN</text>
+
+</g>
+</a>
+<a class="plink" href="#p2-s3-3" aria-label="Step 3.3 writes a renamed-column file and starts an execution by hand; step 6.3 starts another"><title>Step 3.3 writes a renamed-column file and starts an execution by hand; step 6.3 starts another</title>
+<g class=""><rect class="bx" x="800" y="235" width="760" height="65" rx="9"/>
+<text class="t" x="816" y="262">Your terminal</text>
+<text class="m" x="960" y="262">scripts/seed_incident.py --rename-column, then</text><text class="m" x="960" y="284">aws stepfunctions start-execution</text>
+</g>
+</a>
+<rect class="bx fr-wk" x="800" y="315" width="540" height="645" rx="10"/>
+<g class="from" tabindex="0" data-built="Built in Phase 1, step 4.4 (ingest 4.2, transform 4.3)" aria-label="Load handler: built in Phase 1, step 4.4 (ingest 4.2, transform 4.3)">
+<g class="old in"><rect class="bx" x="816" y="330" width="240" height="140" rx="9"/>
+<text class="t" x="832" y="357">Load handler</text>
+<text class="tg" x="1044" y="354" text-anchor="end">Phase 1</text>
+<text class="m" x="832" y="380">src/pipeline/load.py</text>
+<text class="m" x="832" y="400">ingest, then transform</text>
+<text class="bd b" x="832" y="440">fails: no cust_status</text>
+<text class="m g" x="832" y="440">loads into customers</text>
+</g>
+</g>
+<a class="plink" href="#p2-s4-1" aria-label="Step 4.1 writes the context builder; step 4.2 tests it"><title>Step 4.1 writes the context builder; step 4.2 tests it</title>
+<g class="new in"><rect class="bx" x="1096" y="360" width="228" height="110" rx="9"/>
+<text class="t" x="1112" y="387">Context builder</text>
+<text class="tg" x="1312" y="384" text-anchor="end">new</text>
+<text class="m" x="1112" y="410">src/shared/context.py</text>
+<text class="m" x="1112" y="430">the brief: 6 items, no logs</text>
+<text class="m" x="1112" y="450">reads mapping v1 →</text>
+
+</g>
+</a>
+<a class="plink" href="#p2-s6-1" aria-label="Step 6.1 writes the runner, the incident task&#x27;s handler until Phase 6"><title>Step 6.1 writes the runner, the incident task&#x27;s handler until Phase 6</title>
+<g class="new in"><rect class="bx" x="816" y="510" width="508" height="65" rx="9"/>
+<text class="t" x="832" y="537">Runner  src/agents/runner.py</text>
+<text class="tg" x="1312" y="534" text-anchor="end">new</text>
+<text class="m" x="832" y="560">the linear runner until Phase 6 · run ID from the start time</text>
+</g>
+</a>
+<a class="plink" href="#p2-s3-2" aria-label="Step 3.2 writes the Detector"><title>Step 3.2 writes the Detector</title>
+<g class="new in"><rect class="bx" x="816" y="610" width="214" height="110" rx="9"/>
+<text class="t" x="832" y="637">Detector</text>
+<text class="tg" x="1018" y="634" text-anchor="end">new</text>
+<text class="m" x="832" y="660">src/agents/detector.py</text>
+<text class="m" x="832" y="680">Strands Agent</text>
+<text class="m" x="832" y="700">allow-list: 2 tools</text>
+
+</g>
+</a>
+<a class="plink" href="#p2-s2-1" aria-label="Step 2.1 writes the tool server and its two tools"><title>Step 2.1 writes the tool server and its two tools</title>
+<g class="new in"><rect class="bx" x="1100" y="610" width="224" height="155" rx="9"/>
+<text class="t" x="1116" y="637">Logs tool server</text>
+<text class="tg" x="1312" y="634" text-anchor="end">new</text>
+<text class="m" x="1116" y="660">src/tools/logs_server.py</text>
+<text class="m" x="1116" y="680">FastMCP, over stdio</text>
+<text class="mono" x="1116" y="720">get_table_schema →</text>
+<text class="mono" x="1116" y="760">read_job_logs →</text>
+
+</g>
+</a>
+<g class="from" tabindex="0" data-built="Built in Phase 1, step 5.1" aria-label="Publisher  src/pipeline/publish_dashboard.py: built in Phase 1, step 5.1">
+<g class="old in"><rect class="bx" x="816" y="775" width="508" height="95" rx="9"/>
+<text class="t" x="832" y="802">Publisher  src/pipeline/publish_dashboard.py</text>
+<text class="tg" x="1312" y="799" text-anchor="end">Phase 1</text>
+<text class="m" x="832" y="825">reads load_log: is the newest row from this run?</text>
+
+</g>
+</g>
+<a class="plink hd-wk" href="#p2-s6-2" aria-label="Step 6.2 gives the worker its third handler, for the incident Activity"><title>Step 6.2 gives the worker its third handler, for the incident Activity</title>
+<text class="t" x="816" y="905">Worker  src/worker/main.py</text><text class="nw" x="816" y="927">now three threads: load, publish and incident</text><text class="m" x="816" y="947">only calls out · every event → logs/apa.jsonl</text>
+</a>
+<g class="from" tabindex="0" data-built="Postgres: Phase 0, step 3.1. Tables: Phase 1, step 3.2 (staging_customers: 4.2)" aria-label="Postgres: postgres: Phase 0, step 3.1. Tables: Phase 1, step 3.2 (staging_customers: 4.2)">
+<g class="old"><rect class="bx" x="1380" y="330" width="185" height="395" rx="9"/>
+<text class="t" x="1396" y="357">Postgres</text>
+<text class="tg" x="1553" y="354" text-anchor="end">Phase 1</text>
+<text class="m" x="1396" y="380">(Docker)</text>
+<text class="m" x="1396" y="400">customers</text>
+<text class="m" x="1396" y="420">staging_customers</text>
+<text class="m" x="1396" y="440">mappings  v1</text>
+<text class="m" x="1396" y="460">load_log</text>
+<text class="m" x="1396" y="480">information_schema</text>
+<text class="bd b" x="1396" y="540">rolled back,</text>
+<text class="bd b" x="1396" y="560">live unchanged</text>
+
+</g>
+</g>
+<g class="from" tabindex="0" data-built="Built in Phase 1, step 4.1" aria-label="Job log: built in Phase 1, step 4.1">
+<g class="old"><rect class="bx" x="1380" y="735" width="185" height="65" rx="9"/>
+<text class="t" x="1396" y="762">Job log</text>
+<text class="tg" x="1553" y="759" text-anchor="end">Phase 1</text>
+<text class="m" x="1396" y="785">logs/apa.jsonl</text>
+
+</g>
+</g>
+<g class="from" tabindex="0" data-built="Built in Phase 1, step 5.1, by the publisher" aria-label="Dashboard: built in Phase 1, step 5.1, by the publisher">
+<g class="old"><rect class="bx" x="1380" y="815" width="185" height="90" rx="9"/>
+<text class="t" x="1396" y="842">Dashboard</text>
+<text class="tg" x="1553" y="839" text-anchor="end">Phase 1</text>
+<text class="ok g" x="1396" y="882" style="font-size:26px">FRESH</text><text class="bd b" x="1396" y="882" style="font-size:26px;font-weight:700">STALE</text>
+</g>
+</g>
+<g class=""><path class="halo" d="M1056 345 L1378 345"/><path class="ar run" d="M1056 345 L1378 345" marker-end="url(#p2m-run)"/></g>
+<g class="num run "><circle cx="1076" cy="345" r="12"/><text x="1076" y="350" text-anchor="middle">6</text></g>
+<text class="al run g" x="1096" y="337" text-anchor="start">loads, in one transaction</text>
+<text class="al bad b" x="1096" y="337" text-anchor="start">transform fails, rolls back</text>
+<a class="plink " href="#p2-s6-1" aria-label="Step 6.1: the runner builds the brief"><title>Step 6.1: the runner builds the brief</title>
+<g class="b"><path class="halo" d="M1210 510 L1210 472"/><path class="ar bad" d="M1210 510 L1210 472" marker-end="url(#p2m-bad)"/></g>
+<g class="num bad b"><circle cx="1210" cy="491" r="12"/><text x="1210" y="496" text-anchor="middle">10</text></g>
+<text class="al bad b" x="1230" y="496" text-anchor="start">builds the brief</text>
+</a>
+<a class="plink " href="#p2-s4-1" aria-label="Step 4.1: gather_facts reads the columns mapping v1 expects"><title>Step 4.1: gather_facts reads the columns mapping v1 expects</title>
+<g class="b"><path class="halo" d="M1324 432 L1378 432"/><path class="ar bad" d="M1324 432 L1378 432" marker-end="url(#p2m-bad)"/></g>
+</a>
+<a class="plink " href="#p2-s6-1" aria-label="Step 6.1: the runner asks the Detector about this run, with the brief"><title>Step 6.1: the runner asks the Detector about this run, with the brief</title>
+<g class="b"><path class="halo" d="M920 575 L920 608"/><path class="ar bad" d="M920 575 L920 608" marker-end="url(#p2m-bad)"/></g>
+<g class="num bad b"><circle cx="900" cy="592" r="12"/><text x="900" y="597" text-anchor="middle">11</text></g>
+<text class="al bad b" x="932" y="598" text-anchor="start">asks about this run, with the brief</text>
+</a>
+<a class="plink " href="#p2-s3-2" aria-label="Step 3.2 connects the Detector to the tool server, allowing only its two tools"><title>Step 3.2 connects the Detector to the tool server, allowing only its two tools</title>
+<g class="b"><path class="halo" d="M1030 660 L1098 660"/><path class="ar bad" d="M1030 660 L1098 660" marker-start="url(#p2m-bad)" marker-end="url(#p2m-bad)"/></g>
+<g class="num bad b"><circle cx="1064" cy="660" r="12"/><text x="1064" y="665" text-anchor="middle">13</text></g>
+<text class="al bad b" x="1064" y="695" text-anchor="middle">MCP</text>
+</a>
+<a class="plink " href="#p2-s2-1" aria-label="Step 2.1: get_table_schema reads the table&#x27;s columns from information_schema"><title>Step 2.1: get_table_schema reads the table&#x27;s columns from information_schema</title>
+<g class="b"><path class="halo" d="M1324 715 L1378 715"/><path class="ar bad" d="M1324 715 L1378 715" marker-end="url(#p2m-bad)"/></g>
+</a>
+<a class="plink " href="#p2-s2-1" aria-label="Step 2.1: read_job_logs returns the job&#x27;s ERROR lines from the job log"><title>Step 2.1: read_job_logs returns the job&#x27;s ERROR lines from the job log</title>
+<g class="b"><path class="halo" d="M1324 755 L1378 755"/><path class="ar bad" d="M1324 755 L1378 755" marker-end="url(#p2m-bad)"/></g>
+</a>
+<g class="num bad b"><circle cx="1351" cy="735" r="12"/><text x="1351" y="740" text-anchor="middle">14</text></g>
+<g class=""><path class="halo" d="M1324 845 L1378 845"/><path class="ar run" d="M1324 845 L1378 845" marker-end="url(#p2m-run)"/></g>
+<g class="num run g"><circle cx="1351" cy="820" r="12"/><text x="1351" y="825" text-anchor="middle">9</text></g>
+<g class="num bad b"><circle cx="1351" cy="820" r="12"/><text x="1351" y="825" text-anchor="middle">17</text></g>
+<g class="tip" aria-hidden="true"><rect height="30" rx="6"/><text></text></g>
+        </svg>
+        <p class="figcap"><b>The Detector sees a brief and two tools, never the raw log.</b> It runs inside the worker on your Mac, as the runtime role, and only its model calls leave the Mac. Select a box to jump to the step that builds it, or point at a grey one to see where it was built.</p>
+      </div>
+      <div class="tablewrap xg" style="margin-top:14px"><table class="rows">
+        <tr><th>#</th><th>On a clean night (nothing in Phase 2 changes it: Run incident never runs)</th><th>Step</th></tr>
+        <tr><td>1</td><td>The seeder writes tonight’s file to the raw bucket, with the header <code>cust_status</code>.</td><td><a href="Phase_1.html#p1-s3-3">Phase 1 3.3</a></td></tr>
+        <tr><td>2</td><td>You start an execution by hand with <code>start-execution</code>.</td><td><a href="Phase_1.html#p1-s6-4">Phase 1 6.4</a></td></tr>
+        <tr><td>3</td><td><strong>Run load</strong> puts a task in the load Activity and waits for a worker.</td><td><a href="Phase_1.html#p1-s2-2-load">Phase 1 2.2</a></td></tr>
+        <tr><td>4</td><td>The worker’s load thread collects the task with <code>GetActivityTask</code>.</td><td><a href="Phase_1.html#p1-s6-1">Phase 1 6.1</a></td></tr>
+        <tr><td>5</td><td>Ingest reads the newest file into <code>staging_customers</code>.</td><td><a href="Phase_1.html#p1-s4-2">Phase 1 4.2</a></td></tr>
+        <tr><td>6</td><td>Transform moves staging into <code>customers</code> through mapping v1 and writes a <code>load_log</code> row, in one transaction.</td><td><a href="Phase_1.html#p1-s4-3">Phase 1 4.3</a></td></tr>
+        <tr><td>7</td><td>The worker reports back with <code>SendTaskSuccess</code>.</td><td><a href="Phase_1.html#p1-s6-1">Phase 1 6.1</a></td></tr>
+        <tr><td>8</td><td>The state machine moves to <strong>Publish</strong>, which puts a task in the publish Activity. The worker’s publish thread collects it.</td><td><a href="Phase_1.html#p1-s2-2-publish">Phase 1 2.2</a></td></tr>
+        <tr><td>9</td><td>The publisher finds a <code>load_log</code> row from this run, so the dashboard says fresh. The run ends at <strong>Success</strong>.</td><td><a href="Phase_1.html#p1-s5-1">Phase 1 5.1</a></td></tr>
+      </table></div>
+      <div class="tablewrap xb" style="margin-top:14px"><table class="rows">
+        <tr><th>#</th><th>On the renamed-column night</th><th>Step</th></tr>
+        <tr><td>1</td><td>The seeder, run with <code>--rename-column</code>, writes tonight’s file with the header <code>customer_status</code> instead of <code>cust_status</code>.</td><td><a href="#p2-s3-3">3.3</a></td></tr>
+        <tr><td>2</td><td>You start an execution by hand with <code>start-execution</code>.</td><td><a href="#p2-s3-3">3.3</a>, <a href="#p2-s6-3">6.3</a></td></tr>
+        <tr><td>3</td><td><strong>Run load</strong> puts a task in the load Activity and waits for a worker.</td><td><a href="Phase_1.html#p1-s2-2-load">Phase 1 2.2</a></td></tr>
+        <tr><td>4</td><td>The worker’s load thread collects the task with <code>GetActivityTask</code>.</td><td><a href="Phase_1.html#p1-s6-1">Phase 1 6.1</a></td></tr>
+        <tr><td>5</td><td>Ingest copies the file into <code>staging_customers</code> as it came, renamed column and all.</td><td><a href="Phase_1.html#p1-s4-2">Phase 1 4.2</a></td></tr>
+        <tr><td>6</td><td>Transform finds no <code>cust_status</code> in staging and raises <code>ValueError</code>. The transaction rolls back, so <code>customers</code> is unchanged and no <code>load_log</code> row is written.</td><td><a href="Phase_1.html#p1-s4-3">Phase 1 4.3</a></td></tr>
+        <tr><td>7</td><td>The worker reports <code>SendTaskFailure</code> and logs a <code>task_failed</code> line with <code>"level": "ERROR"</code> in <code>logs/apa.jsonl</code>.</td><td><a href="Phase_1.html#p1-s6-1">Phase 1 6.1</a></td></tr>
+        <tr><td>8</td><td>Run load’s <code>Catch</code> now goes to <strong>Run incident</strong>, which puts a task in the incident Activity: the job’s name and the execution’s start time.</td><td><a href="#p2-s5-2-states">5.2</a></td></tr>
+        <tr><td>9</td><td>The worker’s new incident thread collects the task and calls the runner’s <code>handler</code>.</td><td><a href="#p2-s6-2">6.2</a></td></tr>
+        <tr><td>10</td><td>The runner turns the start time into the run’s ID, such as <code>2026-11-18-0214</code>, and builds the brief: six numbered items, with the columns mapping v1 expects read from Postgres, and no log lines.</td><td><a href="#p2-s4-1">4.1</a>, <a href="#p2-s6-1">6.1</a></td></tr>
+        <tr><td>11</td><td>The runner asks the Detector about this run, with the load’s start time and the brief in the question.</td><td><a href="#p2-s6-1">6.1</a></td></tr>
+        <tr><td>12</td><td>The Detector’s loop starts. Each turn sends the conversation to Nova Micro on Bedrock, which answers with a tool call or with the finding.</td><td><a href="#p2-s1">1</a>, <a href="#p2-s3-1">3.1</a>, <a href="#p2-s3-2">3.2</a></td></tr>
+        <tr><td>13</td><td>Each tool call goes over MCP to the logs tool server, which the Detector started as a subprocess. Only the two allowed tools exist for it.</td><td><a href="#p2-s3-2">3.2</a></td></tr>
+        <tr><td>14</td><td><code>read_job_logs</code> returns the load’s <code>ERROR</code> lines from the job log, and <code>get_table_schema</code> returns a table’s columns from <code>information_schema</code>: <code>customer_status</code> in staging, <code>cust_status</code> in live.</td><td><a href="#p2-s2-1">2.1</a></td></tr>
+        <tr><td>15</td><td>The runner returns the Detector’s answer as <code>finding</code>. The worker reports it with <code>SendTaskSuccess</code>, and it becomes Run incident’s output, <code>incident.finding</code>.</td><td><a href="#p2-s6-1">6.1</a>, <a href="#p2-s6-3">6.3</a></td></tr>
+        <tr><td>16</td><td>Run incident always goes on to <strong>Publish-stale</strong>, which puts a task in the publish Activity. The worker’s publish thread collects it.</td><td><a href="#p2-s5-2-states">5.2</a></td></tr>
+        <tr><td>17</td><td>The publisher finds no <code>load_log</code> row from this run, so the dashboard says stale and keeps the last good numbers. The run ends at <strong>Fail</strong>, with the load’s own error as its cause.</td><td><a href="Phase_1.html#p1-s5-1">Phase 1 5.1</a>, <a href="#p2-s6-3">6.3</a></td></tr>
+      </table></div>
+      <div class="tablewrap" style="margin-top:14px"><table class="rows">
+        <tr><th>Role</th><th>Used by</th><th>May do</th></tr>
+        <tr><td class="mono">kazi-dev-apa-runtime</td><td>The seeder and the worker, with the runner, the Detector and its tool server inside it, through the profile <code>kazi-dev-apa</code></td><td>Collect and answer Activity tasks (the incident Activity too: the role covers every <code>kazi-dev-apa-*</code> Activity), start and describe runs, read and write the raw bucket, call Nova Micro on Bedrock. Phase 2 adds nothing to it</td></tr>
+        <tr><td class="mono">kazi-dev-apa-pipeline-schedule</td><td>EventBridge Scheduler</td><td>Start this state machine, nothing else. The schedule stays disabled</td></tr>
+        <tr><td class="mono">kazi-dev-apa-pipeline-sfn</td><td>The state machine</td><td>Nothing: handing tasks to Activities, the new one included, needs no permissions</td></tr>
+        <tr><td class="mono">kazi-dev-readonly</td><td>You, checking</td><td>Look only: stack outputs, executions</td></tr>
+      </table></div>
+      <script>
+      (function(){
+        var map = document.getElementById('p2-map');
+        var btns = map.querySelectorAll('[data-night]');
+        function show(night){
+          map.className = night;
+          Array.prototype.forEach.call(btns, function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-night') === night)); });
+        }
+        Array.prototype.forEach.call(btns, function(b){ b.addEventListener('click', function(){ show(b.getAttribute('data-night')); }); });
+        show('bad');
+        var svg = map.querySelector('.fig svg'), tip = svg.querySelector('.tip');
+        var tipBox = tip.querySelector('rect'), tipText = tip.querySelector('text');
+        function hint(e){
+          var b = e.currentTarget.getBBox();
+          tipText.textContent = e.currentTarget.getAttribute('data-built');
+          var w = tipText.getComputedTextLength() + 24;
+          var x = Math.max(4, Math.min(b.x + (b.width - w) / 2, 1596 - w)), y = Math.max(4, b.y - 36);
+          tipBox.setAttribute('x', x); tipBox.setAttribute('y', y); tipBox.setAttribute('width', w);
+          tipText.setAttribute('x', x + 12); tipText.setAttribute('y', y + 20);
+        }
+        Array.prototype.forEach.call(svg.querySelectorAll('.from'), function(g){
+          g.addEventListener('mouseover', hint); g.addEventListener('focusin', hint);
+        });
+      })();
+      </script>
+    </div>
+
 
     <div class="step" id="p2-s1"><h4><span class="n">1</span>Understand the loop before you code it</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-2-detector</code> (new) · Commit: <code>docs/loop-note.md</code>, in PR 11 at step 7</p>
@@ -282,7 +726,7 @@ $ uv run python -c "import strands.event_loop.event_loop as loop; print(loop.__f
     <div class="step" id="p2-s2"><h4><span class="n">2</span>Build the FastMCP tool server with two tools</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-2-detector</code> · Commit: <code>src/tools/logs_server.py</code>, in PR 11 at step 7</p>
       <p><strong>What you’re doing and why.</strong> You build the Detector’s two tools, served by an MCP server. MCP (Model Context Protocol) is the standard way to give a model tools, and FastMCP is the Python library that turns plain functions into MCP tools. Tools are the agent’s senses: a good tool returns exactly what the agent needs, already filtered. <code>read_job_logs</code> returns the error lines, not 40,000 raw ones.</p>
-      <p class="substep"><strong>1. Write <code>src/tools/logs_server.py</code>:</strong></p>
+      <p class="substep" id="p2-s2-1"><strong>1. Write <code>src/tools/logs_server.py</code>:</strong></p>
       <p>Two tools only, as typed FastMCP tools, with the signatures the Plan gives: <code>read_job_logs(job, since)</code> and <code>get_table_schema(table)</code>. Create the file in <code>projects/apa/src/tools/</code> and add the pieces below in order. The whole file follows them.</p>
       <p><strong>What it is, and what it uses.</strong> <code>json</code> reads the worker’s log lines, <code>datetime</code> compares their times, and psycopg reads the database. <code>FastMCP("logs")</code> creates a server named <code>logs</code>, and each tool below registers itself on it. <code>LOG_FILE</code> is the job log from Phase 1.</p>
       <pre>"""The logs tools: what a job logged, and the columns of a table. Both only read."""
@@ -324,7 +768,7 @@ def get_table_schema(table: str) -&gt; dict:
       <p><strong>Starting the server.</strong> When the file runs as a program, <code>mcp.run()</code> starts the server, which then talks MCP over its standard input and output. In step 3 the Detector starts it this way, as a subprocess. <code>show_banner=False</code> keeps FastMCP’s start-up banner out of every agent run.</p>
       <pre>if __name__ == "__main__":
     mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
-      <p>The whole file, to check yours against:</p>
+      <details class="whole"><summary>The whole file, to check yours against <span>43 lines</span></summary>
       <pre>"""The logs tools: what a job logged, and the columns of a table. Both only read."""
 
 import json
@@ -367,7 +811,7 @@ def get_table_schema(table: str) -&gt; dict:
 
 
 if __name__ == "__main__":
-    mcp.run(show_banner=False)  # the banner would print on every agent run</pre>
+    mcp.run(show_banner=False)  # the banner would print on every agent run</pre></details>
       <p class="substep"><strong>2. Try both tools by hand:</strong></p>
       <p><code>@mcp.tool</code> leaves each function callable as plain Python, so you can try the tools before any agent uses them. The first asks for the load’s error lines since 1 December 2026, a date before your Phase 1 runs:</p>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
@@ -383,7 +827,7 @@ $ uv run --env-file .env python -c "from src.tools.logs_server import get_table_
     <div class="step" id="p2-s3"><h4><span class="n">3</span>Create the Detector with a 2-tool allow-list</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-2-detector</code> · Commit: <code>src/shared/model.py</code> and <code>src/agents/detector.py</code>, in PR 11 at step 7</p>
       <p><strong>What you’re doing and why.</strong> You create the Detector: a Strands agent that may call only the two tools from step 2. In Strands, an agent is a model, plus tools, plus a system prompt. The allow-list means the Detector physically cannot call any other tool. That is a design decision, not a request in the prompt.</p>
-      <p class="substep"><strong>1. Write the model setting, <code>src/shared/model.py</code>:</strong></p>
+      <p class="substep" id="p2-s3-1"><strong>1. Write the model setting, <code>src/shared/model.py</code>:</strong></p>
       <p>Every agent gets its model from this one function, so the model ID is never pasted in several places. It is Nova Micro, the ID Spike B confirmed and ADR-002 records, in Sydney. The environment variable <code>APA_MODEL_ID</code> can replace it, which Phase 7 uses to compare models. Temperature 0 makes the model pick its most likely words every time, so a run repeats as closely as the model allows.</p>
       <pre>"""The one model setting (ADR-002), so the model ID is never pasted in several places."""
 
@@ -398,7 +842,7 @@ MODEL_ID = os.environ.get("APA_MODEL_ID", "amazon.nova-micro-v1:0")
 def bedrock() -&gt; BedrockModel:
     """Temperature 0: the same question gets the same answer, as far as the model allows."""
     return BedrockModel(model_id=MODEL_ID, region_name="ap-southeast-2", temperature=0)</pre>
-      <p class="substep"><strong>2. Write the Detector, <code>src/agents/detector.py</code>:</strong></p>
+      <p class="substep" id="p2-s3-2"><strong>2. Write the Detector, <code>src/agents/detector.py</code>:</strong></p>
       <p>Create the file in <code>projects/apa/src/agents/</code> and add the pieces below in order. The whole file follows them.</p>
       <p><strong>What it is, and what it uses.</strong> <code>Agent</code> is the Strands agent, and <code>MCPClient</code> connects it to an MCP server. The two <code>mcp</code> imports describe how to start the server and talk to it over stdio, its standard input and output. <code>sys</code> knows which Python is running, so the server can run on the same one.</p>
       <pre>"""The Detector: finds what broke in a failed run, through two tools, and cites what they return."""
@@ -422,6 +866,7 @@ logs = MCPClient(
     )),
     tool_filters={"allowed": ["read_job_logs", "get_table_schema"]},
 )</pre>
+      <div class="callout warn"><span class="kicker">Known gap until Phase 4</span><p style="margin-top:6px"><code>env=dict(os.environ)</code> passes the Detector’s whole environment to the tool server, including <code>DATABASE_URL</code>, the database owner’s login. That goes against the guardrail “agents never hold database credentials”. Leave it for now: <a href="Phase_3.html#p3-s5">Phase 3 step 5.1</a> keeps the same line in <code>src/shared/tools.py</code>, and <a href="Phase_4.html#p4-s5">Phase 4 step 5</a> fixes it. From then on the tool servers never get <code>DATABASE_URL</code>: each one connects as the role of the agent that started it, so the database enforces what each agent may do.</p></div>
       <p><strong>The system prompt.</strong> The Detector’s standing instructions. It names the job and the two tables, so the model asks its tools about the right things, and it asks for a cited tool result behind every claim.</p>
       <pre>PROMPT = ("You are the Detector. Find what broke in the failed run. Use only your tools. "
           "The load's job name is 'load'. Tonight's file is loaded into the table 'staging_customers', "
@@ -440,7 +885,7 @@ logs = MCPClient(
 
 if __name__ == "__main__":
     main()</pre>
-      <p>The whole file, to check yours against:</p>
+      <details class="whole"><summary>The whole file, to check yours against <span>41 lines</span></summary>
       <pre>"""The Detector: finds what broke in a failed run, through two tools, and cites what they return."""
 
 import os
@@ -481,8 +926,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()</pre>
-      <p class="substep"><strong>3. Make a fresh failure for it to look at:</strong></p>
+    main()</pre></details>
+      <p class="substep" id="p2-s3-3"><strong>3. Make a fresh failure for it to look at:</strong></p>
       <p>The Detector looks at the last 24 hours, so cause the walkthrough’s failure once more, as in <a href="Phase_1.html#p1-s7">Phase 1 step 7</a>. Start the worker in its own window:</p>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
 $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main</pre>
@@ -502,7 +947,7 @@ $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.agents.detector<
     <div class="step" id="p2-s4"><h4><span class="n">4</span>Build the context builder: the brief, not the log file</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-2-detector</code> · Commit: <code>src/shared/context.py</code> and <code>tests/test_context.py</code>, in PR 11 at step 7</p>
       <p><strong>What you’re doing and why.</strong> You write the context builder, which prepares the Detector’s brief. Choosing what goes into the model’s prompt is called context engineering, and the brief is where this project does it: the Detector receives the brief, never the raw logs.</p>
-      <p class="substep"><strong>1. Write <code>src/shared/context.py</code>:</strong></p>
+      <p class="substep" id="p2-s4-1"><strong>1. Write <code>src/shared/context.py</code>:</strong></p>
       <p>Create the file in <code>projects/apa/src/shared/</code> and add the pieces below in order.</p>
       <p><strong>What it is, and what it uses.</strong> <code>zoneinfo</code> knows Sydney’s time zone, and <code>current_mapping</code> is the transform’s own function from Phase 1, so the brief and the load agree on which columns are expected.</p>
       <pre>"""The Detector's brief: six short items and nothing else. The raw log never goes in."""
@@ -539,7 +984,7 @@ from src.pipeline.transform import current_mapping</pre>
         f"Deadline: fixed before 08:00 on {deadline}, Sydney time.",
     ]
     return "\n".join(f"{n}. {item}" for n, item in enumerate(items, start=1))</pre>
-      <p>The whole file, to check yours against:</p>
+      <details class="whole"><summary>The whole file, to check yours against <span>37 lines</span></summary>
       <pre>"""The Detector's brief: six short items and nothing else. The raw log never goes in."""
 
 import os
@@ -576,7 +1021,7 @@ def build_brief(run: str, facts: dict) -&gt; str:
         "Rules: change nothing, and cite a tool result for every claim.",
         f"Deadline: fixed before 08:00 on {deadline}, Sydney time.",
     ]
-    return "\n".join(f"{n}. {item}" for n, item in enumerate(items, start=1))</pre>
+    return "\n".join(f"{n}. {item}" for n, item in enumerate(items, start=1))</pre></details>
       <p class="substep"><strong>2. Write the test that proves it, <code>tests/test_context.py</code>:</strong></p>
       <p>Create the folder <code>projects/apa/tests/</code> and the file in it. pytest runs every <code>test_</code> function it finds there. The first test hands the brief facts that also carry 40,000 raw log lines, as a careless caller would, and checks three things: the brief is under 2,000 characters, it names <code>cust_status</code>, and it doesn’t contain the raw log line. The second checks the walkthrough’s run ID: 15:14 UTC on 17 November is 02:14 on 18 November in Sydney.</p>
       <pre>"""The brief stays small and never carries the raw log."""
@@ -631,7 +1076,7 @@ $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-2-s
   Mac worker serves (ADR-012), the state machine that runs the nightly load
   and, when the load fails, the incident task, and its 02:00 schedule,
   disabled unless ScheduleState says otherwise.</pre>
-      <p><strong>The Activity.</strong> Add it after <code>PublishActivity</code>. It is the queue where the incident task waits for the worker:</p>
+      <p id="p2-s5-2-activity"><strong>The Activity.</strong> Add it after <code>PublishActivity</code>. It is the queue where the incident task waits for the worker:</p>
       <pre>  IncidentActivity:
     Type: AWS::StepFunctions::Activity
     Properties:
@@ -644,7 +1089,7 @@ $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-2-s
       <p><strong>The comment and the time limit.</strong> The longest path is now three 15-minute tasks, Run load, Run incident and Publish-stale, so the execution-wide limit rises from 1800 to 2700 seconds, as <a href="Phase_1.html#p1-s2">Phase 1 step 2</a> said a new state would:</p>
       <pre>        Comment: The nightly load. A failed load runs the incident task, publishes the last good data as stale, then fails.
         TimeoutSeconds: 2700   # every task's 900 on the longest path added up; counts from the start, so it ends a run no worker picks up</pre>
-      <p><strong>The states.</strong> Run load’s <code>Catch</code> now goes to <code>Run incident</code> instead of <code>Publish-stale</code>. Add <code>Run incident</code> after <code>Run load</code>:</p>
+      <p id="p2-s5-2-states"><strong>The states.</strong> Run load’s <code>Catch</code> now goes to <code>Run incident</code> instead of <code>Publish-stale</code>. Add <code>Run incident</code> after <code>Run load</code>:</p>
       <ul class="prose">
         <li>Its input is the same as the load’s: the job’s name and the execution’s start time, which tells the agents which run failed.</li>
         <li>It always goes on to <code>Publish-stale</code>. If the incident task fails too, its own <code>Catch</code> keeps that error under <code>incident_error</code>, so <code>$.error</code> still holds the load’s error for the <code>Fail</code> state.</li>
@@ -675,10 +1120,10 @@ $ git switch main &amp;&amp; git pull &amp;&amp; git switch -c feature/phase-2-s
                 ResultPath: $.incident_error   # keeps $.error, the load's error, for the Fail state
                 Next: Publish-stale
             Next: Publish-stale</pre>
-      <p><strong>The output.</strong> Add the Activity’s ARN to the outputs, after <code>PublishActivityArn</code>:</p>
+      <p id="p2-s5-2-output"><strong>The output.</strong> Add the Activity’s ARN to the outputs, after <code>PublishActivityArn</code>:</p>
       <pre>  IncidentActivityArn:
     Value: !Ref IncidentActivity</pre>
-      <p>The whole file now, to check yours against:</p>
+      <details class="whole"><summary>The whole file now, to check yours against <span>216 lines</span></summary>
       <pre>AWSTemplateFormatVersion: '2010-09-09'
 Description: &gt;-
   APA pipeline: the raw bucket the source system writes to, the Activities the
@@ -894,7 +1339,7 @@ Outputs:
   IncidentActivityArn:
     Value: !Ref IncidentActivity
   StateMachineArn:
-    Value: !Ref PipelineStateMachine</pre>
+    Value: !Ref PipelineStateMachine</pre></details>
       <p class="substep"><strong>3. Check, commit, push, open the pull request and merge it:</strong></p>
       <pre>$ cd ~/dev/aws-workbench
 $ uv run cfn-lint projects/apa/stacks/*/template.yml
@@ -908,7 +1353,7 @@ $ git push -u origin feature/phase-2-stack</pre>
 $ git switch main &amp;&amp; git pull
 $ git switch feature/phase-2-detector
 $ git merge --no-edit main</pre>
-      <p>Then add the new Activity’s ARN to <code>.env</code>, where the worker reads it in step 6:</p>
+      <p id="p2-s5-4-env">Then add the new Activity’s ARN to <code>.env</code>, where the worker reads it in step 6:</p>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
 $ cat &gt;&gt; .env &lt;&lt;'ENV'
 APA_INCIDENT_ACTIVITY_ARN=arn:aws:states:ap-southeast-2:456015013426:activity:kazi-dev-apa-incident
@@ -918,7 +1363,7 @@ ENV</pre>
     <div class="step" id="p2-s6"><h4><span class="n">6</span>Hang the Detector off the failure branch</h4>
       <p class="state">Folder: <code>projects/apa</code> · Branch: <code>feature/phase-2-detector</code> · Commit: <code>src/agents/runner.py</code> and <code>src/worker/main.py</code>, in PR 11 at step 7</p>
       <p><strong>What you’re doing and why.</strong> You connect the Detector to the pipeline, so a failed load starts it without you. Until Phase 6, the incident task calls a temporary <strong>linear runner</strong>: a plain function that calls the agents in order. For now that is only the Detector. The Orchestrator replaces the runner in Phase 6, and the task’s contract (job + timestamp in, result out) doesn’t change.</p>
-      <p class="substep"><strong>1. Write the runner, <code>src/agents/runner.py</code>:</strong></p>
+      <p class="substep" id="p2-s6-1"><strong>1. Write the runner, <code>src/agents/runner.py</code>:</strong></p>
       <p>Its <code>handler</code> is what the worker calls for the incident task. It works out the run’s ID from the task’s timestamp, builds the brief from the database’s facts, and asks the Detector about this exact run. The load’s start time goes in the question, so the Detector reads the error lines from that time on. The Detector’s answer becomes the task’s result, under <code>finding</code>.</p>
       <pre>"""The failure branch's task until Phase 6: a plain function that calls the agents in order.
 
@@ -936,7 +1381,7 @@ def handler(event: dict, context=None) -&gt; dict:
     finding = detect(f"Run {run} failed. The load started at {event['timestamp']}. "
                      f"What broke?\n\nYour brief:\n{brief}")
     return {"job": "incident", "run": run, "finding": finding}</pre>
-      <p class="substep"><strong>2. Give the worker a third handler:</strong></p>
+      <p class="substep" id="p2-s6-2"><strong>2. Give the worker a third handler:</strong></p>
       <p>In <code>src/worker/main.py</code>, import the runner’s handler as <code>incident</code>, above the other two imports, and add a third line to <code>HANDLERS</code> for the incident Activity:</p>
       <pre>from src.agents.runner import handler as incident
 from src.pipeline.load import handler as load
@@ -949,7 +1394,7 @@ HANDLERS = {
     os.environ["APA_PUBLISH_ACTIVITY_ARN"]: publish,
     os.environ["APA_INCIDENT_ACTIVITY_ARN"]: incident,
 }</pre>
-      <p>The whole file now, to check yours against:</p>
+      <details class="whole"><summary>The whole file now, to check yours against <span>72 lines</span></summary>
       <pre>"""The pipeline's worker (ADR-012): serves the state machine's Activities from the Mac.
 
 It only dials out. One thread per Activity long-polls for a task, runs the matching
@@ -1021,8 +1466,8 @@ def main() -&gt; None:
 
 
 if __name__ == "__main__":
-    main()</pre>
-      <p class="substep"><strong>3. Run a renamed-column execution:</strong></p>
+    main()</pre></details>
+      <p class="substep" id="p2-s6-3"><strong>3. Run a renamed-column execution:</strong></p>
       <p>Start the worker in its own window. It now serves three Activities:</p>
       <pre>$ cd ~/dev/aws-workbench/projects/apa
 $ AWS_PROFILE=kazi-dev-apa uv run --env-file .env python -m src.worker.main</pre>
