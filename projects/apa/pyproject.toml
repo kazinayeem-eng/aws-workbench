@@ -7,7 +7,7 @@ dependencies = [
     "fastmcp>=4.2.9",
     "psycopg[binary]>=3.3.10",
     "pydantic>=2.14.4",
-    "strands-agents>=1.69.0",
+    "strands-agents>=1.70.0",
 ]
 
 [tool.uv]
